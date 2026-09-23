@@ -11,7 +11,7 @@ const MEMBER_ROLE_LABELS={owner:'Owner',admin:'Admin',editor:'Editor',viewer:'Vi
 function canManageMembers(){return currentMemberRole==='owner'||currentMemberRole==='admin'}
 function canWriteRegistry(){return currentMemberRole==='owner'||currentMemberRole==='admin'||currentMemberRole==='editor'||currentMemberRole==='member'}
 function canDeleteRegistry(){return currentMemberRole==='owner'||currentMemberRole==='admin'}
-function orgSeatLimit(plan){var p=(plan||'free').toLowerCase();if(p==='professional')return 5;if(p==='enterprise')return 50;return 1}
+function orgSeatLimit(plan){var p=(plan||'free').toLowerCase();if(p==='professional')return 15;if(p==='enterprise')return 50;return 1}
 /* Paid plan badge only when subscription is live; DB default plan=essentials + status=none must read Free. */
 function hasLiveSubscription(org){
   if(!org)return false;
@@ -54,12 +54,12 @@ function actorName(){return currentProfile?.full_name||currentUser?.email?.split
 const AUDIT_FIELD_LABELS={
   name:'name',description:'description',vendor:'vendor',system_type:'system type',
   purpose_category:'purpose',risk_tier:'risk class',risk_tier_rationale:'classification rationale',
-  deployment_status:'deployment status',system_owner:'owner',department:'department',notes:'notes',
+  lifecycle:'lifecycle',system_owner:'owner',department:'department',notes:'notes',
   asset_kind:'asset type',provider_slug:'provider',model_name:'model'
 };
 function fmtAuditValue(field,value){
   if(value==null||value==='')return 'not set';
-  if(field==='deployment_status')return STATUS_LABELS[value]||value;
+  if(field==='lifecycle'||field==='deployment_status')return STATUS_LABELS[value]||value;
   if(field==='risk_tier')return TIER_LABELS[value]||value;
   if(field==='system_type')return TYPE_LABELS[value]||value;
   if(field==='asset_kind')return ASSET_KIND_LABELS[value]||value;
@@ -74,16 +74,16 @@ function fmtSystemUpdated(c,opts){
   var ofName=skipName?'':' of '+nameHtml;
   var forName=skipName?'':' for '+nameHtml;
   var parts=[];
-  var status=c.deployment_status;
+  var status=c.lifecycle||c.deployment_status;
   if(status&&typeof status==='object'&&('new' in status||'old' in status)){
-    var neu=fmtAuditValue('deployment_status',status.new);
-    var old=status.old!=null&&status.old!==''?fmtAuditValue('deployment_status',status.old):null;
+    var neu=fmtAuditValue('lifecycle',status.new);
+    var old=status.old!=null&&status.old!==''?fmtAuditValue('lifecycle',status.old):null;
     if(status.new==='decommissioned'){
       parts.push((skipName?'Marked as decommissioned':'Decommissioned '+nameHtml)+(old?' (was '+esc(old)+')':''));
     }else if(old){
-      parts.push('Changed deployment status'+ofName+' from '+esc(old)+' to <strong>'+esc(neu)+'</strong>');
+      parts.push('Changed lifecycle'+ofName+' from '+esc(old)+' to <strong>'+esc(neu)+'</strong>');
     }else{
-      parts.push('Set deployment status'+ofName+' to <strong>'+esc(neu)+'</strong>');
+      parts.push('Set lifecycle'+ofName+' to <strong>'+esc(neu)+'</strong>');
     }
   }
   var owner=c.system_owner;
@@ -101,7 +101,7 @@ function fmtSystemUpdated(c,opts){
     else parts.push('Reclassified '+nameHtml+' from '+tOld+' to <strong>'+tNew+'</strong>');
   }
   Object.keys(c).forEach(function(k){
-    if(k.charAt(0)==='_'||k==='deployment_status'||k==='system_owner'||k==='risk_tier')return;
+    if(k.charAt(0)==='_'||k==='lifecycle'||k==='deployment_status'||k==='system_owner'||k==='risk_tier')return;
     var d=c[k];
     if(!d||typeof d!=='object'||!(('old' in d)||('new' in d)))return;
     var label=AUDIT_FIELD_LABELS[k]||k.replace(/_/g,' ');

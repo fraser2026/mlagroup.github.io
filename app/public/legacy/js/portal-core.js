@@ -11,7 +11,7 @@ const MEMBER_ROLE_LABELS={owner:'Owner',admin:'Admin',editor:'Editor',viewer:'Vi
 function canManageMembers(){return currentMemberRole==='owner'||currentMemberRole==='admin'}
 function canWriteRegistry(){return currentMemberRole==='owner'||currentMemberRole==='admin'||currentMemberRole==='editor'||currentMemberRole==='member'}
 function canDeleteRegistry(){return currentMemberRole==='owner'||currentMemberRole==='admin'}
-function orgSeatLimit(plan){var p=(plan||'free').toLowerCase();if(p==='professional')return 5;if(p==='enterprise')return 50;return 1}
+function orgSeatLimit(plan){var p=(plan||'free').toLowerCase();if(p==='professional')return 15;if(p==='enterprise')return 50;return 1}
 /* Paid plan badge only when subscription is live; DB default plan=essentials + status=none must read Free. */
 function hasLiveSubscription(org){
   if(!org)return false;
