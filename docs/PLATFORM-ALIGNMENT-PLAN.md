@@ -1,6 +1,6 @@
 # Platform alignment plan: regulation to evidence, end to end
 
-Status: phase 0 shipped 6 Nov 2026 (library corrected, methodology version published the same day). Phase 1 in progress: steps 1a (registry schema and seed) and 1b (Control Centre Requirements page) shipped 6 Nov; 1c (readers switch) shipped 6 Nov; 1d (citation check) built 6 Nov and its findings fixed; the three cited documents added as drafts were approved 7 Nov. Phase 2 (baselines, change notices on assets, dossiers and reports, regulatory horizon) shipped 9 Nov. Companion to [REGULATORY-RESEARCH.md](REGULATORY-RESEARCH.md), which covers what the law says; this document covers how the product should hold it.
+Status: phase 0 shipped 6 Nov 2026 (library corrected, methodology version published the same day). Phase 1 in progress: steps 1a (registry schema and seed) and 1b (Control Centre Requirements page) shipped 6 Nov; 1c (readers switch) shipped 6 Nov; 1d (citation check) built 6 Nov and its findings fixed; the three cited documents added as drafts were approved 7 Nov. Phase 2 (baselines, change notices on assets, dossiers and reports, regulatory horizon) shipped 9 Nov. Phase 3a (text watch and review queue) built 10 Nov, awaiting approval to apply. Companion to [REGULATORY-RESEARCH.md](REGULATORY-RESEARCH.md), which covers what the law says; this document covers how the product should hold it.
 
 Goal: a client can take RegAnchor to an audit and every claim is current, cited to the law as it stands today, and backed by evidence that is either uploaded and reviewed or measured automatically from monitoring.
 
@@ -266,6 +266,28 @@ Phase 2 shipped 9 Nov 2026 (dry run on production first; applied, app deployed; 
 - Change records with before and after text; impact list from the mappings; model-drafted summary and proposed edits; human approval in Control Centre; publish as a new baseline.
 - Monthly manual review first; automate further once real change volume is known.
 - Outcome: changes are noticed in days, not months.
+
+Built in four steps, internal first (no client surface until 3d):
+
+- 3a, text watch and review queue (built 10 Nov 2026, awaiting approval to apply):
+  - `supabase/migrations/20261110090000_reg_watcher.sql`: `reg.requirements.watch_spec` for the 50 requirements with captured text (37 EU, 13 UK); `reg.sources.watch_mode` (page for the FCA, PRA and ICO guidance, manual for ISO/IEC 42001 and the FCA Handbook, which block or need scripts); `reg.watch_runs` and `reg.changes` (one open change per requirement or page, with before and after text). Functions: `reg_watch_targets` and `reg_watch_record` (service role only), `reg_admin_changes`, `reg_admin_decide_change` and `reg_admin_watch_status` (MLA admin). Accepting a text change updates the captured text and hash and writes the review log; accepting a page change moves the page reference. A decision on an exact text is not reopened; an open change closes itself if the source matches again. Weekly cron `reg-watch-weekly`, Mondays 06:00 UTC, Vault-held secret.
+  - Edge function `reg-watch` with extraction in `_shared/reg-watch-extract.ts`, ported from `scripts/reg-capture-text.mjs`. Local parity run: all 50 hashes match the registry. legislation.gov.uk's firewall challenges Deno's fetch, so the function falls back to HTTP/1.1 when challenged. Guidance pages hash their main text; all eight read the same on two consecutive fetches. `{"dry": true}` compares without recording.
+  - Control Centre "Source changes": watch status, run check now, open changes with a line diff, impact counts, accept or dismiss with a note, link to the requirement.
+  - Limits: EU text is watched against fixed CELEX versions, which never change, so 3a confirms EU integrity only; new consolidated versions are 3b. Not watched: the draft Article 5 points, the two GDPR Chapter V link-only entries and the point-in-time UK GDPR Article 22. The first run sets the page baselines without raising changes, so the ICO pages' current "under review" notices (Data (Use and Access) Act) become the reference.
+- 3b: new EU consolidated versions from CELLAR, legislation.gov.uk unapplied effects, regulator feeds and FCA Handbook notices.
+- 3c: model-drafted summaries and proposed edits on each change.
+- 3d: publish accepted changes as a new baseline, which feeds the phase 2 client notices.
+
+Built in four steps, internal first (no client surface until 3d):
+
+- 3a, text watch and review queue (built 10 Nov 2026, awaiting approval to apply):
+  - `supabase/migrations/20261110090000_reg_watcher.sql`: `reg.requirements.watch_spec` for the 50 requirements with captured text (37 EU, 13 UK); `reg.sources.watch_mode` (page for the FCA, PRA and ICO guidance, manual for ISO/IEC 42001 and the FCA Handbook, which block or need scripts); `reg.watch_runs` and `reg.changes` (one open change per requirement or page, with before and after text). Functions: `reg_watch_targets` and `reg_watch_record` (service role only), `reg_admin_changes`, `reg_admin_decide_change` and `reg_admin_watch_status` (MLA admin). Accepting a text change updates the captured text and hash and writes the review log; accepting a page change moves the page reference. A decision on an exact text is not reopened; an open change closes itself if the source matches again. Weekly cron `reg-watch-weekly`, Mondays 06:00 UTC, Vault-held secret.
+  - Edge function `reg-watch` with extraction in `_shared/reg-watch-extract.ts`, ported from `scripts/reg-capture-text.mjs`. Local parity run: all 50 hashes match the registry. legislation.gov.uk's firewall challenges Deno's fetch, so the function falls back to HTTP/1.1 when challenged. Guidance pages hash their main text; all eight read the same on two consecutive fetches. `{"dry": true}` compares without recording.
+  - Control Centre "Source changes": watch status, run check now, open changes with a line diff, impact counts, accept or dismiss with a note, link to the requirement.
+  - Limits: EU text is watched against fixed CELEX versions, which never change, so 3a confirms EU integrity only; new consolidated versions are 3b. Not watched: the draft Article 5 points, the two GDPR Chapter V link-only entries and the point-in-time UK GDPR Article 22. The first run sets the page baselines without raising changes, so the ICO pages' current "under review" notices (Data (Use and Access) Act) become the reference.
+- 3b: new EU consolidated versions from CELLAR, legislation.gov.uk unapplied effects, regulator feeds and FCA Handbook notices.
+- 3c: model-drafted summaries and proposed edits on each change.
+- 3d: publish accepted changes as a new baseline, which feeds the phase 2 client notices.
 
 ### Phase 4: applicability engine (medium to large)
 

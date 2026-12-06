@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   BrandLoader,
   Button,
@@ -276,6 +277,15 @@ export function RequirementsPage() {
   useEffect(() => {
     void load()
   }, [load])
+
+  const [searchParams, setSearchParams] = useSearchParams()
+  useEffect(() => {
+    const key = searchParams.get('key')
+    if (!key || !rows.length) return
+    const row = rows.find((r) => r.key === key)
+    if (row) openRow(row)
+    setSearchParams({}, { replace: true })
+  }, [rows, searchParams])
 
   const current = useMemo(() => rows.find((r) => r.key === openKey) || null, [rows, openKey])
 
