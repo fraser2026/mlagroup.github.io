@@ -12,7 +12,7 @@ Rules for entries:
 
 - **Record scoping facts on each AI asset.** On the asset Overview you can set jurisdictions, roles, Annex III use, personal data flags, customer-facing use, significant automated decisions and the accountable senior manager. RegAnchor uses these facts to show which requirements and controls apply. Asset profiles in the governance dossier show a short scoping line when facts are set.
 - **Add controls required by scoping, without silent changes.** When facts mean a control is required but missing, Overview explains what is missing and you add it with one action. On Controls, rows show whether they are required by current facts, added from scoping, or assessment-only and kept.
-  - Limits: high-risk AI Act deployer duties dated 2 December 2027 are not assigned until that date. New assessments can still also assign controls from maturity scores until that path is switched off.
+  - Limits: high-risk AI Act deployer duties dated 2 December 2027 are not assigned until that date. Completing a new assessment updates scoping facts from answers where possible; it no longer adds controls from low maturity scores. Missing required controls are added from Overview.
 
 ## 7 Dec 2026
 

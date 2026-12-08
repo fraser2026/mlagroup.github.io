@@ -690,71 +690,47 @@ async function saveAssessment(result){
       action:'assessment_submitted',entity_type:'ai_system',entity_id:SYSTEM_ID,
       changes:{overall_score:result.overall,risk_band:result.band,sector:assessSector,assessment_id:assessId}
     });
-    // Trigger governance controls based on responses
-    var triggered=await triggerControls(result.responses,assessId);
-    // Show results screen
-    showResultsScreen(result,triggered||[],assessId);
+    // Phase 4d: maturity answers no longer insert controls via trigger_rules.
+    // Infer scoping facts onto the asset; client adds missing controls from Overview.
+    var scopingOutcome=await syncScopingAfterAssessment(assessId);
+    showResultsScreen(result,scopingOutcome,assessId);
   }catch(err){
     document.getElementById('calcOverlay').classList.remove('active');
     alert('Error saving assessment: '+err.message);
   }
 }
  
-// ═══ CONTROL TRIGGER LOGIC ════════════════════════════════════
-// Source of truth: governance_controls.trigger_rules (Control Centre / Supabase).
-// Do not hardcode TRIGGER_MAP here — Phase 0 exit: flipping DB rules changes behaviour.
-function parseTriggerRule(raw){
-  if(!raw)return null;
-  if(typeof raw==='string'){
-    try{raw=JSON.parse(raw);}catch(e){return null;}
-  }
-  if(typeof raw!=='object'||!raw)return null;
-  return raw;
-}
-
-function controlTriggeredByResponses(ctrl,responses){
-  const rule=parseTriggerRule(ctrl.trigger_rules);
-  if(!rule)return false;
-  // C2 inventory: always issued on assessment (auto_complete / systems_registered shape)
-  if(Array.isArray(rule.conditions)||rule.auto_complete===true)return true;
-  const logic=String(rule.logic||'any_below').toLowerCase();
-  const questions=Array.isArray(rule.questions)?rule.questions:[];
-  if(!questions.length)return false;
-  const threshold=Number(rule.threshold);
-  const thr=Number.isFinite(threshold)?threshold:1;
-  if(logic==='any_below'||logic==='any'){
-    return questions.some(qid=>responses[qid]!==undefined&&Number(responses[qid])<=thr);
-  }
-  if(logic==='all_below'||logic==='all'){
-    return questions.every(qid=>responses[qid]!==undefined&&Number(responses[qid])<=thr);
-  }
-  return questions.some(qid=>responses[qid]!==undefined&&Number(responses[qid])<=thr);
-}
-
-async function triggerControls(responses,assessId){
+// ═══ SCOPING AFTER ASSESSMENT (phase 4d) ══════════════════════
+// Maturity scores no longer insert control_assignments via trigger_rules.
+// Infer facts onto the asset; missing controls are added explicitly on Overview.
+async function syncScopingAfterAssessment(assessId){
+  var outcome={inferred:false,wouldAdd:0,error:null};
   try{
-    const{data:controls}=await sb.from('governance_controls')
-      .select('id,control_number,title,is_org_level,trigger_rules')
-      .eq('is_active',true)
-      .is('org_id',null);
-    if(!controls)return;
-    const triggered=controls.filter(c=>controlTriggeredByResponses(c,responses));
-    if(!triggered.length)return;
-    for(const ctrl of triggered){
-      const payload={control_id:ctrl.id,org_id:currentOrg.id,status:'not_started',triggered_by:'assessment',assessment_id:assessId||null};
-      if(!ctrl.is_org_level)payload.system_id=SYSTEM_ID;
-      else payload.system_id=null;
-      // Insert, ignore duplicate (unique constraint handles idempotency)
-      const{error}=await sb.from('control_assignments').insert(payload);
-      if(error&&error.code!=='23505')console.error('Control trigger error:',ctrl.control_number,error);
-      // 23505 = unique_violation = already assigned, which is fine
+    const{error:inferErr}=await sb.rpc('infer_asset_scoping_facts',{
+      p_system_id:SYSTEM_ID,
+      p_write:true
+    });
+    if(inferErr){
+      console.error('Infer scoping facts:',inferErr);
+      outcome.error=inferErr.message;
+    }else{
+      outcome.inferred=true;
     }
-    console.log('Triggered '+triggered.length+' controls from DB trigger_rules');
-    return triggered;
-  }catch(err){console.error('Trigger controls error:',err);return[]}
+    const{data:diffRows,error:diffErr}=await sb.rpc('asset_applicability_diff',{p_system_id:SYSTEM_ID});
+    if(diffErr){
+      console.error('Applicability diff:',diffErr);
+      if(!outcome.error)outcome.error=diffErr.message;
+    }else{
+      outcome.wouldAdd=((diffRows||[]).filter(function(r){return r&&r.action==='would_add'})).length;
+    }
+  }catch(err){
+    console.error('syncScopingAfterAssessment:',err);
+    outcome.error=err&&err.message?err.message:String(err);
+  }
+  return outcome;
 }
- 
-function showResultsScreen(result, triggered, assessId) {
+
+function showResultsScreen(result, scopingOutcome, assessId) {
   document.getElementById('calcOverlay').classList.remove('active');
   document.getElementById('siteChrome')?.classList.remove('has-steps');
   document.querySelector('.page')?.classList.remove('in-quiz');
@@ -768,14 +744,19 @@ function showResultsScreen(result, triggered, assessId) {
   var bandTone = band === 'low' ? 'ok' : band === 'high' ? 'risk' : 'warn';
   var score = Math.round(result.overall || 0);
   var lvl = raLevel(score) || { code: 'L1', label: 'Initial' };
-  var n = (triggered || []).length;
-  var ctrlLine = n
-    ? n + ' control' + (n === 1 ? ' was' : 's were') + ' assigned to this asset from your answers.'
-    : 'No new controls were needed. This asset scored well across every governance area.';
+  var wouldAdd = scopingOutcome && Number(scopingOutcome.wouldAdd) || 0;
+  var ctrlLine = wouldAdd
+    ? 'Maturity is scored. Scoping facts were updated from this assessment. ' + wouldAdd + ' required control' + (wouldAdd === 1 ? ' is' : 's are') + ' not on this asset yet. Open Overview to add ' + (wouldAdd === 1 ? 'it' : 'them') + '.'
+    : 'Maturity is scored. Scoping facts were updated from this assessment. Required controls for those facts are already on this asset, or jurisdictions still need a quick check on Overview.';
 
   var reportCta = isPaidTier()
     ? '<a href="system-report.html?aid=' + (assessId || '') + '" target="_blank" rel="noopener" class="ra-done__btn ra-done__btn--ghost">View report</a>'
     : '<a href="' + appHome('/plans') + '" class="ra-done__btn ra-done__btn--ghost">Upgrade to view report</a>';
+
+  var primaryHref = wouldAdd
+    ? appHome('/registry/' + SYSTEM_ID)
+    : appHome('/registry/' + SYSTEM_ID + '?tab=controls');
+  var primaryLabel = wouldAdd ? 'Review scoping on Overview' : 'View controls';
 
   if (!document.getElementById('ra-done-css')) {
     var st = document.createElement('style');
@@ -811,7 +792,7 @@ function showResultsScreen(result, triggered, assessId) {
       '</div>' +
       '<p class="ra-done__note">' + ctrlLine + '</p>' +
       '<div class="ra-done__actions">' +
-        '<a href="' + appHome('/registry/' + SYSTEM_ID + '?tab=controls') + '" class="ra-done__btn ra-done__btn--primary">View controls</a>' +
+        '<a href="' + primaryHref + '" class="ra-done__btn ra-done__btn--primary">' + primaryLabel + '</a>' +
         reportCta +
         '<a href="' + appHome('/registry/' + SYSTEM_ID + '?tab=assessment') + '" class="ra-done__btn ra-done__btn--ghost">Back to asset</a>' +
       '</div>' +
