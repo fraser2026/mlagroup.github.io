@@ -72,15 +72,15 @@ type AssetDetail = {
 }
 
 function statusTone(status: string): StatusTone {
-  if (status === 'confirmed') return 'success'
+  if (status === 'confirmed') return 'ok'
   if (status === 'inferred') return 'info'
-  if (status === 'needs_rescope') return 'warning'
+  if (status === 'needs_rescope') return 'warn'
   return 'neutral'
 }
 
 function actionTone(action: string): StatusTone {
-  if (action === 'would_add') return 'warning'
-  if (action === 'matched') return 'success'
+  if (action === 'would_add') return 'warn'
+  if (action === 'matched') return 'ok'
   return 'neutral'
 }
 
@@ -231,7 +231,7 @@ export function ApplicabilityPage() {
           </Notice>
 
           {samples.length === 0 ? (
-            <EmptyState title="No assets" description="No registry assets to preview." />
+            <EmptyState title="No assets" body="No registry assets to preview." />
           ) : (
             <Ledger>
               {samples.map((s) => (
@@ -347,7 +347,7 @@ export function ApplicabilityPage() {
               Control diff (dry-run)
             </h3>
             {detail.diff.length === 0 ? (
-              <EmptyState title="No diff" description="No required or assigned controls to compare." />
+              <EmptyState title="No diff" body="No required or assigned controls to compare." />
             ) : (
               <Ledger>
                 {detail.diff.map((d, i) => (
