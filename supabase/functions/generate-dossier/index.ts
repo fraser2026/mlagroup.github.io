@@ -563,7 +563,7 @@ serve(async (req) => {
       supabase
         .from('ai_systems')
         .select(
-          'id,name,description,vendor,provider_slug,model_name,lifecycle,department,system_owner,business_owner_id,compliance_owner_id,technical_owner_id,purpose_category,risk_tier,created_at,updated_at',
+          'id,name,description,vendor,provider_slug,model_name,lifecycle,department,system_owner,business_owner_id,compliance_owner_id,technical_owner_id,purpose_category,risk_tier,scoping_status,scoping_facts,created_at,updated_at',
         )
         .eq('org_id', orgId)
         .is('deleted_at', null)

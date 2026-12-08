@@ -1,6 +1,6 @@
 # Platform alignment plan: regulation to evidence, end to end
 
-Status: phases 0 to 3 shipped (watcher through 3d on 7 Dec 2026). Phase 4a and Decision 2 (4b apply) shipped 8 Dec 2026: scoping facts, server derive, dry-run, explicit add-required-controls, Control Centre Applicability, polished asset Overview scoping editor. Companion to [REGULATORY-RESEARCH.md](REGULATORY-RESEARCH.md), which covers what the law says; this document covers how the product should hold it.
+Status: phases 0 to 3 shipped (watcher through 3d on 7 Dec 2026). Phase 4a/4b shipped 8 Dec 2026. Phase 4c in progress (client clarity: outcome copy, Controls provenance, dossier scoping). Then 4d assessment assign flip, 4e versioned questionnaire. Companion to [REGULATORY-RESEARCH.md](REGULATORY-RESEARCH.md), which covers what the law says; this document covers how the product should hold it.
 
 Goal: a client can take RegAnchor to an audit and every claim is current, cited to the law as it stands today, and backed by evidence that is either uploaded and reviewed or measured automatically from monitoring.
 
@@ -297,7 +297,10 @@ Phase 4a and Decision 2 (4b) shipped 8 Dec 2026 (backend applied earlier the sam
 - Control Centre **Applicability** page for MLA dry-run inspect.
 - App asset Overview: **Scoping facts** editor (jurisdictions, roles, Annex III, data/use flags, SMF, purpose) with infer-from-assessment, save → confirmed, and explicit “Add N required controls”. Controls tab labels “Required by scoping”. Existing assessment assignments are kept.
 - Verified on Acme “Client Onboarding & Suitability Assistant” (high, Annex III 5(b), UK+EU).
-- Still to do in later 4.x: versioned questionnaire; flip assessment off `trigger_rules` onto server assign for new assessments; safeguard evidence fields stay for phase 5.
+- **Phase 4c (shipped 8 Dec 2026):** clearer Overview outcome copy (required vs kept vs missing); Controls labels Required by facts / Required by scoping / Assessment only; dossier asset profiles show a Scoping line; generate-dossier selects scoping fields.
+- **Phase 4d (next):** new assessment completion stops using maturity `trigger_rules` to insert controls; assigns via server applicability (infer facts where needed, then required controls). Existing assignments kept.
+- **Phase 4e (after 4d):** versioned questionnaire with scoping questions that write asset facts; maturity questions score only. Old reports keep their questionnaire version.
+- Safeguard evidence fields stay for phase 5.
 
 ### Phase 5: evidence spine and automated control tests (large, highest commercial value)
 

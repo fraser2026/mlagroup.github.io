@@ -489,29 +489,39 @@ export function AssetScopingFacts({
             <>
               <p className={styles.summaryText}>
                 {wouldAdd.length === 1
-                  ? '1 control is required by these facts but is not on this asset yet.'
-                  : `${wouldAdd.length} controls are required by these facts but are not on this asset yet.`}
+                  ? 'These facts require 1 control that is not on this asset yet. Add it to the Controls tab, then assign an owner and evidence.'
+                  : `These facts require ${wouldAdd.length} controls that are not on this asset yet. Add them to the Controls tab, then assign owners and evidence.`}
               </p>
               <p className={styles.summaryMeta}>
+                Missing:{' '}
                 {wouldAdd
                   .slice(0, 4)
                   .map((d) => `${d.control_number ?? '—'} ${d.title}`)
                   .join(' · ')}
                 {wouldAdd.length > 4 ? ` · +${wouldAdd.length - 4} more` : ''}
+                {matched ? ` · ${matched} already on the asset` : ''}
+                {retained ? ` · ${retained} from an earlier assessment kept` : ''}
               </p>
             </>
           ) : (
             <>
               <p className={styles.summaryText}>
                 {scopingStatus === 'unset' || !(draft.jurisdictions || []).length
-                  ? 'Set jurisdictions and save to see which controls apply.'
-                  : 'Required controls for these facts are already on this asset.'}
+                  ? 'Set jurisdictions and save to see which controls these facts require. Nothing is added until you choose to add missing controls.'
+                  : matched
+                    ? `These facts require ${matched} control${matched === 1 ? '' : 's'}; ${matched === 1 ? 'it is' : 'all are'} already on this asset.`
+                    : 'No controls are required from these facts yet.'}
               </p>
-              <p className={styles.summaryMeta}>
-                {matched ? `${matched} required and assigned` : 'No required controls yet'}
-                {retained ? ` · ${retained} kept from an earlier assessment` : ''}
-                {dirty ? ' · save changes to refresh' : ''}
-              </p>
+              {retained || matched || dirty ? (
+                <p className={styles.summaryMeta}>
+                  {retained
+                    ? `${retained} more on Controls came from an earlier assessment and are kept for now (not required by these facts).`
+                    : matched
+                      ? 'Open Controls to see which are required by these facts versus assessment-only.'
+                      : null}
+                  {dirty ? (retained || matched ? ' · Save changes to refresh.' : 'Save changes to refresh.') : null}
+                </p>
+              ) : null}
             </>
           )}
         </div>
@@ -525,7 +535,7 @@ export function AssetScopingFacts({
             <Button disabled={busy || !canApply} onClick={() => void applyControls()}>
               {wouldAdd.length
                 ? `Add ${wouldAdd.length} required control${wouldAdd.length === 1 ? '' : 's'}`
-                : 'Controls up to date'}
+                : 'Nothing to add'}
             </Button>
           ) : null}
         </div>

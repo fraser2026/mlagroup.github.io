@@ -181,7 +181,7 @@ export function ApplicabilityPage() {
     <PageFrame>
       <PageHeader
         title="Applicability"
-        description="Phase 4a dry-run: scoping facts and required controls derived server-side. Does not re-assign controls yet."
+        description="Inspect scoping facts and the control diff. Clients add missing controls from the asset Overview. This page does not change their ledger."
         actions={
           <Button variant="ghost" size="sm" onClick={() => void load()} disabled={loading}>
             Refresh

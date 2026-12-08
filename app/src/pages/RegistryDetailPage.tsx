@@ -228,6 +228,8 @@ export function RegistryDetailPage() {
   const [renameValue, setRenameValue] = useState('')
   const [assessments, setAssessments] = useState<Assessment[]>([])
   const [controls, setControls] = useState<ControlAssign[]>([])
+  /** control_id → applicability diff action (matched | assigned_not_required | would_add) */
+  const [applicabilityByControl, setApplicabilityByControl] = useState<Record<string, string>>({})
   const [assigneeNames, setAssigneeNames] = useState<Record<string, string>>({})
   const [audit, setAudit] = useState<AuditEntry[]>([])
   const [auditNames, setAuditNames] = useState<Record<string, string>>({})
@@ -415,6 +417,14 @@ export function RegistryDetailPage() {
       allCtrl = allCtrl.concat((orgAssign as ControlAssign[]) || [])
     }
     setControls(allCtrl)
+
+    const { data: diffRows } = await sb.rpc('asset_applicability_diff', { p_system_id: id })
+    const byControl: Record<string, string> = {}
+    for (const row of (diffRows as { control_id?: string; action?: string }[] | null) || []) {
+      if (row?.control_id && row.action) byControl[row.control_id] = row.action
+    }
+    setApplicabilityByControl(byControl)
+
     const assigneeIds = [
       ...new Set(allCtrl.map((c) => c.assigned_to).filter((v): v is string => Boolean(v))),
     ]
@@ -1448,10 +1458,12 @@ export function RegistryDetailPage() {
           ) : (
             <>
               <div className={styles.ctrlStack}>
-                {controls.some((c) => c.triggered_by === 'applicability') ? (
-                  <Notice tone="quiet" title="Required by scoping">
-                    Controls labelled “Required by scoping” were added from this asset’s scoping facts, not from a
-                    low assessment score. Evidence and owners still need to be completed here.
+                {Object.keys(applicabilityByControl).length > 0 ||
+                controls.some((c) => c.triggered_by === 'applicability') ? (
+                  <Notice tone="quiet" title="How controls were required">
+                    <strong>Required by facts</strong> matches current scoping. <strong>Required by scoping</strong>{' '}
+                    was added from those facts. <strong>Assessment only</strong> came from an earlier assessment and
+                    is kept even if facts do not require it now.
                   </Notice>
                 ) : null}
                 <div className={styles.ctrlSummary}>
@@ -1472,14 +1484,19 @@ export function RegistryDetailPage() {
                         const title = c.governance_controls?.title || 'Control'
                         const assignee =
                           (c.assigned_to && assigneeNames[c.assigned_to]) || 'Unassigned'
+                        const applyAction = c.control_id ? applicabilityByControl[c.control_id] : undefined
                         const source =
                           c.triggered_by === 'applicability'
                             ? 'Required by scoping'
-                            : c.triggered_by === 'assessment'
-                              ? 'From assessment'
-                              : c.triggered_by === 'manual'
-                                ? 'Added manually'
-                                : null
+                            : applyAction === 'matched'
+                              ? 'Required by facts'
+                              : applyAction === 'assigned_not_required'
+                                ? 'Assessment only'
+                                : c.triggered_by === 'assessment'
+                                  ? 'From assessment'
+                                  : c.triggered_by === 'manual'
+                                    ? 'Added manually'
+                                    : null
                         return (
                           <LedgerRow
                             key={c.id}
