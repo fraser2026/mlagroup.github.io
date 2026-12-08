@@ -48,7 +48,8 @@ export function DelayTip({ text, children, className, delayMs = 650, mode = 'tru
     const el = triggerRef.current
     if (!el) return
     const r = el.getBoundingClientRect()
-    const approxW = mode === 'always' ? Math.min(220, Math.max(r.width, 72)) : Math.max(r.width, 180)
+    // Cap help tips so long copy wraps inside the viewport instead of running off.
+    const approxW = mode === 'always' ? Math.min(280, Math.max(r.width, 160)) : Math.max(r.width, 180)
     const left = Math.min(r.left, Math.max(12, window.innerWidth - approxW - 12))
     setPos({
       top: r.bottom + 6,
@@ -105,8 +106,9 @@ export function DelayTip({ text, children, className, delayMs = 650, mode = 'tru
               style={{
                 top: pos.top,
                 left: pos.left,
+                // max-content + maxWidth: short tips hug; long tips wrap at the cap.
                 width: mode === 'always' ? 'max-content' : Math.min(pos.width, 320),
-                maxWidth: 'min(320px, calc(100vw - 24px))',
+                maxWidth: mode === 'always' ? 'min(280px, calc(100vw - 24px))' : 'min(320px, calc(100vw - 24px))',
               }}
             >
               {text}

@@ -8,6 +8,17 @@ Rules for entries:
 - One bold headline, one or two plain sentences on what the client gets. No hype, no em dashes, sentence case.
 - Add a "Limits" line when a claim needs a qualifier to stay accurate. Accuracy beats reach: our buyers answer to the FCA and MFSA.
 
+## 8 Dec 2026
+
+- **Record scoping facts on each AI asset.** On the asset Overview you can set jurisdictions, roles, Annex III use, personal data flags, customer-facing use, significant automated decisions and the accountable senior manager. RegAnchor uses these facts to show which requirements and controls apply.
+- **Add controls required by scoping, without silent changes.** When facts mean a control is required but missing, Overview lists it as “Not assigned yet” and you add it with one action. New controls are labelled “Required by scoping” on the Controls tab. Controls already on the asset from an assessment stay put.
+  - Limits: high-risk AI Act deployer duties dated 2 December 2027 are not assigned until that date. New assessments can still also assign controls from maturity scores until that path is switched off.
+
+## 7 Dec 2026
+
+- **Official wording updates can appear in your change notices.** When MLA publishes a new methodology baseline after accepting updated legal text into the registry, assets can show requirements whose wording changed since the assessment, alongside the existing notices for law that has come into force, been replaced or been repealed.
+  - Limits: wording notices need an assessment completed while a version 2 methodology baseline was current. Older assessments still get date-based notices only. Guidance page and regulator feed reviews do not create wording notices on their own.
+
 ## 9 Nov 2026
 
 - **See what has changed in the law since each assessment.** Each asset lists the requirements that have come into force, been replaced or been repealed since its last assessment, with the affected answers and controls, the date and a link to the official text.

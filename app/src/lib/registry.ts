@@ -161,6 +161,8 @@ export type RegistryAsset = {
   purpose_category?: string | null
   system_type?: string | null
   notes?: string | null
+  scoping_status?: 'unset' | 'inferred' | 'confirmed' | 'needs_rescope' | null
+  scoping_facts?: Record<string, unknown> | null
   updated_at?: string | null
   created_at?: string | null
   deleted_at?: string | null

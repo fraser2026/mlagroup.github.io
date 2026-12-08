@@ -32,6 +32,9 @@ export function HomePage() {
           <li>
             <Link to="/methodology-versions">Versions</Link> — publish named catalogue snapshots for dossier provenance
           </li>
+          <li>
+            <Link to="/applicability">Applicability</Link> — scoping facts and dry-run control derive (phase 4a)
+          </li>
         </ul>
       </Section>
       <Section

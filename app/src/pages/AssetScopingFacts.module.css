@@ -1,0 +1,301 @@
+/*
+  Scoping facts sits under Overview on the same page.
+  Match Overview grid / label recipe; do not invent a second spacing language.
+*/
+
+.wrap {
+  margin-top: var(--ra-space-5);
+  padding-top: var(--ra-space-5);
+  border-top: 1px solid var(--ra-line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ra-space-4);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ra-space-3) var(--ra-space-4);
+}
+
+.headCopy {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ra-space-2);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--ra-fs-section);
+  font-weight: var(--ra-fw-medium);
+  line-height: var(--ra-lh-tight);
+  color: var(--ra-ink);
+  letter-spacing: -0.01em;
+}
+
+.desc {
+  margin: 8px 0 0;
+  font-size: var(--ra-fs-body);
+  font-weight: var(--ra-fw-medium);
+  line-height: 1.45;
+  color: var(--ra-text-2);
+  max-width: 62ch;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ra-space-2);
+  align-items: center;
+  flex: 0 1 auto;
+}
+
+.dirtyHint {
+  font-size: 12px;
+  font-weight: var(--ra-fw-medium);
+  letter-spacing: -0.01em;
+  color: var(--ra-warn);
+}
+
+/* Same column recipe as Overview .grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 18px 40px;
+  align-items: start;
+}
+
+.field,
+.fieldWide {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.fieldWide {
+  grid-column: 1 / -1;
+}
+
+/*
+  Overview label: 4px under the label only.
+  Tip sits on the same row without changing that recipe.
+*/
+.labelRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  min-height: 16px;
+}
+
+.labelFlush {
+  margin-bottom: 0;
+}
+
+/* Field help: CircleHelp via shared Icon — tertiary until hover. */
+.info {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: -2px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ra-radius-control);
+  background: transparent;
+  color: var(--ra-text-3);
+  cursor: help;
+  flex-shrink: 0;
+}
+
+.info:hover,
+.info:focus-visible {
+  color: var(--ra-text-2);
+  outline: none;
+}
+
+.infoTip {
+  margin: 8px 0 0;
+  font-size: 12px;
+  font-weight: var(--ra-fw-medium);
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  color: var(--ra-text-2);
+}
+
+.textLink {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: var(--ra-fw-medium);
+  color: var(--ra-blurple);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ra-space-2);
+}
+
+/* Rest text matches Overview .value. Height aligns with md Button. */
+.chip {
+  appearance: none;
+  box-sizing: border-box;
+  border: 1px solid var(--ra-border-field);
+  background: var(--ra-canvas);
+  color: var(--ra-ink);
+  border-radius: var(--ra-radius-control);
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: var(--ra-fw-medium);
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    border-color 0.12s,
+    background 0.12s,
+    color 0.12s;
+}
+
+/* Hover = frame only. Fill is reserved for selected. */
+.chip:hover:not(:disabled):not(.chipOn) {
+  border-color: var(--ra-blurple);
+  background: var(--ra-canvas);
+  color: var(--ra-ink);
+}
+
+.chip:focus-visible {
+  outline: none;
+  border-color: var(--ra-blurple);
+  box-shadow: 0 0 0 3px var(--ra-focus-ring);
+}
+
+.chipOn {
+  border-color: var(--ra-blurple);
+  background: var(--ra-selected);
+  color: var(--ra-blurple-fg);
+}
+
+.chipOn:hover:not(:disabled) {
+  border-color: var(--ra-blurple);
+  background: var(--ra-selected);
+  color: var(--ra-blurple-fg);
+}
+
+.chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--ra-border-field);
+  background: var(--ra-canvas);
+  color: var(--ra-ink);
+  border-radius: var(--ra-radius-control);
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: var(--ra-fw-medium);
+  font-family: inherit;
+  letter-spacing: -0.01em;
+  min-height: 38px;
+}
+
+.input::placeholder {
+  color: var(--ra-text-3);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--ra-blurple);
+  box-shadow: 0 0 0 3px var(--ra-focus-ring);
+}
+
+.input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Outcome row: second hairline, same breath as section start. */
+.summary {
+  padding-top: var(--ra-space-4);
+  border-top: 1px solid var(--ra-line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ra-space-3) var(--ra-space-4);
+}
+
+.summaryCopy {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.summaryText {
+  margin: 0;
+  font-size: 13px;
+  font-weight: var(--ra-fw-medium);
+  letter-spacing: -0.01em;
+  line-height: 1.45;
+  color: var(--ra-ink);
+  max-width: 62ch;
+}
+
+.summaryMeta {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: var(--ra-fw-medium);
+  letter-spacing: -0.01em;
+  color: var(--ra-text-2);
+}
+
+.summaryActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ra-space-2);
+  align-items: center;
+  flex: 0 1 auto;
+}
+
+/* Mirror Overview breakpoints so columns stay in step with the fields above. */
+@media (max-width: 800px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 24px;
+  }
+}
+
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .actions,
+  .summaryActions {
+    width: 100%;
+  }
+
+  .summary {
+    align-items: stretch;
+  }
+}

@@ -1,6 +1,6 @@
 # Platform alignment plan: regulation to evidence, end to end
 
-Status: phase 0 shipped 6 Nov 2026 (library corrected, methodology version published the same day). Phase 1 in progress: steps 1a (registry schema and seed) and 1b (Control Centre Requirements page) shipped 6 Nov; 1c (readers switch) shipped 6 Nov; 1d (citation check) built 6 Nov and its findings fixed; the three cited documents added as drafts were approved 7 Nov. Phase 2 (baselines, change notices on assets, dossiers and reports, regulatory horizon) shipped 9 Nov. Phase 3a (text watch and review queue) shipped 7 Dec 2026: migration, reg-watch function, first recording run (8 guidance baselines, no changes) and Control Centre Source changes page. Companion to [REGULATORY-RESEARCH.md](REGULATORY-RESEARCH.md), which covers what the law says; this document covers how the product should hold it.
+Status: phases 0 to 3 shipped (watcher through 3d on 7 Dec 2026). Phase 4a and Decision 2 (4b apply) shipped 8 Dec 2026: scoping facts, server derive, dry-run, explicit add-required-controls, Control Centre Applicability, polished asset Overview scoping editor. Companion to [REGULATORY-RESEARCH.md](REGULATORY-RESEARCH.md), which covers what the law says; this document covers how the product should hold it.
 
 Goal: a client can take RegAnchor to an audit and every claim is current, cited to the law as it stands today, and backed by evidence that is either uploaded and reviewed or measured automatically from monitoring.
 
@@ -274,9 +274,9 @@ Built in four steps, internal first (no client surface until 3d):
   - Edge function `reg-watch` with extraction in `_shared/reg-watch-extract.ts`, ported from `scripts/reg-capture-text.mjs`. Local parity run: all 50 hashes match the registry. legislation.gov.uk's firewall challenges Deno's fetch, so the function falls back to HTTP/1.1 when challenged. Guidance pages hash their main text; all eight read the same on two consecutive fetches. `{"dry": true}` compares without recording.
   - Control Centre "Source changes": watch status, run check now, open changes with a line diff, impact counts, accept or dismiss with a note, link to the requirement.
   - Limits: EU text is watched against fixed CELEX versions, which never change, so 3a confirms EU integrity only; new consolidated versions are 3b. Not watched: the draft Article 5 points, the two GDPR Chapter V link-only entries and the point-in-time UK GDPR Article 22. The first run sets the page baselines without raising changes, so the ICO pages' current "under review" notices (Data (Use and Access) Act) become the reference.
-- 3b: new EU consolidated versions from CELLAR, legislation.gov.uk unapplied effects, regulator feeds and FCA Handbook notices.
-- 3c: model-drafted summaries and proposed edits on each change.
-- 3d: publish accepted changes as a new baseline, which feeds the phase 2 client notices.
+- 3b shipped 7 Dec 2026 (internal; migration `reg_watcher_3b`, `reg-watch` v2, admin Source changes): new EU consolidated versions from CELLAR SPARQL, legislation.gov.uk unapplied-effects Atom feeds, FCA/PRA regulator RSS, and FCA Handbook Notices (publications RSS, title/category filter). First run baselined 6 version/effects fingerprints and 3 feeds without opening new queue items. Accept advances the baseline only; re-capture and client publish stay 3c/3d. ICO has no reliable public RSS in this pass, so it stays on page watch only.
+- 3c shipped 7 Dec 2026 (internal; migration `reg_watcher_3c`, `reg-change-draft` v1, admin Source changes): model-drafted summaries, classification and proposed edits on each open change (RegAnchor-owned Anthropic key, no org credits). Advisory only; accept still does not apply suggested edits.
+- 3d shipped 7 Dec 2026 (client-facing; migration `reg_watcher_3d`, admin Source changes publish, sales note): publish freezes the live registry into a methodology version, attaches accepted unpublished watcher changes for provenance, and feeds phase 2 client wording notices for stamped assessments.
 
 ### Phase 4: applicability engine (medium to large)
 
@@ -288,6 +288,16 @@ Built in four steps, internal first (no client surface until 3d):
 - Scoping facts from the research: prohibited-practice screen including the 2 Dec 2026 item (research 3), significant automated decision with the four UK safeguards and the EU Article 22 exception recorded separately (research gap 3), Annex III 5(b) and 5(c) triggering the FRIA, Article 26 duties and the Article 86 explanation route (research gap 4), accountable senior manager per asset (research gap 6), provider instructions and intended purpose (Art. 26(1)), workers' representatives notice (Art. 26(7)).
 - Versioned questionnaire: the diagnostic and asset assessment get these questions in a new version with rebuilt scoring, so old reports keep their version.
 - Outcome: the right controls for the right assets, independent of how confidently a client answers.
+
+Phase 4a and Decision 2 (4b) shipped 8 Dec 2026 (backend applied earlier the same day; client Overview scoping UI polished and deployed with the app).
+
+- Migrations `reg_applicability_4a`, `reg_applicability_4a_service_access`, `reg_applicability_4a_tighten`, `reg_applicability_4a_maps`, `reg_applicability_4b_apply`, `reg_applicability_4b_triggered_by`: `ai_systems.scoping_facts` / `scoping_status`; requirement applicability seed; `can_access_org`; tightened match; Art. 50(4) → control 6; `apply_asset_applicability` with `triggered_by = applicability`.
+- Server functions: `asset_applicable_requirements`, `asset_required_controls`, `asset_applicability_diff`, `infer_asset_scoping_facts`, `set_asset_scoping_facts`, `apply_asset_applicability`; MLA overview RPCs.
+- Baseline controls 1, 2 and 4 once jurisdictions are set; other controls from the requirement map. High-risk Annex III duties with `effective_from` 2 Dec 2027 stay pending until that date.
+- Control Centre **Applicability** page for MLA dry-run inspect.
+- App asset Overview: **Scoping facts** editor (jurisdictions, roles, Annex III, data/use flags, SMF, purpose) with infer-from-assessment, save → confirmed, and explicit “Add N required controls”. Controls tab labels “Required by scoping”. Existing assessment assignments are kept.
+- Verified on Acme “Client Onboarding & Suitability Assistant” (high, Annex III 5(b), UK+EU).
+- Still to do in later 4.x: versioned questionnaire; flip assessment off `trigger_rules` onto server assign for new assessments; safeguard evidence fields stay for phase 5.
 
 ### Phase 5: evidence spine and automated control tests (large, highest commercial value)
 
@@ -314,7 +324,7 @@ Built in four steps, internal first (no client surface until 3d):
 
 ### Suggested order
 
-Phase 0 now. Phases 1 and 2 together next, because they fix the drift problem you described. Then phase 5 (starting with the automated tests that need no new data), with phase 4 alongside it. Phase 3 once the registry has settled. Phase 6 when the first enterprise questionnaire arrives. Phase 7 whenever latency becomes a client concern, or earlier if a large client is in the pipeline.
+Phases 0 to 3 shipped (watcher through 3d on 7 Dec 2026). Phase 4 next (4a foundation first), then phase 5. Phase 6 when the first enterprise questionnaire arrives. Phase 7 whenever latency becomes a client concern, or earlier if a large client is in the pipeline.
 
 ---
 
@@ -340,6 +350,6 @@ Where each part of [REGULATORY-RESEARCH.md](REGULATORY-RESEARCH.md) lands, so no
 ## 6. Decisions needed
 
 1. Phase 0: approved and shipped 6 Nov 2026.
-2. Whether existing clients' controls should be re-derived by applicability in phase 4, which will assign some controls they currently do not have (correct, but visible to them).
+2. Whether existing clients' controls should be re-derived by applicability in phase 4, which will assign some controls they currently do not have (correct, but visible to them). **Decided 8 Dec 2026: yes.** Clients add missing required controls explicitly from the asset Overview (“Add N required controls”). New rows use `triggered_by = applicability` and show as “Required by scoping”. Existing assessment assignments are not removed.
 3. Whether Flag-after-request (phase 7) should become the default for all organisations or opt-in first.
 4. Whether to price a commercial regulatory feed (for example CUBE or Corlytics) once phase 3 shows the real change volume.

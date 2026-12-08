@@ -79,6 +79,7 @@ import { BedrockConnection } from './BedrockConnection'
 import { GatewayActivity } from './GatewayActivity'
 import { AssetGuardrails } from './AssetGuardrails'
 import { AssetRegulatoryChanges } from './AssetRegulatoryChanges'
+import { AssetScopingFacts } from './AssetScopingFacts'
 import styles from './RegistryDetailPage.module.css'
 
 type Conn = {
@@ -138,6 +139,8 @@ type ControlAssign = {
   control_id?: string | null
   system_id?: string | null
   assigned_to?: string | null
+  triggered_by?: string | null
+  notes?: string | null
   governance_controls?: {
     title?: string | null
     control_number?: string | null
@@ -279,7 +282,7 @@ export function RegistryDetailPage() {
     const { data } = await sb
       .from('ai_systems')
       .select(
-        'id,name,asset_kind,risk_tier,risk_tier_rationale,lifecycle,description,provider_slug,model_name,vendor,department,system_owner,business_owner_id,compliance_owner_id,technical_owner_id,purpose_category,system_type,notes,created_at,updated_at',
+        'id,name,asset_kind,risk_tier,risk_tier_rationale,lifecycle,description,provider_slug,model_name,vendor,department,system_owner,business_owner_id,compliance_owner_id,technical_owner_id,purpose_category,system_type,notes,scoping_status,scoping_facts,created_at,updated_at',
       )
       .eq('id', id)
       .is('deleted_at', null)
@@ -396,16 +399,16 @@ export function RegistryDetailPage() {
     const { data: sysAssign } = await sb
       .from('control_assignments')
       .select(
-        'id,status,control_id,system_id,assigned_to,governance_controls(title,control_number,reference,control_type)',
+        'id,status,control_id,system_id,assigned_to,triggered_by,notes,governance_controls(title,control_number,reference,control_type)',
       )
       .eq('system_id', id)
       .eq('org_id', org.id)
     let allCtrl = (sysAssign as ControlAssign[]) || []
-    if ((assessmentsRows || []).length) {
+    if ((assessmentsRows || []).length || allCtrl.length) {
       const { data: orgAssign } = await sb
         .from('control_assignments')
         .select(
-          'id,status,control_id,system_id,assigned_to,governance_controls(title,control_number,reference,control_type)',
+          'id,status,control_id,system_id,assigned_to,triggered_by,notes,governance_controls(title,control_number,reference,control_type)',
         )
         .eq('org_id', org.id)
         .is('system_id', null)
@@ -1244,6 +1247,31 @@ export function RegistryDetailPage() {
                 </div>
               </div>
             </div>
+            {id ? (
+              <AssetScopingFacts
+                systemId={id}
+                canWrite={!!canWriteRegistry}
+                scopingStatus={asset.scoping_status || 'unset'}
+                scopingFacts={(asset.scoping_facts as {
+                  roles?: string[]
+                  jurisdictions?: string[]
+                  annex_iii?: string[]
+                  personal_data?: boolean
+                  special_category_data?: boolean
+                  customer_facing?: boolean
+                  significant_automated_decision?: boolean
+                  prohibited_screen_cleared?: boolean | null
+                  accountable_smf_name?: string | null
+                  accountable_smf_ref?: string | null
+                  intended_purpose?: string | null
+                }) || {}}
+                onSaved={() => void refresh()}
+                onOpenControls={() => {
+                  setTab('controls')
+                  setSearchParams({ tab: 'controls' }, { replace: true })
+                }}
+              />
+            ) : null}
         </Section>
       ) : null}
 
@@ -1393,23 +1421,39 @@ export function RegistryDetailPage() {
         <Section
           id="controls"
           title={controls.length === 0 ? 'Controls' : undefined}
-          description={controls.length === 0 ? 'Controls triggered for this asset.' : undefined}
+          description={
+            controls.length === 0
+              ? 'Controls required for this asset from scoping facts and assessments.'
+              : undefined
+          }
         >
           {controls.length === 0 ? (
             <EmptyState
-              title="No controls triggered yet"
-              body="Run an assessment on this asset. Controls are triggered from governance gaps identified."
+              title="No controls yet"
+              body="Set scoping facts on Overview to see which controls apply, or run an assessment. New controls from scoping are added only when you confirm them."
               action={
                 id ? (
-                  <a href={assessmentUrl(id)}>
-                    <Button>Run assessment</Button>
-                  </a>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setTab('overview')
+                      setSearchParams({}, { replace: true })
+                    }}
+                  >
+                    Open overview
+                  </Button>
                 ) : undefined
               }
             />
           ) : (
             <>
               <div className={styles.ctrlStack}>
+                {controls.some((c) => c.triggered_by === 'applicability') ? (
+                  <Notice tone="quiet" title="Required by scoping">
+                    Controls labelled “Required by scoping” were added from this asset’s scoping facts, not from a
+                    low assessment score. Evidence and owners still need to be completed here.
+                  </Notice>
+                ) : null}
                 <div className={styles.ctrlSummary}>
                   <div className={styles.ctrlSummaryRow}>
                     <div className={styles.ctrlPct}>{ctrlPct}%</div>
@@ -1428,11 +1472,19 @@ export function RegistryDetailPage() {
                         const title = c.governance_controls?.title || 'Control'
                         const assignee =
                           (c.assigned_to && assigneeNames[c.assigned_to]) || 'Unassigned'
+                        const source =
+                          c.triggered_by === 'applicability'
+                            ? 'Required by scoping'
+                            : c.triggered_by === 'assessment'
+                              ? 'From assessment'
+                              : c.triggered_by === 'manual'
+                                ? 'Added manually'
+                                : null
                         return (
                           <LedgerRow
                             key={c.id}
                             title={code ? `${code} ${title}` : title}
-                            description={assignee}
+                            description={source ? `${assignee} · ${source}` : assignee}
                             meta={<StatusLabel tone={ctrlTone(c.status)}>{labelCtrlStatus(c.status)}</StatusLabel>}
                             onClick={() =>
                               navigate(`/controls/${c.id}`, {
