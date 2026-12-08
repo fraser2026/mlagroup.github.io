@@ -353,7 +353,8 @@ export function AssetScopingFacts({
       ) : null}
 
       <div className={styles.grid}>
-        <div className={styles.field}>
+        {/* Chip groups stay full-width so they flow like Annex / Data, not trapped in a narrow column. */}
+        <div className={styles.fieldWide}>
           <Label tipKey="jurisdictions">Jurisdictions</Label>
           <div className={styles.chips}>
             {JURIS_OPTS.map((o) => (
@@ -368,7 +369,7 @@ export function AssetScopingFacts({
           </div>
         </div>
 
-        <div className={styles.field}>
+        <div className={styles.fieldWide}>
           <Label tipKey="roles">Roles</Label>
           <div className={styles.chips}>
             {ROLE_OPTS.map((o) => (
