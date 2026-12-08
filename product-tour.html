@@ -697,10 +697,6 @@ button.btn{font-family:inherit;cursor:pointer}
 .fs .px .px-l.no-focus-ring:focus,.fs .px .px-l.no-focus-ring:focus-visible{outline:none;text-decoration:none}
 /* frame demos on dark bands the way FS frames app shots, with a neutral white glow */
 .fs .band .feat-m{border-radius:var(--r-12);box-shadow:0 40px 120px var(--pt-demo-glow),0 0 0 1px var(--pt-demo-edge)}
-/* monitoring: no outer ring; neutral light is a smooth gradient plus fine noise (a big box-shadow bands on large screens) */
-.fs #dark .feat-m{box-shadow:none;position:relative;isolation:isolate}
-.fs #dark .feat-m:before{content:"";position:absolute;z-index:-1;left:-14%;right:-14%;top:-12%;bottom:-36%;pointer-events:none;background:radial-gradient(ellipse closest-side at 50% 52%,var(--pt-demo-glow) 0,color-mix(in srgb,var(--pt-demo-glow) 60%,transparent) 30%,color-mix(in srgb,var(--pt-demo-glow) 28%,transparent) 62%,transparent 100%)}
-.fs #dark .feat-m:after{content:"";position:absolute;z-index:-1;left:-14%;right:-14%;top:-12%;bottom:-36%;pointer-events:none;opacity:.5;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");-webkit-mask-image:radial-gradient(ellipse closest-side at 50% 52%,#000 0,rgba(0,0,0,.6) 45%,transparent 100%);mask-image:radial-gradient(ellipse closest-side at 50% 52%,#000 0,rgba(0,0,0,.6) 45%,transparent 100%)}
 /* hairline between the last dark feature (monitoring) and the dark closing CTA, as on FS #s-mon */
 .fs #dark{padding-bottom:200px}
 .fs #dark:after{content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(100% - 112px,1328px);height:1px;background:var(--fsc-51)}
@@ -1418,7 +1414,7 @@ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
 <style>
 .ra-dd-demo{max-width:1100px;margin:0 auto}
 .ra-dd-demo .card{position:relative;width:100%;aspect-ratio:1100/560;container-type:inline-size;overflow:hidden;border-radius:12px}
-.ra-dd-demo .fr{position:absolute;left:0;top:0;width:1100px;height:520px;transform-origin:0 0;clip-path:inset(35px 0 0 35px round 12.5px);transform:translate(5cqw,5cqw) scale(calc(90cqw / 1065px)) translate(-35px,-35.5px)}
+.ra-dd-demo .fr{position:absolute;left:0;top:0;width:1100px;height:520px;transform-origin:0 0;clip-path:inset(35.5px 0 0 35px round 20px);transform:translate(5cqw,5cqw) scale(calc(90cqw / 1065px)) translate(-35px,-35.5px)}
 .ra-dd-demo .fr>img{position:absolute;inset:0;width:1100px;height:520px;display:block}
 .ra-dd-demo .fin{opacity:0}
 .ra-dd-demo .stage{position:absolute;left:0;top:0;width:1440px;height:900px;transform-origin:0 0;transform:translate(36px,79px) scale(.746)}
@@ -1431,7 +1427,7 @@ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
 .ra-dd-demo .fade{position:absolute;left:0;right:0;bottom:0;height:56px;z-index:3;background:linear-gradient(rgba(0,0,0,0),#000);pointer-events:none}
 .ra-dd-demo.done .fin{opacity:1}.ra-dd-demo.done .stage{display:none}
 .ra-dd-demo .mb{display:none;position:relative;width:100%;aspect-ratio:1050/750;border-radius:12px;overflow:hidden;container-type:inline-size}
-.ra-dd-demo .ms{position:absolute;left:0;top:0;width:1050px;height:732px;transform-origin:0 0;clip-path:inset(43.5px 0 0 43px round 17.5px);transform:translate(5cqw,5cqw) scale(calc(90cqw / 1006px)) translate(-44px,-45px)}
+.ra-dd-demo .ms{position:absolute;left:0;top:0;width:1050px;height:732px;transform-origin:0 0;clip-path:inset(45px 0 0 44px round 26px);transform:translate(5cqw,5cqw) scale(calc(90cqw / 1006px)) translate(-44px,-45px)}
 .ra-dd-demo .ms>img{position:absolute;inset:0;width:1050px;height:732px;display:block}
 .ra-dd-demo .mc{position:absolute;left:85px;top:330px;width:500px;height:250px}
 .ra-dd-demo .mc i{position:absolute;top:0;height:250px;background:url(assets/images-page/dev-dark/dd-m3-bars-v1.webp) no-repeat;background-size:500px 250px;clip-path:inset(100% 0 0 0);transition:clip-path 560ms cubic-bezier(.32,.72,0,1)}
