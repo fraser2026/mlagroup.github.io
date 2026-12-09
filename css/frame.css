@@ -26,8 +26,9 @@ body{position:relative}
 @media (max-resolution:.4dppx){.rope{--rw:36px}}
 @media (max-resolution:.3dppx){.rope{--rw:48px}}
 }
-/* Consistent side strips (wide screens only): below the hero every section keeps the hero's gutter colour, so the
-   strips outside the rope no longer alternate light/dark. The CTA band and the footer keep their dark gutters. */
+/* Solution pages only (body.gut-dark, Financial Services and Legal; wide screens only): the hero keeps its light gutter;
+   from the end of the hero down, every section (light or dark), the CTA band and the footer use the dark gutter.
+   Home has no hook, so it keeps the gutters alternating per section. */
 @media (min-width:1441px){
-[data-gut=dark]:not(.cta):not(.site-footer){--gut:var(--gut-l)}
+body.gut-dark [data-gut]:not(.hero){--gut:var(--gut-d)}
 }
