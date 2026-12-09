@@ -1,0 +1,28 @@
+/* RegAnchor wide-screen frame: above 1440px the page sits in a centred 1440px frame with vector rope rails
+   down both inner edges and flat-tone gutters outside. At 1440px and below nothing here applies.
+   Page hooks (all optional per page):
+   - <div class="rope" aria-hidden="true"></div>  first child of <body> (the continuous rails)
+   - data-gut="light|dark" on each full-width section/footer, plus a last child <i class="gt" aria-hidden="true"></i> (the gutter panels)
+   - dot grids that hug the viewport right edge are re-anchored to the frame corner in the list below */
+@media (min-width:1441px){
+:root{--gut-l:#EDECE9;--gut-d:#0a0b0c}
+[data-gut]{position:relative}
+[data-gut=light]{--gut:var(--gut-l)}
+[data-gut=dark]{--gut:var(--gut-d)}
+.gt{display:block;position:absolute;inset:0;z-index:1;pointer-events:none}
+.gt::before,.gt::after{content:"";position:absolute;top:0;bottom:0;width:calc(50% - 720px);background:var(--gut)}
+.gt::before{left:0}
+.gt::after{right:0}
+html .hero .dots,html .fs .hero .dots,html #mission .ms-dots,html .fs .fband-d1{right:calc(50% - 900px)}
+html #mission .ms-bg,html #mission .ms-bg.ms-full{-webkit-clip-path:none!important;clip-path:none!important}
+html{--gut:var(--gut-d);background-color:var(--gut);background-image:linear-gradient(#F7F6F4 50%,transparent 50%),linear-gradient(90deg,transparent calc(50% - 720px),#000 0 calc(50% + 720px),transparent 0);background-repeat:no-repeat,repeat-y}
+body{position:relative}
+.rope{--rw:12px;position:absolute;top:0;bottom:0;left:0;right:0;z-index:10;overflow:clip;pointer-events:none;opacity:.14;mix-blend-mode:exclusion}
+.rope::before,.rope::after{content:"";position:absolute;top:0;bottom:0;width:var(--rw);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Crect width='1' height='12' fill='%23fff'/%3E%3Crect x='11' width='1' height='12' fill='%23fff'/%3E%3Cpath d='M1 12L11 0' stroke='%23fff' stroke-width='.75' stroke-opacity='.8' fill='none'/%3E%3C/svg%3E") 0 0/var(--rw) var(--rw) repeat-y}
+.rope::before{left:calc(50% - 720px)}
+.rope::after{left:calc(50% + 720px - var(--rw))}
+@media (max-resolution:.85dppx){.rope{--rw:16px}}
+@media (max-resolution:.6dppx){.rope{--rw:24px}}
+@media (max-resolution:.4dppx){.rope{--rw:36px}}
+@media (max-resolution:.3dppx){.rope{--rw:48px}}
+}
