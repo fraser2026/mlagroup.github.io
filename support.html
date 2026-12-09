@@ -60,9 +60,9 @@
   .footer-mark{margin-top:20px}
 }
 /* desktop footer grid: same dot tile and -15deg tilt, spread evenly across the full footer width; oversized so the tilted edges stay outside the footer (clipped by its overflow:hidden). The vertical fade is a mask angled at 195deg to cancel the tilt, so on screen it rises evenly from nothing at the top of the footer; phone (<821px) unchanged */
-@media (min-width:821px){.site-footer .f-dots{left:-20%;right:-20%;top:-30%;bottom:-30%;width:auto;height:auto;transform-origin:center center;
-  -webkit-mask-image:none;mask-image:none;opacity:.037}
-  .site-footer::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:inherit;-webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.94) 12%,rgba(0,0,0,.78) 28%,rgba(0,0,0,.55) 45%,rgba(0,0,0,.32) 62%,rgba(0,0,0,.13) 80%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.94) 12%,rgba(0,0,0,.78) 28%,rgba(0,0,0,.55) 45%,rgba(0,0,0,.32) 62%,rgba(0,0,0,.13) 80%,transparent 100%)}}
+@media (min-width:821px){
+  .site-footer .f-dots{left:0;right:0;top:0;bottom:0;width:auto;height:auto;transform:none;background-image:none;opacity:1;overflow:hidden;z-index:0;-webkit-mask-image:none;mask-image:none}
+  .site-footer .f-dots::before{content:"";position:absolute;inset:-60% -30%;transform:rotate(-15deg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Crect x='3' y='3' width='14' height='14' rx='3' fill='%23FFFFFF'/%3E%3C/svg%3E");background-size:22px 22px;opacity:.045}}
 
 
 /* mobile-only contact block in the empty cell beside Company; existing footer styles only; hidden on desktop */
