@@ -289,9 +289,9 @@ button.btn{font-family:inherit;cursor:pointer}
   .footer-bottom{margin-top:72px;padding-bottom:20px}
   .footer-mark{margin-top:20px}
 }
-/* footer RA: solid RA letters (same paths as the iPhone footer RA icon, counters are holes) filled with the footer background #000, placed on top of the dot grid. Desktop only; left edge = container edge, 377x220, top 330px in the footer (36px above the (c) line). phone unchanged */
-.site-footer .f-ra-solid{display:none}
-@media (min-width:821px){.site-footer .f-ra-solid{display:block;position:absolute;z-index:0;pointer-events:none;top:330px;width:377px;height:220px;left:calc(var(--h-gutter) + max(0px,(100% - 2*var(--h-gutter) - var(--h-max))/2))}.site-footer .f-ra-solid svg{display:block;width:100%;height:100%}}
+/* footer RA cut-out: the dot layer sits in an unrotated clip wrapper covering the footer; on desktop a two-layer mask (full white minus the RA mask, mask-composite subtract) removes the dots inside the RA letter shapes only, so the mark is pure footer black with no outline, while the counters (R hole, A) and everything else keep the grid as is. left edge = container edge; bottom sits 36px above the (c) line. phone (<821px) unchanged */
+.site-footer .f-dots-clip{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+@media (min-width:821px){.site-footer .f-dots-clip{-webkit-mask-image:linear-gradient(#000,#000),url("/assets/footer-ra-cutout.svg");mask-image:linear-gradient(#000,#000),url("/assets/footer-ra-cutout.svg");-webkit-mask-size:100% 100%,377px 220px;mask-size:100% 100%,377px 220px;-webkit-mask-position:0 0,calc(var(--h-gutter) + max(0px,(100vw - 2*var(--h-gutter) - var(--h-max))/2)) 330px;mask-position:0 0,calc(var(--h-gutter) + max(0px,(100vw - 2*var(--h-gutter) - var(--h-max))/2)) 330px;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;mask-composite:subtract}}
 /* desktop footer grid: same dot tile and -15deg tilt, spread evenly across the full footer width; oversized 75% so the tilted edges stay outside the footer at every corner up to ultra-wide (clipped by its overflow:hidden). Halftone size fade: no mask; every dot keeps opacity .055, and the dots shrink smoothly from full size in the lower footer to zero at the footer top. The pre-rendered SVG lays out the per-dot sizes along the screen-vertical direction (compensating the -15deg tilt), centred on the layer. phone (<821px) unchanged */
 @media (min-width:821px){.site-footer .f-dots{left:-75%;right:-75%;top:-75%;bottom:-75%;width:auto;height:auto;transform-origin:center center;
   background-image:url("/assets/footer-halftone.svg");background-size:13000px 4200px;background-position:center center;background-repeat:no-repeat;
@@ -1606,8 +1606,7 @@ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
 </main>
 
 <footer class="site-footer">
-  <div class="f-dots" aria-hidden="true"></div>
-  <div class="f-ra-solid" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92.5 54" focusable="false"><g fill="#000"><path d="M13.14,37h-.14v17H0V0h15.19c12.2,0,23.81,3.980,23.81,18.31,0,7.96-5.33,13.25-12.12,16l14.31,19.69h-15.94l-12.11-17ZM13,12v15h3.32c5.7,0,9.66-2.88,9.66-7.93,0-4.69-3.39-7.07-9.81-7.07h-3.17Z"/><path d="M64.36,0h-12.74l-20.92,54h13.46l13.83-13.150,13.41,13.15h13.88L64.36,0ZM49.82,37.9c3.24-8.89,6.81-18.71,8.03-22.05,1.17,3.25,4.71,13.09,7.92,22.01-4.68-3.6-11.27-3.58-15.950.04Z"/></g></svg></div>
+  <div class="f-dots-clip" aria-hidden="true"><div class="f-dots" aria-hidden="true"></div></div>
   <div class="fwrap">
     <div class="footer-top">
       <div class="f-brand">
