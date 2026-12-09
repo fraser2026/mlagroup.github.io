@@ -407,8 +407,31 @@ button.btn{font-family:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.nav-pop,.pp,.nav-t svg,.nav-sheet,.ns-p,.ns-g,.ns-foot,.ns-t svg,.nav-scrim{transition:none!important}}
 </style>
 <link rel="stylesheet" href="css/load-in.css">
+<style>
+/* ===== wide-screen frame (home prototype): content sits in a 1440 frame with rope rails; flat-tone gutters outside; below 1441px nothing changes ===== */
+@media (min-width:1441px){
+.hero{--gut:#EDECE9}
+#mission,#ph,.site-footer{--gut:#0a0b0c}
+.hero::before,.hero::after,#mission::before,#mission::after,#ph::before,#ph::after,.site-footer::before,.site-footer::after{content:"";position:absolute;top:0;bottom:0;width:calc(50% - 720px);z-index:1;pointer-events:none;background:var(--gut)}
+.hero::before,#mission::before,#ph::before,.site-footer::before{left:0}
+.hero::after,#mission::after,#ph::after,.site-footer::after{right:0}
+.hero .dots,#mission .ms-dots{right:calc(50% - 900px)}
+#mission .ms-bg,#mission .ms-bg.ms-full{-webkit-clip-path:none!important;clip-path:none!important}
+html{--gut:#0a0b0c;background-color:var(--gut);background-image:linear-gradient(#F7F6F4 50%,transparent 50%),linear-gradient(90deg,transparent calc(50% - 720px),#000 0 calc(50% + 720px),transparent 0);background-repeat:no-repeat,repeat-y}
+body{position:relative}
+.rope{--rw:12px;position:absolute;top:0;bottom:0;left:0;right:0;z-index:10;overflow:clip;pointer-events:none;opacity:.14;mix-blend-mode:exclusion}
+.rope::before,.rope::after{content:"";position:absolute;top:0;bottom:0;width:var(--rw);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Crect width='1' height='12' fill='%23fff'/%3E%3Crect x='11' width='1' height='12' fill='%23fff'/%3E%3Cpath d='M1 12L11 0' stroke='%23fff' stroke-width='.75' stroke-opacity='.8' fill='none'/%3E%3C/svg%3E") 0 0/var(--rw) var(--rw) repeat-y}
+.rope::before{left:calc(50% - 720px)}
+.rope::after{left:calc(50% + 720px - var(--rw))}
+@media (max-resolution:.85dppx){.rope{--rw:16px}}
+@media (max-resolution:.6dppx){.rope{--rw:24px}}
+@media (max-resolution:.4dppx){.rope{--rw:36px}}
+@media (max-resolution:.3dppx){.rope{--rw:48px}}
+}
+</style>
 </head>
 <body>
+<div class="rope" aria-hidden="true"></div>
 
 <header class="nav li li--fade" id="nav" style="--i:0">
   <div class="nav-scrim" aria-hidden="true"></div>
