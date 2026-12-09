@@ -227,9 +227,10 @@ h2{font-size:var(--fs-p5)}
 .f-cols{grid-template-columns:1fr 1fr;gap:40px 24px;margin-top:56px}
 .footer-bottom{margin-top:72px;padding-bottom:20px}
 .footer-mark{margin-top:20px}}
-/* desktop footer grid: same dot tile and -15deg tilt, spread evenly across the full footer width; oversized so the tilted edges stay outside the footer (clipped by its overflow:hidden). The vertical fade is a mask angled at 195deg to cancel the tilt, so on screen it rises evenly from nothing at the top of the footer; phone (<821px) unchanged */
-@media (min-width:821px){.site-footer .f-dots{left:-20%;right:-20%;top:-30%;bottom:-30%;width:auto;height:auto;transform-origin:center center;
-  -webkit-mask-image:linear-gradient(195deg,transparent 36%,#000 58%);mask-image:linear-gradient(195deg,transparent 36%,#000 58%)}}
+/* desktop footer grid: same dot tile and -15deg tilt, spread evenly across the full footer width; oversized 75% so the tilted edges stay outside the footer at every corner up to ultra-wide (clipped by its overflow:hidden). Halftone size fade: no mask; every dot keeps opacity .055, and the dots shrink smoothly from full size in the lower footer to zero at the footer top. The pre-rendered SVG lays out the per-dot sizes along the screen-vertical direction (compensating the -15deg tilt), centred on the layer. phone (<821px) unchanged */
+@media (min-width:821px){.site-footer .f-dots{left:-75%;right:-75%;top:-75%;bottom:-75%;width:auto;height:auto;transform-origin:center center;
+  background-image:url("/assets/footer-halftone.svg");background-size:13000px 4200px;background-position:center center;background-repeat:no-repeat;
+  -webkit-mask-image:none;mask-image:none}}
 
 .site-footer .f-status{display:flex;align-items:center;gap:10px;width:fit-content;min-height:44px;margin-top:24px;padding:0 14px;border:1px solid var(--ph-nav-rule);border-radius:var(--r-6);font-family:var(--font-body);font-weight:400;font-size:var(--fs-15);line-height:1.2;color:var(--on-dark);white-space:nowrap;transition:border-color .2s}
 .site-footer .f-status__ln{display:flex;align-items:center;gap:10px}
