@@ -100,6 +100,47 @@
     color: var(--ra-text, var(--main, #0A0E14));
     line-height: 1.4;
   }
+
+  /* Phase 4e: Scoping step chips + SMF row (match app AssetScopingFacts language) */
+  .scope-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .scope-chip {
+    appearance: none;
+    border: 1px solid #CFD7E3;
+    background: #FFFFFF;
+    color: #0A0E14;
+    border-radius: 4px;
+    min-height: 34px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s, color 0.12s;
+  }
+  .scope-chip:hover:not(.is-on) {
+    border-color: #533AFD;
+    background: #FFFFFF;
+    color: #0A0E14;
+  }
+  .scope-chip.is-on {
+    border-color: #533AFD;
+    background: rgba(83, 58, 253, 0.08);
+    color: #533AFD;
+  }
+  .scope-smf-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 560px) {
+    .scope-smf-grid { grid-template-columns: 1fr; }
+  }
   </style>
   <script src="js/ra-maturity.js"></script>
 </head>
@@ -130,6 +171,7 @@
 <div class="wrapper">
   <aside class="q-rail" id="qRail" aria-label="Assessment domains">
     <div class="q-rail-eyebrow">Assessment Domains</div>
+    <div class="q-rail-item" data-screen="screen-scoping"><span class="q-rail-num">00</span><span>Scoping &amp; Applicability</span></div>
     <div class="q-rail-item" data-screen="screen-s1"><span class="q-rail-num">01</span><span>System Purpose &amp; Classification</span></div>
     <div class="q-rail-item" data-screen="screen-s2"><span class="q-rail-num">02</span><span>Data Governance</span></div>
     <div class="q-rail-item" data-screen="screen-s3"><span class="q-rail-num">03</span><span>Transparency &amp; Explainability</span></div>
@@ -181,7 +223,7 @@ let currentUser=null,currentOrg=null,systemData=null;
 function isPaidTier(){return currentOrg&&(currentOrg.plan==='essentials'||currentOrg.plan==='professional')&&currentOrg.subscription_status==='active'}
 
 // ═══ QUESTIONNAIRE DEFINITION ════════════════════════════════
-const VER='1.1.0';
+const VER='2.0.0';
 const WEIGHTS={s1:0.10,s2:0.20,s3:0.15,s4:0.15,s5:0.15,s6:0.15,s7:0.10};
 let SECTIONS=[
 {id:'s1',title:'System Purpose & Classification',desc:'Establishing the intended use, impact scope, and regulatory exposure of this AI system.',reg:'EU AI Act Annex III, Article 6',questions:[
@@ -391,14 +433,53 @@ async function loadAssessmentQuestionnaire(){
 const R={}; // responses: q_id → score
 let assessSector='';
 let assessNotes='';
-let ORDER=['pre',...SECTIONS.map(s=>s.id)];
-let TOTAL_STEPS=ORDER.length; // pre + 7 domains = 8
-let SECTION_SCREENS=SECTIONS.map(s=>'screen-'+s.id);
+let SCOPING={
+  jurisdictions:[],
+  roles:[],
+  annex_iii:[],
+  personal_data:false,
+  special_category_data:false,
+  customer_facing:false,
+  significant_automated_decision:false,
+  prohibited_screen_cleared:null,
+  accountable_smf_name:'',
+  accountable_smf_ref:''
+};
+const SCOPE_JURIS=[{id:'UK',label:'UK'},{id:'EU',label:'EU'}];
+const SCOPE_ROLES=[{id:'deployer',label:'Deployer'},{id:'provider',label:'Provider'},{id:'controller',label:'Controller'}];
+const SCOPE_ANNEX=[{id:'4',label:'Employment and workers'},{id:'5b',label:'Credit scoring'},{id:'5c',label:'Life and health insurance'}];
+const SCOPE_FLAGS=[
+  {key:'personal_data',label:'Personal data'},
+  {key:'special_category_data',label:'Special category data'},
+  {key:'customer_facing',label:'Customer-facing'},
+  {key:'significant_automated_decision',label:'Significant automated decision'},
+  {key:'prohibited_screen_cleared',label:'Prohibited practices screened'}
+];
+
+let ORDER=['pre','scoping',...SECTIONS.map(s=>s.id)];
+let TOTAL_STEPS=ORDER.length; // pre + scoping + 7 domains = 9
+let SECTION_SCREENS=['screen-scoping',...SECTIONS.map(s=>'screen-'+s.id)];
 
 function refreshSectionDerived(){
-  ORDER=['pre',...SECTIONS.map(s=>s.id)];
+  ORDER=['pre','scoping',...SECTIONS.map(s=>s.id)];
   TOTAL_STEPS=ORDER.length;
-  SECTION_SCREENS=SECTIONS.map(s=>'screen-'+s.id);
+  SECTION_SCREENS=['screen-scoping',...SECTIONS.map(s=>'screen-'+s.id)];
+}
+
+function initScopingFromAsset(sys){
+  const f=(sys&&sys.scoping_facts&&typeof sys.scoping_facts==='object')?sys.scoping_facts:{};
+  SCOPING={
+    jurisdictions:Array.isArray(f.jurisdictions)?f.jurisdictions.slice():[],
+    roles:Array.isArray(f.roles)?f.roles.slice():[],
+    annex_iii:Array.isArray(f.annex_iii)?f.annex_iii.slice():[],
+    personal_data:!!f.personal_data,
+    special_category_data:!!f.special_category_data,
+    customer_facing:!!f.customer_facing,
+    significant_automated_decision:!!f.significant_automated_decision,
+    prohibited_screen_cleared:f.prohibited_screen_cleared===true?true:null,
+    accountable_smf_name:String(f.accountable_smf_name||''),
+    accountable_smf_ref:String(f.accountable_smf_ref||'')
+  };
 }
  
 // ═══ INIT ═════════════════════════════════════════════════════
@@ -411,6 +492,7 @@ async function init(){
   const{data:sys}=await sb.from('ai_systems').select('*').eq('id',SYSTEM_ID).single();
   if(!sys){alert('System not found.');window.location.href=appHome('/registry');return}
   systemData=sys;
+  initScopingFromAsset(sys);
   // Load org
   const{data:org}=await sb.from('organisations').select('*').eq('id',sys.org_id).single();
   currentOrg=org;
@@ -461,6 +543,59 @@ function buildScreens(){
       <button type="button" class="btn-primary" onclick="startAssessment()">Begin assessment &#8594;</button>
     </div>
   </div></div>`;
+
+  // Scoping & Applicability screen (v2.0.0 — writes asset scoping_facts; separate from maturity)
+  html+=`<div class="screen" id="screen-scoping"><div class="card">
+    <div class="section-title">Scoping &amp; Applicability</div>
+    <div class="section-desc">Confirm the jurisdictions, roles and use context for this system. RegAnchor saves these facts on the asset record and uses them to determine which requirements and controls apply. The domains that follow measure governance maturity only.</div>
+
+    <div class="q-block">
+      <div class="q-label">Jurisdictions</div>
+      <div class="q-hint">Select at least one jurisdiction where this system operates or affects individuals.</div>
+      <div class="scope-chips" id="scope-jurisdictions">
+        ${SCOPE_JURIS.map(o=>`<button type="button" class="scope-chip${SCOPING.jurisdictions.includes(o.id)?' is-on':''}" onclick="toggleScopeArr(this,'jurisdictions','${o.id}')">${esc(o.label)}</button>`).join('')}
+      </div>
+    </div>
+
+    <div class="q-block">
+      <div class="q-label">Roles</div>
+      <div class="q-hint">Your organisation's role under the law for this system. Duties differ for deployers, providers and controllers.</div>
+      <div class="scope-chips" id="scope-roles">
+        ${SCOPE_ROLES.map(o=>`<button type="button" class="scope-chip${SCOPING.roles.includes(o.id)?' is-on':''}" onclick="toggleScopeArr(this,'roles','${o.id}')">${esc(o.label)}</button>`).join('')}
+      </div>
+    </div>
+
+    <div class="q-block">
+      <div class="q-label">High-risk use (Annex III)</div>
+      <div class="q-hint">Select any EU AI Act Annex III categories that apply. Leave blank if none apply.</div>
+      <div class="scope-chips" id="scope-annex">
+        ${SCOPE_ANNEX.map(o=>`<button type="button" class="scope-chip${SCOPING.annex_iii.includes(o.id)?' is-on':''}" onclick="toggleScopeArr(this,'annex_iii','${o.id}')">${esc(o.label)}</button>`).join('')}
+      </div>
+    </div>
+
+    <div class="q-block">
+      <div class="q-label">Data and use</div>
+      <div class="q-hint">Select all statements that apply to how this system handles data and interacts with people.</div>
+      <div class="scope-chips" id="scope-flags">
+        ${SCOPE_FLAGS.map(o=>`<button type="button" class="scope-chip${SCOPING[o.key]===true?' is-on':''}" onclick="toggleScopeFlag(this,'${o.key}')">${esc(o.label)}</button>`).join('')}
+      </div>
+    </div>
+
+    <div class="q-block">
+      <div class="q-label">Accountable senior manager <span class="form-label-note">(optional, UK regulated firms)</span></div>
+      <div class="q-hint">Named senior manager accountable for this AI use under SM&amp;CR, and their SMF reference.</div>
+      <div class="scope-smf-grid">
+        <input type="text" class="form-input" id="scope-smf-name" placeholder="Name" value="${esc(SCOPING.accountable_smf_name)}">
+        <input type="text" class="form-input" id="scope-smf-ref" placeholder="e.g. SMF24" value="${esc(SCOPING.accountable_smf_ref)}">
+      </div>
+    </div>
+
+    <div id="scoping-error" class="error-msg"></div>
+    <div class="nav-btns">
+      <button type="button" class="btn-secondary" onclick="goTo('pre')">&#8592; Back</button>
+      <button type="button" class="btn-primary" onclick="nextFromScoping()">Continue &#8594;</button>
+    </div>
+  </div></div>`;
  
   // Section screens
   SECTIONS.forEach((section,si)=>{
@@ -478,7 +613,7 @@ function buildScreens(){
     });
     html+=`<div id="${section.id}-error" class="error-msg"></div>
       <div class="nav-btns">
-        <button class="btn-secondary" onclick="goTo('${si===0?'pre':SECTIONS[si-1].id}')">&#8592; Back</button>
+        <button class="btn-secondary" onclick="goTo('${si===0?'scoping':SECTIONS[si-1].id}')">&#8592; Back</button>
         ${si<SECTIONS.length-1
           ?`<button class="btn-primary" onclick="nextSection('${section.id}','${SECTIONS[si+1].id}')">Continue &#8594;</button>`
           :`<button class="btn-primary" onclick="finishAssessment('${section.id}')">Complete assessment &#8594;</button>`
@@ -597,12 +732,44 @@ function pick(el,qid,score){
   R[qid]=score;
 }
  
+function toggleScopeArr(btn,key,val){
+  const list=Array.isArray(SCOPING[key])?SCOPING[key]:[];
+  const idx=list.indexOf(val);
+  if(idx>-1){list.splice(idx,1);btn.classList.remove('is-on');}
+  else{list.push(val);btn.classList.add('is-on');}
+  SCOPING[key]=list;
+}
+
+function toggleScopeFlag(btn,key){
+  if(key==='prohibited_screen_cleared'){
+    const next=SCOPING[key]===true?null:true;
+    SCOPING[key]=next;
+    btn.classList.toggle('is-on',next===true);
+  }else{
+    SCOPING[key]=!SCOPING[key];
+    btn.classList.toggle('is-on',!!SCOPING[key]);
+  }
+}
+
 function startAssessment(){
   assessSector=document.getElementById('pre-sector').value;
   const err=document.getElementById('pre-error');
   if(!assessSector){err.textContent='Please select a sector.';err.style.display='block';return}
   err.style.display='none';
   assessNotes=document.getElementById('pre-notes').value.trim();
+  goTo('scoping');
+}
+
+function nextFromScoping(){
+  const err=document.getElementById('scoping-error');
+  if(!SCOPING.jurisdictions.length){
+    err.textContent='Select at least one jurisdiction before continuing.';
+    err.style.display='block';
+    return;
+  }
+  err.style.display='none';
+  SCOPING.accountable_smf_name=(document.getElementById('scope-smf-name')?.value||'').trim();
+  SCOPING.accountable_smf_ref=(document.getElementById('scope-smf-ref')?.value||'').trim();
   goTo(SECTIONS[0].id);
 }
  
@@ -700,21 +867,35 @@ async function saveAssessment(result){
   }
 }
  
-// ═══ SCOPING AFTER ASSESSMENT (phase 4d) ══════════════════════
-// Maturity scores no longer insert control_assignments via trigger_rules.
-// Infer facts onto the asset; missing controls are added explicitly on Overview.
+// ═══ SCOPING AFTER ASSESSMENT (phase 4e) ══════════════════════
+// Questionnaire v2.0.0 collects scoping facts directly; save them as confirmed
+// on the asset record, then check applicability diff. Maturity scores never insert controls.
 async function syncScopingAfterAssessment(assessId){
-  var outcome={inferred:false,wouldAdd:0,error:null};
+  var outcome={saved:false,wouldAdd:0,error:null};
   try{
-    const{error:inferErr}=await sb.rpc('infer_asset_scoping_facts',{
-      p_system_id:SYSTEM_ID,
-      p_write:true
+    const prev=(systemData&&systemData.scoping_facts&&typeof systemData.scoping_facts==='object')?systemData.scoping_facts:{};
+    const merged=Object.assign({},prev,{
+      jurisdictions:SCOPING.jurisdictions,
+      roles:SCOPING.roles,
+      annex_iii:SCOPING.annex_iii,
+      personal_data:!!SCOPING.personal_data,
+      special_category_data:!!SCOPING.special_category_data,
+      customer_facing:!!SCOPING.customer_facing,
+      significant_automated_decision:!!SCOPING.significant_automated_decision,
+      prohibited_screen_cleared:SCOPING.prohibited_screen_cleared===true?true:null,
+      accountable_smf_name:SCOPING.accountable_smf_name||null,
+      accountable_smf_ref:SCOPING.accountable_smf_ref||null
     });
-    if(inferErr){
-      console.error('Infer scoping facts:',inferErr);
-      outcome.error=inferErr.message;
+    const{error:setErr}=await sb.rpc('set_asset_scoping_facts',{
+      p_system_id:SYSTEM_ID,
+      p_facts:merged,
+      p_status:'confirmed'
+    });
+    if(setErr){
+      console.error('Save scoping facts:',setErr);
+      outcome.error=setErr.message;
     }else{
-      outcome.inferred=true;
+      outcome.saved=true;
     }
     const{data:diffRows,error:diffErr}=await sb.rpc('asset_applicability_diff',{p_system_id:SYSTEM_ID});
     if(diffErr){
@@ -746,8 +927,8 @@ function showResultsScreen(result, scopingOutcome, assessId) {
   var lvl = raLevel(score) || { code: 'L1', label: 'Initial' };
   var wouldAdd = scopingOutcome && Number(scopingOutcome.wouldAdd) || 0;
   var ctrlLine = wouldAdd
-    ? 'Maturity is scored. Scoping facts were updated from this assessment. ' + wouldAdd + ' required control' + (wouldAdd === 1 ? ' is' : 's are') + ' not on this asset yet. Open Overview to add ' + (wouldAdd === 1 ? 'it' : 'them') + '.'
-    : 'Maturity is scored. Scoping facts were updated from this assessment. Required controls for those facts are already on this asset, or jurisdictions still need a quick check on Overview.';
+    ? 'Maturity is scored and your scoping facts are saved on this asset. ' + wouldAdd + ' required control' + (wouldAdd === 1 ? ' is' : 's are') + ' not on this asset yet. Open Overview to add ' + (wouldAdd === 1 ? 'it' : 'them') + '.'
+    : 'Maturity is scored and your scoping facts are saved on this asset. All controls required for these facts are already on the Controls tab.';
 
   var reportCta = isPaidTier()
     ? '<a href="system-report.html?aid=' + (assessId || '') + '" target="_blank" rel="noopener" class="ra-done__btn ra-done__btn--ghost">View report</a>'

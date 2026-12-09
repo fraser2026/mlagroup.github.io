@@ -1,6 +1,6 @@
 # Platform alignment plan: regulation to evidence, end to end
 
-Status: phases 0 to 3 shipped (watcher through 3d on 7 Dec 2026). Phase 4a–4d shipped 8 Dec 2026 (facts, apply, clarity, assessment no longer assigns via trigger_rules). Phase 4e next: versioned questionnaire. Companion to [REGULATORY-RESEARCH.md](REGULATORY-RESEARCH.md), which covers what the law says; this document covers how the product should hold it.
+Status: phases 0 to 4 shipped (phase 4a–4e completed 9 Dec 2026: scoping facts, server applicability, explicit Add, Controls provenance, trigger_rules retired, versioned v2.0.0 assessment questionnaire with Scoping step). Phase 5 next: evidence spine and automated control tests. Companion to [REGULATORY-RESEARCH.md](REGULATORY-RESEARCH.md), which covers what the law says; this document covers how the product should hold it.
 
 Goal: a client can take RegAnchor to an audit and every claim is current, cited to the law as it stands today, and backed by evidence that is either uploaded and reviewed or measured automatically from monitoring.
 
@@ -299,7 +299,7 @@ Phase 4a and Decision 2 (4b) shipped 8 Dec 2026 (backend applied earlier the sam
 - Verified on Acme “Client Onboarding & Suitability Assistant” (high, Annex III 5(b), UK+EU).
 - **Phase 4c (shipped 8 Dec 2026):** clearer Overview outcome copy (required vs kept vs missing); Controls labels Required by facts / Required by scoping / Assessment only; dossier asset profiles show a Scoping line; generate-dossier selects scoping fields.
 - **Phase 4d (shipped 8 Dec 2026):** assessment completion no longer inserts controls from maturity `trigger_rules`. It infers scoping facts onto the asset and tells the client to add missing controls from Overview (Decision 2). Existing assignments kept. Versioned scoping questions remain 4e.
-- **Phase 4e (next):** versioned questionnaire with scoping questions that write asset facts; maturity questions score only. Old reports keep their questionnaire version.
+- **Phase 4e (shipped 9 Dec 2026):** questionnaire version bumped to `2.0.0`. Asset assessments now open with a **Scoping & Applicability** step pre-filled from the asset's scoping facts; completing the assessment saves those facts as `confirmed` on the asset record and scores the seven maturity domains separately. Old assessments and reports keep their original questionnaire version (`1.0.0` / `1.1.0`). Dossier PDF design pass held for dedicated review.
 - Safeguard evidence fields stay for phase 5.
 
 ### Phase 5: evidence spine and automated control tests (large, highest commercial value)

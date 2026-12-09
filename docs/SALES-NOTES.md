@@ -8,6 +8,11 @@ Rules for entries:
 - One bold headline, one or two plain sentences on what the client gets. No hype, no em dashes, sentence case.
 - Add a "Limits" line when a claim needs a qualifier to stay accurate. Accuracy beats reach: our buyers answer to the FCA and MFSA.
 
+## 9 Dec 2026
+
+- **Scoping built into the asset assessment (v2.0.0).** New asset assessments now begin with a Scoping & Applicability step pre-filled from the asset record (jurisdictions, roles, Annex III use, data and use flags, and optional accountable senior manager). Completing the assessment confirms those facts on the asset and scores governance maturity separately.
+  - Limits: existing assessments and reports keep their original questionnaire version. Missing required controls are still added explicitly from the asset Overview.
+
 ## 8 Dec 2026
 
 - **Record scoping facts on each AI asset.** On the asset Overview you can set jurisdictions, roles, Annex III use, personal data flags, customer-facing use, significant automated decisions and the accountable senior manager. RegAnchor uses these facts to show which requirements and controls apply. Asset profiles in the governance dossier show a short scoping line when facts are set.
