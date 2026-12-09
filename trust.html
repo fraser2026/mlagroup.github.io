@@ -59,6 +59,9 @@
   .footer-bottom{margin-top:72px;padding-bottom:20px}
   .footer-mark{margin-top:20px}
 }
+/* footer RA cut-out: the dot layer sits in an unrotated clip wrapper covering the footer; on desktop a two-layer mask (full white minus the RA mask, mask-composite subtract) removes the dots inside the RA letter shapes only, so the mark is pure footer black with no outline, while the counters (R hole, A) and everything else keep the grid as is. left edge = container edge; bottom sits 36px above the (c) line. phone (<821px) unchanged */
+.site-footer .f-dots-clip{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+@media (min-width:821px){.site-footer .f-dots-clip{-webkit-mask-image:linear-gradient(#000,#000),url("/assets/footer-ra-cutout.svg");mask-image:linear-gradient(#000,#000),url("/assets/footer-ra-cutout.svg");-webkit-mask-size:100% 100%,377px 220px;mask-size:100% 100%,377px 220px;-webkit-mask-position:0 0,calc(var(--h-gutter) + max(0px,(100vw - 2*var(--h-gutter) - var(--h-max))/2)) 330px;mask-position:0 0,calc(var(--h-gutter) + max(0px,(100vw - 2*var(--h-gutter) - var(--h-max))/2)) 330px;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;mask-composite:subtract}}
 /* desktop footer grid: same dot tile and -15deg tilt, spread evenly across the full footer width; oversized 75% so the tilted edges stay outside the footer at every corner up to ultra-wide (clipped by its overflow:hidden). Halftone size fade: no mask; every dot keeps opacity .055, and the dots shrink smoothly from full size in the lower footer to zero at the footer top. The pre-rendered SVG lays out the per-dot sizes along the screen-vertical direction (compensating the -15deg tilt), centred on the layer. phone (<821px) unchanged */
 @media (min-width:821px){.site-footer .f-dots{left:-75%;right:-75%;top:-75%;bottom:-75%;width:auto;height:auto;transform-origin:center center;
   background-image:url("/assets/footer-halftone.svg");background-size:13000px 4200px;background-position:center center;background-repeat:no-repeat;
@@ -431,7 +434,7 @@
 </main>
 
 <footer class="site-footer">
-  <div class="f-dots" aria-hidden="true"></div>
+  <div class="f-dots-clip" aria-hidden="true"><div class="f-dots" aria-hidden="true"></div></div>
   <div class="fwrap">
     <div class="footer-top">
       <div class="f-brand">
