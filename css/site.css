@@ -172,6 +172,10 @@ img{display:block;max-width:100%;height:auto}
   .f-contact h4{font:500 13px/1 Inter,system-ui,sans-serif;color:var(--on-dark-2);margin:0 0 18px}
   .f-contact__email{display:inline-block;max-width:100%;white-space:nowrap;font:500 min(17.5px,4.5vw)/28.5px var(--display);letter-spacing:-.012em;color:var(--on-dark);text-decoration:underline;text-decoration-color:rgba(247,246,243,.28);text-underline-offset:4px}
 }
+/* desktop footer grid: same dot tile and -15deg tilt, spread evenly across the full footer width; oversized so the tilted edges stay outside the footer (clipped by its overflow:hidden). The vertical fade is a mask angled at 195deg to cancel the tilt, so on screen it rises evenly from nothing at the top of the footer; phone (<821px) unchanged */
+@media (min-width:821px){.site-footer .f-dots{left:-20%;right:-20%;top:-30%;bottom:-30%;width:auto;height:auto;transform-origin:center center;
+  -webkit-mask-image:linear-gradient(195deg,transparent 22%,#000 58%);mask-image:linear-gradient(195deg,transparent 22%,#000 58%)}}
+
 
 /* demo form modal */
 .modal-root{position:fixed;inset:0;z-index:400;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(10,14,20,.22);-webkit-backdrop-filter:blur(7px) saturate(1.02);backdrop-filter:blur(7px) saturate(1.02)}
