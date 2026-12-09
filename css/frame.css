@@ -26,3 +26,8 @@ body{position:relative}
 @media (max-resolution:.4dppx){.rope{--rw:36px}}
 @media (max-resolution:.3dppx){.rope{--rw:48px}}
 }
+/* Consistent side strips (wide screens only): below the hero every section keeps the hero's gutter colour, so the
+   strips outside the rope no longer alternate light/dark. The CTA band and the footer keep their dark gutters. */
+@media (min-width:1441px){
+[data-gut=dark]:not(.cta):not(.site-footer){--gut:var(--gut-l)}
+}
