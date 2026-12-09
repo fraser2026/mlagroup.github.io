@@ -31,3 +31,9 @@ body{background:var(--paper);color:var(--ink);font-family:var(--font-body)}
   .cards{grid-template-columns:1fr;margin-top:var(--s-48);gap:var(--s-12)}
   .card{min-height:0;padding:var(--s-20)}
 }
+
+/* Wide screens only: stretch the content so the footer sits at the bottom of the viewport (no void below the footer). */
+@media (min-width:1441px){
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100lvh}
+body>main{flex:1 0 auto}
+}
