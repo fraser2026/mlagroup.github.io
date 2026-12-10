@@ -489,8 +489,8 @@ export function AssetScopingFacts({
             <>
               <p className={styles.summaryText}>
                 {wouldAdd.length === 1
-                  ? 'These facts require 1 control that is not on this asset yet. Add it to the Controls tab, then assign an owner and evidence.'
-                  : `These facts require ${wouldAdd.length} controls that are not on this asset yet. Add them to the Controls tab, then assign owners and evidence.`}
+                  ? 'These facts require 1 control that is not on this asset yet. Add it with the action here, then assign an owner and evidence on the Controls tab.'
+                  : `These facts require ${wouldAdd.length} controls that are not on this asset yet. Add them with the action here, then assign owners and evidence on the Controls tab.`}
               </p>
               <p className={styles.summaryMeta}>
                 Missing:{' '}
