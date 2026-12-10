@@ -10,6 +10,7 @@ Rules for entries:
 
 ## 10 Dec 2026
 
+- **Dedicated Evidence page in Governance navigation.** View all automated control test results and uploaded evidence documents across your organisation in one place, filter by control or asset, and run all automated tests on demand.
 - **Automated control tests for AI inventory and security evaluations.** Control 2 (AI System Inventory) checks gateway traffic and inventory against registered AI assets, and Control 9 (Security & Robustness Testing) checks the latest evaluation suite run per asset. Tests run daily on a schedule and on demand from the asset Controls tab or control detail page, with dated pass, fail, stale and not-testable outcomes.
   - Limits: covers Control 2 and Control 9 first. Assets with no gateway traffic or evaluation run in the last 30 days report as not testable rather than passing. Test results do not change a control's implemented status yet and are not included in the dossier PDF yet.
 - **Asset profiles in the AI Governance Dossier show scoping facts.** Each asset card in the dossier PDF includes a Scoping line showing status, jurisdictions, roles, Annex III category and data/use flags.

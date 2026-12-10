@@ -12,6 +12,7 @@ import { RegistryPage } from './pages/RegistryPage'
 import { RegistryDetailPage } from './pages/RegistryDetailPage'
 import { ControlsPage } from './pages/ControlsPage'
 import { ControlsDetailPage } from './pages/ControlsDetailPage'
+import { EvidencePage } from './pages/EvidencePage'
 import { PoliciesPage } from './pages/PoliciesPage'
 import { PoliciesDetailPage } from './pages/PoliciesDetailPage'
 import { PoliciesDraftPage } from './pages/PoliciesDraftPage'
@@ -100,6 +101,7 @@ export default function App() {
               <Route path="frameworks/:id" element={<FrameworkDetailPage />} />
               <Route path="controls" element={<ControlsPage />} />
               <Route path="controls/:id" element={<ControlsDetailPage />} />
+              <Route path="evidence" element={<EvidencePage />} />
               <Route path="policies" element={<PoliciesPage />} />
               {/* Single route so first-save navigate does not remount and wipe the chat thread. */}
               <Route path="policies/draft/:policyId?" element={<PoliciesDraftPage />} />

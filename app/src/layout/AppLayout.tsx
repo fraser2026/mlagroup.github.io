@@ -13,6 +13,7 @@ import {
   Building2,
   ClipboardList,
   CreditCard,
+  FileCheck2,
   FileText,
   Gauge,
   KeyRound,
@@ -41,6 +42,7 @@ const groups: NavGroup[] = [
     defaultOpen: true,
     items: [
       { to: '/controls', label: 'Controls', icon: ClipboardList },
+      { to: '/evidence', label: 'Evidence', icon: FileCheck2 },
       { to: '/policies', label: 'Policies', icon: ScrollText },
       { to: '/frameworks', label: 'Frameworks', icon: Shield },
       { to: '/organisation', label: 'Organisation', icon: Building2 },
