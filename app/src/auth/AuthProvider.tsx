@@ -28,6 +28,7 @@ type AuthState = {
   ready: boolean
   session: Session | null
   user: User | null
+  isRecovery: boolean
   org: Organisation | null
   role: OrgRole | null
   profile: OrgContext['profile']
@@ -62,6 +63,7 @@ export const AuthContext = createContext<AuthState | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
   const [session, setSession] = useState<Session | null>(null)
+  const [isRecovery, setIsRecovery] = useState(false)
   const [orgCtx, setOrgCtx] = useState<OrgContext>({ profile: null, org: null, role: null })
   const [orgReady, setOrgReady] = useState(false)
   const orgCtxRef = useRef(orgCtx)
@@ -95,7 +97,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setOrgReady(true)
       }
     })
-    const { data: sub } = sb.auth.onAuthStateChange((_event, next) => {
+    const { data: sub } = sb.auth.onAuthStateChange((event, next) => {
+      if (event === 'PASSWORD_RECOVERY') setIsRecovery(true)
+      else if (event === 'SIGNED_OUT') setIsRecovery(false)
       setSession(next)
       setReady(true)
       if (next?.user) void hydrateOrg(next.user)
@@ -115,6 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ready,
       session,
       user: session?.user ?? null,
+      isRecovery,
       org: orgCtx.org,
       role: orgCtx.role,
       profile: orgCtx.profile,
@@ -179,7 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await sb.auth.signOut()
       },
     }),
-    [ready, session, orgCtx, orgReady],
+    [ready, session, isRecovery, orgCtx, orgReady],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

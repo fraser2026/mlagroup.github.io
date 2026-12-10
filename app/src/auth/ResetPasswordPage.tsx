@@ -20,14 +20,17 @@ export function isRecoverySession(session: Session | null): boolean {
     const part = token.split('.')[1] || ''
     const base64 = part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=')
     const payload = JSON.parse(atob(base64)) as { amr?: Array<{ method?: string }> }
-    return Array.isArray(payload.amr) && payload.amr.some((m) => m?.method === 'recovery')
+    return (
+      Array.isArray(payload.amr) &&
+      payload.amr.some((m) => m?.method === 'recovery' || m?.method === 'otp')
+    )
   } catch {
     return false
   }
 }
 
 export function ResetPasswordPage() {
-  const { ready, session } = useAuth()
+  const { ready, session, isRecovery } = useAuth()
   const theme = useAuthSurfaceTheme()
   const wordmarkSrc = authWordmarkSrc(theme)
   const navigate = useNavigate()
@@ -38,7 +41,7 @@ export function ResetPasswordPage() {
 
   if (!ready) return <BrandLoader viewport label="Opening" />
 
-  const recovery = isRecoverySession(session)
+  const recovery = isRecovery || isRecoverySession(session)
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
