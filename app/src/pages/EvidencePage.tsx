@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ArrowUpRight } from 'lucide-react'
 import {
   BrandLoader,
   Button,
@@ -376,6 +377,7 @@ export function EvidencePage() {
                       <StatusLabel tone={badge.tone}>{badge.label}</StatusLabel>
                       <Button variant="ghost" size="sm" onClick={() => void viewDocument(u.file_path)}>
                         View file
+                        <ArrowUpRight size={13} aria-hidden />
                       </Button>
                       <Button
                         variant="ghost"
