@@ -149,10 +149,13 @@ type ControlAssign = {
   } | null
 }
 
-// Derived by control_evidence_state (Phase 5a). Read-only; never changes a control's status.
+// Derived by control_evidence_state (Phase 5a/5c). Read-only; never changes a control's status.
 type EvidenceStateRow = {
   control_assignment_id: string
   evidence_state: string
+  test_state?: string | null
+  test_summary?: string | null
+  last_tested_at?: string | null
 }
 
 const EVIDENCE_STATE_LABEL: Record<string, string> = {
@@ -160,6 +163,14 @@ const EVIDENCE_STATE_LABEL: Record<string, string> = {
   awaiting_review: 'Evidence awaiting review',
   reviewed: 'Evidence reviewed',
   changes_requested: 'Evidence sent back',
+}
+
+const TEST_STATE_LABEL: Record<string, string> = {
+  passing: 'Test passing',
+  failing: 'Test failing',
+  stale: 'Test stale',
+  inconclusive: 'Not testable',
+  error: 'Test error',
 }
 
 type AuditEntry = {
@@ -244,6 +255,7 @@ export function RegistryDetailPage() {
   /** control_id → applicability diff action (matched | assigned_not_required | would_add) */
   const [applicabilityByControl, setApplicabilityByControl] = useState<Record<string, string>>({})
   const [evidenceByAssignment, setEvidenceByAssignment] = useState<Record<string, EvidenceStateRow>>({})
+  const [runTestsBusy, setRunTestsBusy] = useState(false)
   const [assigneeNames, setAssigneeNames] = useState<Record<string, string>>({})
   const [audit, setAudit] = useState<AuditEntry[]>([])
   const [auditNames, setAuditNames] = useState<Record<string, string>>({})
@@ -605,6 +617,34 @@ export function RegistryDetailPage() {
       .filter((k) => (buckets.get(k) || []).length > 0)
       .map((k) => ({ key: k, label: controlFamilyLabel(k), items: buckets.get(k) || [] }))
   }, [controlsOrdered])
+
+  async function runAutomatedTests() {
+    if (!id || !org?.id || runTestsBusy) return
+    setRunTestsBusy(true)
+    try {
+      const { data: ran, error: runErr } = await sb.rpc('run_control_tests', {
+        p_org_id: org.id,
+        p_system_id: id,
+        p_source: 'manual',
+      })
+      if (runErr) {
+        pushToast(runErr.message || 'Could not run automated tests.')
+        return
+      }
+      const { data: evidenceRows, error: evidenceErr } = await sb.rpc('control_evidence_state', { p_system_id: id })
+      if (!evidenceErr) {
+        const evidenceMap: Record<string, EvidenceStateRow> = {}
+        for (const row of (evidenceRows as EvidenceStateRow[] | null) || []) {
+          if (row?.control_assignment_id) evidenceMap[row.control_assignment_id] = row
+        }
+        setEvidenceByAssignment(evidenceMap)
+      }
+      const count = Array.isArray(ran) ? ran.length : 0
+      pushToast(count > 0 ? `Ran ${count} automated control test${count === 1 ? '' : 's'}.` : 'No automated tests configured for these controls yet.')
+    } finally {
+      setRunTestsBusy(false)
+    }
+  }
 
   function openEdit() {
     if (!asset || !canWriteRegistry) return
@@ -1496,6 +1536,20 @@ export function RegistryDetailPage() {
                     <div className={styles.ctrlCount}>
                       {ctrlDone} of {controls.length} controls implemented
                     </div>
+                    {canWriteRegistry &&
+                    controls.some((c) => {
+                      const n = Number(c.governance_controls?.control_number)
+                      return n === 2 || n === 9
+                    }) ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        pending={runTestsBusy}
+                        onClick={() => void runAutomatedTests()}
+                      >
+                        Run tests now
+                      </Button>
+                    ) : null}
                   </div>
                   <ProgressMeter value={ctrlPct} bare />
                 </div>
@@ -1509,8 +1563,12 @@ export function RegistryDetailPage() {
                         const assignee =
                           (c.assigned_to && assigneeNames[c.assigned_to]) || 'Unassigned'
                         const applyAction = c.control_id ? applicabilityByControl[c.control_id] : undefined
-                        const evidenceState = evidenceByAssignment[c.id]?.evidence_state
+                        const evRow = evidenceByAssignment[c.id]
+                        const evidenceState = evRow?.evidence_state
                         const evidenceLabel = evidenceState ? EVIDENCE_STATE_LABEL[evidenceState] || null : null
+                        const testState = evRow?.test_state
+                        const testLabel =
+                          testState && testState !== 'none' ? TEST_STATE_LABEL[testState] || null : null
                         const source =
                           c.triggered_by === 'applicability'
                             ? 'Required by scoping'
@@ -1527,7 +1585,7 @@ export function RegistryDetailPage() {
                           <LedgerRow
                             key={c.id}
                             title={code ? `${code} ${title}` : title}
-                            description={[assignee, source, evidenceLabel].filter(Boolean).join(' · ')}
+                            description={[assignee, source, evidenceLabel, testLabel].filter(Boolean).join(' · ')}
                             meta={<StatusLabel tone={ctrlTone(c.status)}>{labelCtrlStatus(c.status)}</StatusLabel>}
                             onClick={() =>
                               navigate(`/controls/${c.id}`, {

@@ -10,8 +10,12 @@ Rules for entries:
 
 ## 10 Dec 2026
 
-- **Evidence status on every control.** Each control on an asset shows whether evidence is missing, awaiting review or reviewed, so gaps are visible before an audit.
-  - Limits: counts manually uploaded documents and their review status. Automated test results are not included yet.
+- **Automated control tests for AI inventory and security evaluations.** Control 2 (AI System Inventory) checks gateway traffic and inventory against registered AI assets, and Control 9 (Security & Robustness Testing) checks the latest evaluation suite run per asset. Tests run daily on a schedule and on demand from the asset Controls tab or control detail page, with dated pass, fail, stale and not-testable outcomes.
+  - Limits: covers Control 2 and Control 9 first. Assets with no gateway traffic or evaluation run in the last 30 days report as not testable rather than passing. Test results do not change a control's implemented status yet and are not included in the dossier PDF yet.
+- **Asset profiles in the AI Governance Dossier show scoping facts.** Each asset card in the dossier PDF includes a Scoping line showing status, jurisdictions, roles, Annex III category and data/use flags.
+  - Limits: assets without confirmed scoping facts show "Not set".
+- **Evidence status on every control.** Each control on an asset shows whether evidence is missing, awaiting review or reviewed, alongside the latest automated test outcome where configured, so gaps are visible before an audit.
+  - Limits: automated tests currently cover Control 2 and Control 9; other controls reflect manually uploaded documents and their review status.
 - **Reviewed evidence shows who it was reviewed by and when.** Each file on a control shows its review date and outcome, and the newest file decides whether the control is reviewed.
   - Limits: reviews are made by RegAnchor. Changes to a review are kept in the audit log.
 - **Scoping built into the asset assessment (v2.0.0).** New asset assessments now begin with a Scoping & Applicability step pre-filled from the asset record (jurisdictions, roles, Annex III use, data and use flags, and optional accountable senior manager). Completing the assessment confirms those facts on the asset and scores governance maturity separately.

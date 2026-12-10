@@ -108,6 +108,25 @@ const REVIEW_LABEL = {
   changes_requested: { tone: 'warn', label: 'Changes requested' },
 } as const
 
+type ControlTestResult = {
+  id: string
+  test_key: string
+  status: 'pass' | 'fail' | 'error' | 'inconclusive'
+  summary: string
+  checked_at: string
+  fresh_until: string
+  source: 'scheduled' | 'manual'
+}
+
+function testResultBadge(r: ControlTestResult): { tone: 'ok' | 'risk' | 'warn' | 'neutral'; label: string } {
+  const isStale = (r.status === 'pass' || r.status === 'fail') && new Date(r.fresh_until).getTime() < Date.now()
+  if (isStale) return { tone: 'warn', label: 'Stale' }
+  if (r.status === 'pass') return { tone: 'ok', label: 'Passing' }
+  if (r.status === 'fail') return { tone: 'risk', label: 'Failing' }
+  if (r.status === 'error') return { tone: 'risk', label: 'Error' }
+  return { tone: 'neutral', label: 'Not testable' }
+}
+
 type SupportReq = {
   id: string
   client_message?: string | null
@@ -178,6 +197,7 @@ export function ControlsDetailPage() {
   const [assign, setAssign] = useState<Assignment | null>(null)
   const [tasks, setTasks] = useState<ControlTask[]>([])
   const [evidence, setEvidence] = useState<Evidence[]>([])
+  const [testResults, setTestResults] = useState<ControlTestResult[]>([])
   const [members, setMembers] = useState<Member[]>([])
   const [support, setSupport] = useState<SupportReq[]>([])
   const [responses, setResponses] = useState<Record<string, string>>({})
@@ -247,6 +267,36 @@ export function ControlsDetailPage() {
       .eq('control_assignment_id', assignmentId)
       .order('uploaded_at', { ascending: false })
     setEvidence((data as Evidence[]) || [])
+  }
+
+  async function loadTestResults(assignmentId: string) {
+    const { data, error: testErr } = await sb
+      .from('control_test_results')
+      .select('id,test_key,status,summary,checked_at,fresh_until,source')
+      .eq('control_assignment_id', assignmentId)
+      .order('checked_at', { ascending: false })
+      .limit(5)
+    if (!testErr) setTestResults((data as ControlTestResult[]) || [])
+  }
+
+  async function runAutomatedTest() {
+    if (!assign || !orgId || !canWrite || busy) return
+    setBusy('test')
+    try {
+      const { error: runErr } = await sb.rpc('run_control_tests', {
+        p_org_id: orgId,
+        p_system_id: assign.system_id || null,
+        p_source: 'manual',
+      })
+      if (runErr) {
+        pushToast(runErr.message || 'Could not run automated test.')
+        return
+      }
+      await loadTestResults(assign.id)
+      pushToast('Automated test completed.')
+    } finally {
+      setBusy('')
+    }
   }
 
   async function loadSupport(assignmentId: string) {
@@ -388,7 +438,7 @@ export function ControlsDetailPage() {
       }
     }
 
-    await Promise.all([loadEvidence(row.id), loadSupport(row.id)])
+    await Promise.all([loadEvidence(row.id), loadTestResults(row.id), loadSupport(row.id)])
     setLoading(false)
   }
 
@@ -1070,6 +1120,50 @@ export function ControlsDetailPage() {
         </Section>
 
         <Section id="evidence" className={styles.block}>
+          {Number(ctrl?.control_number) === 2 || Number(ctrl?.control_number) === 9 || testResults.length > 0 ? (
+            <div className={styles.work}>
+              <div className={styles.workHead}>
+                <h2 className={styles.workTitle}>Automated tests</h2>
+                {canWrite && (Number(ctrl?.control_number) === 2 || Number(ctrl?.control_number) === 9) ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    pending={busy === 'test'}
+                    onClick={() => void runAutomatedTest()}
+                  >
+                    Run test now
+                  </Button>
+                ) : null}
+              </div>
+              <p className={styles.workHint}>
+                Automated checks verify this control is operating from live monitoring data. Design controls still
+                require a reviewed document below.
+              </p>
+              {testResults.length === 0 ? (
+                <p className={styles.empty}>No automated test results recorded yet. Run a test to check current data.</p>
+              ) : (
+                <div className={styles.evidenceList}>
+                  {testResults.map((r) => {
+                    const badge = testResultBadge(r)
+                    return (
+                      <div key={r.id} className={styles.evidenceRow}>
+                        <div className={styles.evidenceMain}>
+                          <div className={styles.evidenceName}>{r.summary}</div>
+                          <div className={styles.evidenceDate}>
+                            {new Date(r.checked_at).toLocaleString()} · {r.source === 'scheduled' ? 'Scheduled' : 'Manual'}
+                            <span className={styles.evidenceReview}>
+                              <StatusLabel tone={badge.tone}>{badge.label}</StatusLabel>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          ) : null}
+
           <div className={styles.work}>
             <div className={styles.workHead}>
               <h2 className={styles.workTitle}>Evidence</h2>
