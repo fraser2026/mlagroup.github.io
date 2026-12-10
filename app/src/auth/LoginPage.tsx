@@ -57,7 +57,9 @@ export function LoginPage() {
     }
   })
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(() =>
+    params.get('reset') === 'ok' ? 'Your password has been updated. Sign in with your new password.' : '',
+  )
   const [busy, setBusy] = useState(false)
   const [ssoOpen, setSsoOpen] = useState(false)
   const [ssoEmail, setSsoEmail] = useState('')
@@ -134,15 +136,18 @@ export function LoginPage() {
     setBusy(true)
     applyRemember()
     try {
-      await signUp({
+      const result = await signUp({
         email: email.trim(),
         password,
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         organisation: organisation.trim() || undefined,
+        emailRedirectTo: `${APP_ORIGIN}/login`,
       })
-      setNotice('Check your email to confirm your account, then sign in.')
-      setTab('signin')
+      if (result.needsConfirmation) {
+        setNotice(`We sent a confirmation link to ${email.trim()}. Open it to activate your account, then sign in.`)
+        setTab('signin')
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create account.')
     } finally {
@@ -161,8 +166,8 @@ export function LoginPage() {
     }
     setBusy(true)
     try {
-      await resetPassword(addr, `${APP_ORIGIN}/login`)
-      setNotice('Password reset email sent. Check your inbox.')
+      await resetPassword(addr, `${APP_ORIGIN}/reset-password`)
+      setNotice('If an account exists for that email, a reset link is on its way. Check your inbox.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send reset email.')
     } finally {
@@ -220,9 +225,12 @@ export function LoginPage() {
             {error ? <Notice tone="risk">{error}</Notice> : null}
             {notice ? <Notice tone="quiet">{notice}</Notice> : null}
             <form onSubmit={onSsoSubmit} className={styles.form}>
-              <label className={styles.label}>
-                Work email
+              <div className={styles.field}>
+                <label className={styles.label} htmlFor="login-sso-email">
+                  Work email
+                </label>
                 <input
+                  id="login-sso-email"
                   className={styles.input}
                   type="email"
                   value={ssoEmail}
@@ -230,7 +238,7 @@ export function LoginPage() {
                   placeholder="you@organisation.com"
                   required
                 />
-              </label>
+              </div>
               <Button type="submit">Continue</Button>
             </form>
             {terms}
@@ -271,9 +279,12 @@ export function LoginPage() {
 
             {tab === 'signin' ? (
               <form onSubmit={onSignIn} className={styles.form}>
-                <label className={styles.label}>
-                  Work email
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="signin-email">
+                    Work email
+                  </label>
                   <input
+                    id="signin-email"
                     className={styles.input}
                     type="email"
                     autoComplete="username"
@@ -282,15 +293,18 @@ export function LoginPage() {
                     placeholder="you@organisation.com"
                     required
                   />
-                </label>
-                <label className={styles.label}>
-                  <span className={styles.labelRow}>
-                    Password
+                </div>
+                <div className={styles.field}>
+                  <div className={styles.labelRow}>
+                    <label className={styles.label} htmlFor="signin-password">
+                      Password
+                    </label>
                     <a href="#forgot" className={styles.forgot} onClick={onForgot}>
                       Forgot password?
                     </a>
-                  </span>
+                  </div>
                   <input
+                    id="signin-password"
                     className={styles.input}
                     type="password"
                     autoComplete="current-password"
@@ -298,7 +312,7 @@ export function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                   />
-                </label>
+                </div>
                 <label className={styles.remember}>
                   <input
                     type="checkbox"
@@ -324,9 +338,12 @@ export function LoginPage() {
             ) : (
               <form onSubmit={onSignUp} className={styles.form}>
                 <div className={styles.nameRow}>
-                  <label className={styles.label}>
-                    First name
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="signup-first">
+                      First name
+                    </label>
                     <input
+                      id="signup-first"
                       className={styles.input}
                       type="text"
                       autoComplete="given-name"
@@ -335,10 +352,13 @@ export function LoginPage() {
                       placeholder="Jane"
                       required
                     />
-                  </label>
-                  <label className={styles.label}>
-                    Last name
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="signup-last">
+                      Last name
+                    </label>
                     <input
+                      id="signup-last"
                       className={styles.input}
                       type="text"
                       autoComplete="family-name"
@@ -347,11 +367,14 @@ export function LoginPage() {
                       placeholder="Smith"
                       required
                     />
-                  </label>
+                  </div>
                 </div>
-                <label className={styles.label}>
-                  Organisation
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="signup-org">
+                    Organisation
+                  </label>
                   <input
+                    id="signup-org"
                     className={styles.input}
                     type="text"
                     autoComplete="organization"
@@ -359,10 +382,13 @@ export function LoginPage() {
                     onChange={(e) => setOrganisation(e.target.value)}
                     placeholder="Acme Ltd"
                   />
-                </label>
-                <label className={styles.label}>
-                  Work email
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="signup-email">
+                    Work email
+                  </label>
                   <input
+                    id="signup-email"
                     className={styles.input}
                     type="email"
                     autoComplete="email"
@@ -371,10 +397,13 @@ export function LoginPage() {
                     placeholder="you@organisation.com"
                     required
                   />
-                </label>
-                <label className={styles.label}>
-                  Password
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="signup-password">
+                    Password
+                  </label>
                   <input
+                    id="signup-password"
                     className={styles.input}
                     type="password"
                     autoComplete="new-password"
@@ -383,7 +412,7 @@ export function LoginPage() {
                     placeholder="Minimum 8 characters"
                     required
                   />
-                </label>
+                </div>
                 <Button type="submit" disabled={busy}>
                   {busy ? 'Creating account...' : 'Create account'}
                 </Button>

@@ -13,6 +13,7 @@ import type { ToastItem } from '../ui'
 import { usePageChrome } from '../ui/shellChrome'
 import { useAuth } from '../auth/AuthProvider'
 import { sb } from '../lib/supabase'
+import { APP_ORIGIN } from '../lib/config'
 import { MEMBER_ROLE_LABELS } from '../lib/stripe'
 import styles from './SettingsPage.module.css'
 
@@ -42,8 +43,13 @@ export function SettingsPage() {
   const [jobTitle, setJobTitle] = useState('')
   const [department, setDepartment] = useState('')
   const [workPhone, setWorkPhone] = useState('')
+  const [pwCurrent, setPwCurrent] = useState('')
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
+  const [newEmail, setNewEmail] = useState('')
+  const [emailPw, setEmailPw] = useState('')
+  const [emailBusy, setEmailBusy] = useState(false)
+  const [emailMsg, setEmailMsg] = useState('')
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const [profileError, setProfileError] = useState('')
   const [pwMsg, setPwMsg] = useState('')
@@ -171,8 +177,15 @@ export function SettingsPage() {
     }
   }
 
+  // Accounts created with Google have no password identity until one is set through reset.
+  const hasPasswordLogin = !user?.identities || user.identities.some((i) => i.provider === 'email')
+
   async function changePassword() {
     setPwMsg('')
+    if (!pwCurrent) {
+      setPwMsg('Enter your current password.')
+      return
+    }
     if (pw.length < 8) {
       setPwMsg('Use at least 8 characters.')
       return
@@ -181,18 +194,64 @@ export function SettingsPage() {
       setPwMsg('Passwords do not match.')
       return
     }
+    if (pw === pwCurrent) {
+      setPwMsg('Choose a password you have not just used.')
+      return
+    }
     setPwBusy(true)
     try {
-      const { error } = await sb.auth.updateUser({ password: pw })
+      // Supabase verifies current_password server-side when "Require current password" is on.
+      const { error } = await sb.auth.updateUser({ password: pw, current_password: pwCurrent })
       if (error) {
-        setPwMsg(error.message)
+        setPwMsg(/incorrect|invalid|wrong/i.test(error.message) ? 'Your current password is not correct.' : error.message)
         return
       }
       pushToast('Password updated.')
+      setPwCurrent('')
       setPw('')
       setPw2('')
     } finally {
       setPwBusy(false)
+    }
+  }
+
+  async function changeEmail() {
+    setEmailMsg('')
+    if (!user?.email) return
+    const next = newEmail.trim().toLowerCase()
+    if (!next || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) {
+      setEmailMsg('Enter a valid email address.')
+      return
+    }
+    if (next === user.email.toLowerCase()) {
+      setEmailMsg('That is already your sign-in email.')
+      return
+    }
+    if (!emailPw) {
+      setEmailMsg('Enter your current password to confirm the change.')
+      return
+    }
+    setEmailBusy(true)
+    try {
+      // Check the password on the server before any change is requested.
+      const { error: checkError } = await sb.auth.signInWithPassword({ email: user.email, password: emailPw })
+      if (checkError) {
+        setEmailMsg('Your current password is not correct.')
+        return
+      }
+      const { error } = await sb.auth.updateUser(
+        { email: next },
+        { emailRedirectTo: `${APP_ORIGIN}/settings` },
+      )
+      if (error) {
+        setEmailMsg(error.message)
+        return
+      }
+      setNewEmail('')
+      setEmailPw('')
+      pushToast('Confirmation sent. Open the link at the new address to finish.')
+    } finally {
+      setEmailBusy(false)
     }
   }
 
@@ -218,6 +277,7 @@ export function SettingsPage() {
         { id: 'access', label: 'Access' },
         { id: 'notifications', label: 'Notifications' },
         { id: 'appearance', label: 'Appearance' },
+        { id: 'email', label: 'Sign-in email' },
         { id: 'password', label: 'Password' },
         { id: 'session', label: 'Session' },
       ]}
@@ -393,14 +453,87 @@ export function SettingsPage() {
         </div>
       </section>
 
+      <section id="email" className={styles.block} aria-labelledby="settings-email-title">
+        <div className={styles.blockCopy}>
+          <h2 id="settings-email-title" className={styles.blockTitle}>
+            Sign-in email
+          </h2>
+          <p className={styles.blockDesc}>
+            The address you sign in with. We send a confirmation link to the new address, and the change
+            only takes effect once you open it.
+          </p>
+        </div>
+        <div className={styles.blockBody}>
+          {hasPasswordLogin ? (
+            <>
+              {user?.new_email ? (
+                <Notice tone="quiet" title="Confirmation pending">
+                  Open the link we sent to {user.new_email} to finish the change. You keep signing in with{' '}
+                  {user.email} until then.
+                </Notice>
+              ) : null}
+              <div className={styles.fieldGrid}>
+                <label className={styles.field}>
+                  <span className={styles.label}>New email</span>
+                  <input
+                    type="email"
+                    className={styles.input}
+                    value={newEmail}
+                    onChange={(e) => setNewEmail(e.target.value)}
+                    autoComplete="email"
+                    placeholder="you@organisation.com"
+                  />
+                </label>
+                <label className={styles.field}>
+                  <span className={styles.label}>Current password</span>
+                  <input
+                    type="password"
+                    className={styles.input}
+                    value={emailPw}
+                    onChange={(e) => setEmailPw(e.target.value)}
+                    autoComplete="current-password"
+                  />
+                </label>
+              </div>
+              <div className={styles.actions}>
+                <Button size="sm" pending={emailBusy} onClick={() => void changeEmail()}>
+                  Send confirmation
+                </Button>
+              </div>
+              {emailMsg ? <p className={styles.errMsg}>{emailMsg}</p> : null}
+            </>
+          ) : (
+            <Notice tone="quiet">
+              Your account signs in with Google, so your email address is managed in your Google account.
+            </Notice>
+          )}
+        </div>
+      </section>
+
       <section id="password" className={styles.block} aria-labelledby="settings-password-title">
         <div className={styles.blockCopy}>
           <h2 id="settings-password-title" className={styles.blockTitle}>
             Password
           </h2>
-          <p className={styles.blockDesc}>Update the password used to sign in to your account.</p>
+          <p className={styles.blockDesc}>
+            Enter your current password, then choose a new one.
+          </p>
         </div>
         <div className={styles.blockBody}>
+          {hasPasswordLogin ? (
+            <>
+          <div className={styles.fieldGrid}>
+            <label className={styles.field}>
+              <span className={styles.label}>Current password</span>
+              <input
+                type="password"
+                className={styles.input}
+                value={pwCurrent}
+                onChange={(e) => setPwCurrent(e.target.value)}
+                autoComplete="current-password"
+              />
+            </label>
+          </div>
           <div className={styles.fieldGrid}>
             <label className={styles.field}>
               <span className={styles.label}>New password</span>
@@ -429,6 +562,12 @@ export function SettingsPage() {
             </Button>
           </div>
           {pwMsg ? <p className={styles.errMsg}>{pwMsg}</p> : null}
+            </>
+          ) : (
+            <Notice tone="quiet">
+              Your account signs in with Google. To add a password, use Forgot password on the sign-in page.
+            </Notice>
+          )}
         </div>
       </section>
 

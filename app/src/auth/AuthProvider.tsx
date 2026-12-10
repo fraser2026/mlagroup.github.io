@@ -49,7 +49,9 @@ type AuthState = {
     /** Compat / composed; preferred path is firstName + lastName. */
     fullName?: string
     organisation?: string
-  }) => Promise<void>
+    /** Where the confirmation link lands. Defaults to the Supabase Site URL. */
+    emailRedirectTo?: string
+  }) => Promise<{ needsConfirmation: boolean }>
   signInWithGoogle: (redirectTo: string) => Promise<void>
   resetPassword: (email: string, redirectTo: string) => Promise<void>
   signOut: () => Promise<void>
@@ -129,14 +131,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async signIn(email, password) {
         const { error } = await sb.auth.signInWithPassword({ email, password })
-        if (error) throw error
+        if (error) {
+          if (/email not confirmed/i.test(error.message)) {
+            throw new Error('Confirm your email first. Open the link we sent when you created your account.')
+          }
+          throw error
+        }
       },
-      async signUp({ email, password, firstName, lastName, fullName, organisation }) {
+      async signUp({ email, password, firstName, lastName, fullName, organisation, emailRedirectTo }) {
         const first = String(firstName || '').trim()
         const last = String(lastName || '').trim()
         const composed =
           String(fullName || '').trim() || [first, last].filter(Boolean).join(' ')
-        const { error } = await sb.auth.signUp({
+        const { data, error } = await sb.auth.signUp({
           email,
           password,
           options: {
@@ -146,9 +153,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               full_name: composed || undefined,
               organisation: organisation || undefined,
             },
+            emailRedirectTo,
           },
         })
         if (error) throw error
+        // With Confirm email on, Supabase returns no session until the link is opened.
+        return { needsConfirmation: !data.session }
       },
       async signInWithGoogle(redirectTo) {
         const { error } = await sb.auth.signInWithOAuth({

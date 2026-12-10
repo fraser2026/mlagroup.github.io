@@ -4,6 +4,7 @@ import { AuthProvider } from './auth/AuthProvider'
 import { RequireAuth } from './auth/RequireAuth'
 import { LoginPage } from './auth/LoginPage'
 import { AcceptInvitePage } from './auth/AcceptInvitePage'
+import { ResetPasswordPage } from './auth/ResetPasswordPage'
 import { AppLayout } from './layout/AppLayout'
 import { MyWorkPage } from './pages/MyWorkPage'
 import { IntegrationsPage } from './pages/IntegrationsPage'
@@ -46,6 +47,7 @@ export default function App() {
         <NuqsAdapter>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/invite" element={<AcceptInvitePage />} />
             <Route path="/auditor/:token" element={<AuditorPortalPage />} />
             <Route

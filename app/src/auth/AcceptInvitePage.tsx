@@ -61,6 +61,7 @@ export function AcceptInvitePage() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [accepting, setAccepting] = useState(false)
   const autoAcceptTried = useRef(false)
@@ -150,12 +151,20 @@ export function AcceptInvitePage() {
     setBusy(true)
     try {
       storeInviteToken(token)
-      await signUp({
+      const result = await signUp({
         email: peek.email,
         password,
         firstName: firstName.trim(),
         lastName: lastName.trim(),
+        // Confirmation lands back on this invite, which accepts it once the session exists.
+        emailRedirectTo: `${APP_ORIGIN}/invite?token=${encodeURIComponent(token)}`,
       })
+      if (result.needsConfirmation) {
+        setNotice(
+          `We sent a confirmation link to ${peek.email}. Open it on this device to accept the invitation.`,
+        )
+        return
+      }
       await finishAfterAuth()
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not create account.'
@@ -294,6 +303,7 @@ export function AcceptInvitePage() {
               </div>
 
               {error ? <Notice tone="risk">{error}</Notice> : null}
+              {notice ? <Notice tone="quiet">{notice}</Notice> : null}
 
               {tab === 'create' ? (
                 <form onSubmit={onCreate} className={styles.form}>
