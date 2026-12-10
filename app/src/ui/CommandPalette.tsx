@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Command } from 'cmdk'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -55,6 +55,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
   const { session } = useAuth()
   const [query, setQuery] = useState('')
   const [assets, setAssets] = useState<AssetHit[]>([])
+  const pointerDownOnOverlay = useRef(false)
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -109,7 +110,18 @@ export function CommandPalette({ open, onOpenChange }: Props) {
   if (!open) return null
 
   return (
-    <div className={styles.overlay} data-ra-overlay-root="" onClick={() => onOpenChange(false)}>
+    <div
+      className={styles.overlay}
+      data-ra-overlay-root=""
+      onPointerDown={(e) => {
+        pointerDownOnOverlay.current = e.target === e.currentTarget
+      }}
+      onClick={(e) => {
+        const startedOnOverlay = pointerDownOnOverlay.current
+        pointerDownOnOverlay.current = false
+        if (startedOnOverlay && e.target === e.currentTarget) onOpenChange(false)
+      }}
+    >
       <Command
         className={styles.dialog}
         onClick={(e) => e.stopPropagation()}

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { clsx } from 'clsx'
 import { useOverlayScrollLock } from './useOverlayScrollLock'
 import styles from './Drawer.module.css'
@@ -51,6 +51,7 @@ export function Drawer({
   const isCenter = placement === 'center'
   const [mounted, setMounted] = useState(open)
   const [exiting, setExiting] = useState(false)
+  const pointerDownOnOverlay = useRef(false)
 
   useEffect(() => {
     if (open) {
@@ -98,8 +99,13 @@ export function Drawer({
       )}
       role="presentation"
       data-ra-overlay-root=""
-      onClick={() => {
-        if (!exiting) onClose()
+      onPointerDown={(e) => {
+        pointerDownOnOverlay.current = e.target === e.currentTarget
+      }}
+      onClick={(e) => {
+        const startedOnOverlay = pointerDownOnOverlay.current
+        pointerDownOnOverlay.current = false
+        if (startedOnOverlay && e.target === e.currentTarget && !exiting) onClose()
       }}
     >
       <aside
