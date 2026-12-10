@@ -304,6 +304,27 @@ Phase 4a and Decision 2 (4b) shipped 8 Dec 2026 (backend applied earlier the sam
 
 ### Phase 5: evidence spine and automated control tests (large, highest commercial value)
 
+Starting point, checked 10 Dec 2026:
+- `evidence_uploads`: 7 rows, all `submitted`, none reviewed. The review columns exist, so the gap is the review workflow, not the schema.
+- `asset_eval_runs`: 10 runs, latest 16 Oct 2026. Nothing schedules them, so no automated evidence is fresh today.
+- `gateway_inventory`: 4 rows, last seen 2 Nov 2026. Control 2 cannot be tested live until agents route through the gateway.
+- `gateway_agent_pauses`: empty. Control 5 (pause tested in the last 90 days) has no evidence path yet.
+- `control_assignments`: 183 rows (80 implemented, 3 in progress, 100 not started). Status is manual; nothing reads evidence to set it.
+
+Build order:
+- **5a. Evidence state per control.** Derive a state for each assignment from uploads (none, submitted, reviewed, rejected) and from dated test results (passing, failing, stale after a set window). Server-derived view or RPC, shown as a label on Controls. No new tests and no status changes yet.
+- **5b. Review workflow for uploads.** A named reviewer, date and note on each upload. Only reviewed evidence counts for design controls.
+- **5c. First automated tests.** Control 2 (inventory against gateway traffic) and control 9 (scheduled eval suite). Both write dated rows to one `control_test_results` table on a schedule. `asset_eval_runs` becomes a source only until parity is proven.
+- **5d. Status from evidence, opt-in per control.** Operation controls can take status from tests. Design controls still need a reviewed document. Manual override stays and is written to `registry_audit_log`.
+- **5e. Guardrails and incidents.** Guardrail-to-control links move into registry mappings; incident record for control 10; merge `system_compliance` into control assignments.
+- Later within phase 5: model version change alert (gap 7), DPIA and FRIA dated on the asset, validation records, red-team records.
+
+Principle for every slice: an automated test proves a control operates, not that it is well designed. Design controls still need a reviewed document.
+
+Phase 4 carry-over, still not live: the 4e questionnaire on app.reganchor.com, the `generate-dossier` scoping select (needs a Supabase deploy), and the dossier design pass.
+
+Original scope:
+
 - One evidence model per control assignment: uploaded documents (reviewed), automated test results (dated, with pass, fail and freshness), and monitoring facts.
 - Scheduled control tests from the table in section 1, starting with controls 2, 8, 12 and 5.
 - Guardrail-to-control links move from `guardrails.ts` into the registry mappings, respecting regulatory versus Other.
