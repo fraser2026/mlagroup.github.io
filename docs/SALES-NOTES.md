@@ -12,6 +12,8 @@ Rules for entries:
 
 - **Evidence status on every control.** Each control on an asset shows whether evidence is missing, awaiting review or reviewed, so gaps are visible before an audit.
   - Limits: counts manually uploaded documents and their review status. Automated test results are not included yet.
+- **Reviewed evidence shows who it was reviewed by and when.** Each file on a control shows its review date and outcome, and the newest file decides whether the control is reviewed.
+  - Limits: reviews are made by RegAnchor. Changes to a review are kept in the audit log.
 - **Scoping built into the asset assessment (v2.0.0).** New asset assessments now begin with a Scoping & Applicability step pre-filled from the asset record (jurisdictions, roles, Annex III use, data and use flags, and optional accountable senior manager). Completing the assessment confirms those facts on the asset and scores governance maturity separately.
   - Limits: existing assessments and reports keep their original questionnaire version. Missing required controls are still added explicitly from the asset Overview.
 
