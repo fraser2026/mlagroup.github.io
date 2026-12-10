@@ -477,10 +477,14 @@ export function SettingsPage() {
                   <span className={styles.label}>New email</span>
                   <input
                     type="email"
+                    name="new-sign-in-email"
                     className={styles.input}
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
-                    autoComplete="email"
+                    // Off, so the browser does not fill a saved login (for example another admin account) here.
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     placeholder="you@organisation.com"
                   />
                 </label>
