@@ -1791,6 +1791,26 @@ function render(D) {
   </section>`;
 
   /* ── 4 Asset profiles ── */
+  function scopingLine(a) {
+    const f = a.scoping_facts && typeof a.scoping_facts === 'object' ? a.scoping_facts : null;
+    const status = a.scoping_status && a.scoping_status !== 'unset' ? String(a.scoping_status).replace(/_/g, ' ') : null;
+    if (!f && !status) return 'Not set';
+    const bits = [];
+    if (status) bits.push(status.charAt(0).toUpperCase() + status.slice(1));
+    const juris = Array.isArray(f?.jurisdictions) ? f.jurisdictions.filter(Boolean) : [];
+    const roles = Array.isArray(f?.roles) ? f.roles.filter(Boolean) : [];
+    const annex = Array.isArray(f?.annex_iii) ? f.annex_iii.filter(Boolean) : [];
+    if (juris.length) bits.push(juris.join(', '));
+    if (roles.length) bits.push(roles.map((r) => String(r).replace(/_/g, ' ')).join(', '));
+    if (annex.length) bits.push('Annex III ' + annex.join(', '));
+    const flags = [];
+    if (f?.personal_data) flags.push('personal data');
+    if (f?.customer_facing) flags.push('customer-facing');
+    if (f?.significant_automated_decision) flags.push('significant decisions');
+    if (flags.length) bits.push(flags.join(', '));
+    return bits.length ? bits.join(' · ') : 'Not set';
+  }
+
   const profileCards = (list) => list.map((a) => {
     const desc = clipDesc(a.description);
     const model = a.model_name || 'Not set';
@@ -1812,6 +1832,7 @@ function render(D) {
           <div class="asset-meta"><span class="asset-meta-lbl">Asset ID</span><div class="asset-meta-val">${x(blank(a.id))}</div></div>
           <div class="asset-meta"><span class="asset-meta-lbl">Department</span><div class="asset-meta-val">${x(blank(a.department))}</div></div>
           <div class="asset-meta"><span class="asset-meta-lbl">Purpose</span><div class="asset-meta-val">${x(purposeLabel(a.purpose_category))}</div></div>
+          <div class="asset-meta"><span class="asset-meta-lbl">Scoping</span><div class="asset-meta-val">${x(scopingLine(a))}</div></div>
         </div>
       </div>
     </article>`;
