@@ -369,6 +369,20 @@ async function ensureOrgOnce(userId: string, profileIn?: OrgContext['profile']):
     .select()
     .maybeSingle()
   if (error || !newOrg) {
+    // Another tab/device may have won the unique-index race on created_by; re-read it.
+    const { data: raced } = await sb
+      .from('organisations')
+      .select('*')
+      .eq('created_by', userId)
+      .limit(1)
+      .maybeSingle()
+    if (raced) {
+      if (profile && !profile.org_id) {
+        await sb.from('profiles').update({ org_id: raced.id }).eq('id', userId)
+        profile = { ...profile, org_id: raced.id }
+      }
+      return { profile, org: raced as Organisation, role: 'owner' }
+    }
     console.error('Org creation error:', error)
     return { profile, org: null, role: null }
   }
