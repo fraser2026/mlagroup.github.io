@@ -135,6 +135,7 @@ export function EvidenceReviewPage() {
 
   const shown = filter === 'all' ? rows : rows.filter((r) => r.review_status === filter)
   const current = openId ? rows.find((r) => r.id === openId) || null : null
+  const selfReview = Boolean(current?.uploaded_by && user && current.uploaded_by === user.id)
   const uploader = current?.uploaded_by ? people.get(current.uploaded_by) : undefined
   const controlLabel = current?.control_assignment_id ? controls.get(current.control_assignment_id) : undefined
 
@@ -157,6 +158,10 @@ export function EvidenceReviewPage() {
   async function review(status: Review) {
     if (!current || !user) return
     const text = note.trim()
+    if (current.uploaded_by && current.uploaded_by === user.id) {
+      setError('You uploaded this file. Another RegAnchor reviewer must accept it or request changes.')
+      return
+    }
     if (status === 'changes_requested' && !text) {
       setError('Add a note explaining what the client needs to change.')
       return
@@ -276,11 +281,17 @@ export function EvidenceReviewPage() {
                 variant="ghost"
                 size="sm"
                 pending={busy === 'changes_requested'}
+                disabled={selfReview}
                 onClick={() => void review('changes_requested')}
               >
                 Request changes
               </Button>
-              <Button size="sm" pending={busy === 'accepted'} onClick={() => void review('accepted')}>
+              <Button
+                size="sm"
+                pending={busy === 'accepted'}
+                disabled={selfReview}
+                onClick={() => void review('accepted')}
+              >
                 Accept
               </Button>
             </>
@@ -289,6 +300,9 @@ export function EvidenceReviewPage() {
       >
         {current ? (
           <div className={styles.detail}>
+            {selfReview ? (
+              <Notice tone="quiet">You uploaded this file. Another RegAnchor reviewer must accept it or request changes.</Notice>
+            ) : null}
             <div className={styles.fileRow}>
               <span className={styles.fileName}>{current.file_name}</span>
               <span className={styles.fileSize}>{fmtBytes(current.file_size)}</span>

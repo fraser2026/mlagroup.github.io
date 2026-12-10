@@ -1108,6 +1108,11 @@ export function ControlsDetailPage() {
                           <StatusLabel tone={review.tone}>{review.label}</StatusLabel>
                         </span>
                       </div>
+                      {e.reviewed_at && e.review_status !== 'submitted' ? (
+                        <div className={styles.evidenceDate}>
+                          Reviewed {new Date(e.reviewed_at).toLocaleString()} by RegAnchor
+                        </div>
+                      ) : null}
                       {e.review_note ? <p className={styles.evidenceNote}>{e.review_note}</p> : null}
                     </div>
                     <button type="button" className={styles.linkBtn} onClick={() => void viewEvidence(e.file_path)}>
