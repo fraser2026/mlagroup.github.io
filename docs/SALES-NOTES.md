@@ -8,14 +8,14 @@ Rules for entries:
 - One bold headline, one or two plain sentences on what the client gets. No hype, no em dashes, sentence case.
 - Add a "Limits" line when a claim needs a qualifier to stay accurate. Accuracy beats reach: our buyers answer to the FCA and MFSA.
 
-## 9 Dec 2026
+## 10 Dec 2026
 
 - **Scoping built into the asset assessment (v2.0.0).** New asset assessments now begin with a Scoping & Applicability step pre-filled from the asset record (jurisdictions, roles, Annex III use, data and use flags, and optional accountable senior manager). Completing the assessment confirms those facts on the asset and scores governance maturity separately.
   - Limits: existing assessments and reports keep their original questionnaire version. Missing required controls are still added explicitly from the asset Overview.
 
 ## 8 Dec 2026
 
-- **Record scoping facts on each AI asset.** On the asset Overview you can set jurisdictions, roles, Annex III use, personal data flags, customer-facing use, significant automated decisions and the accountable senior manager. RegAnchor uses these facts to show which requirements and controls apply. Asset profiles in the governance dossier show a short scoping line when facts are set.
+- **Record scoping facts on each AI asset.** On the asset Overview you can set jurisdictions, roles, Annex III use, personal data flags, customer-facing use, significant automated decisions and the accountable senior manager. RegAnchor uses these facts to show which requirements and controls apply.
 - **Add controls required by scoping, without silent changes.** When facts mean a control is required but missing, Overview explains what is missing and you add it with one action. On Controls, rows show whether they are required by current facts, added from scoping, or assessment-only and kept.
   - Limits: high-risk AI Act deployer duties dated 2 December 2027 are not assigned until that date. Completing a new assessment updates scoping facts from answers where possible; it no longer adds controls from low maturity scores. Missing required controls are added from Overview.
 

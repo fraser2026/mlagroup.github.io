@@ -297,9 +297,9 @@ Phase 4a and Decision 2 (4b) shipped 8 Dec 2026 (backend applied earlier the sam
 - Control Centre **Applicability** page for MLA dry-run inspect.
 - App asset Overview: **Scoping facts** editor (jurisdictions, roles, Annex III, data/use flags, SMF, purpose) with infer-from-assessment, save → confirmed, and explicit “Add N required controls”. Controls tab labels “Required by scoping”. Existing assessment assignments are kept.
 - Verified on Acme “Client Onboarding & Suitability Assistant” (high, Annex III 5(b), UK+EU).
-- **Phase 4c (shipped 8 Dec 2026):** clearer Overview outcome copy (required vs kept vs missing); Controls labels Required by facts / Required by scoping / Assessment only; dossier asset profiles show a Scoping line; generate-dossier selects scoping fields.
+- **Phase 4c (shipped 8 Dec 2026):** clearer Overview outcome copy (required vs kept vs missing); Controls labels Required by facts / Required by scoping / Assessment only; dossier asset profiles show a Scoping line and generate-dossier selects scoping fields, both pending the dossier deploy (not live).
 - **Phase 4d (shipped 8 Dec 2026):** assessment completion no longer inserts controls from maturity `trigger_rules`. It infers scoping facts onto the asset and tells the client to add missing controls from Overview (Decision 2). Existing assignments kept. Versioned scoping questions remain 4e.
-- **Phase 4e (shipped 9 Dec 2026):** questionnaire version bumped to `2.0.0`. Asset assessments now open with a **Scoping & Applicability** step pre-filled from the asset's scoping facts; completing the assessment saves those facts as `confirmed` on the asset record and scores the seven maturity domains separately. Old assessments and reports keep their original questionnaire version (`1.0.0` / `1.1.0`). Dossier PDF design pass held for dedicated review.
+- **Phase 4e (shipped 10 Dec 2026):** questionnaire version bumped to `2.0.0`. Asset assessments now open with a **Scoping & Applicability** step pre-filled from the asset's scoping facts; completing the assessment saves those facts as `confirmed` on the asset record and scores the seven maturity domains separately. Old assessments and reports keep their original questionnaire version (`1.0.0` / `1.1.0`). Dossier PDF design pass held for dedicated review.
 - Safeguard evidence fields stay for phase 5.
 
 ### Phase 5: evidence spine and automated control tests (large, highest commercial value)
@@ -312,7 +312,7 @@ Starting point, checked 10 Dec 2026:
 - `control_assignments`: 183 rows (80 implemented, 3 in progress, 100 not started). Status is manual; nothing reads evidence to set it.
 
 Build order:
-- **5a. Evidence state per control.** Derive a state for each assignment from uploads (none, submitted, reviewed, rejected) and from dated test results (passing, failing, stale after a set window). Server-derived view or RPC, shown as a label on Controls. No new tests and no status changes yet.
+- **5a. Evidence state per control.** Derive a state for each assignment from uploads (none, submitted, reviewed, rejected) and from dated test results (passing, failing, stale after a set window). Server-derived view or RPC, shown as a label on Controls. No new tests and no status changes yet. Built 10 Dec 2026 (`control_evidence_state`, migration `20261210120000_reg_evidence_5a.sql`); the Controls label goes live once the migration is applied.
 - **5b. Review workflow for uploads.** A named reviewer, date and note on each upload. Only reviewed evidence counts for design controls.
 - **5c. First automated tests.** Control 2 (inventory against gateway traffic) and control 9 (scheduled eval suite). Both write dated rows to one `control_test_results` table on a schedule. `asset_eval_runs` becomes a source only until parity is proven.
 - **5d. Status from evidence, opt-in per control.** Operation controls can take status from tests. Design controls still need a reviewed document. Manual override stays and is written to `registry_audit_log`.

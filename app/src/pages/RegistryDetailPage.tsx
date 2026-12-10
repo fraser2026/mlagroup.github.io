@@ -149,6 +149,19 @@ type ControlAssign = {
   } | null
 }
 
+// Derived by control_evidence_state (Phase 5a). Read-only; never changes a control's status.
+type EvidenceStateRow = {
+  control_assignment_id: string
+  evidence_state: string
+}
+
+const EVIDENCE_STATE_LABEL: Record<string, string> = {
+  none: 'No evidence yet',
+  awaiting_review: 'Evidence awaiting review',
+  reviewed: 'Evidence reviewed',
+  changes_requested: 'Evidence sent back',
+}
+
 type AuditEntry = {
   id: string
   action?: string | null
@@ -230,6 +243,7 @@ export function RegistryDetailPage() {
   const [controls, setControls] = useState<ControlAssign[]>([])
   /** control_id → applicability diff action (matched | assigned_not_required | would_add) */
   const [applicabilityByControl, setApplicabilityByControl] = useState<Record<string, string>>({})
+  const [evidenceByAssignment, setEvidenceByAssignment] = useState<Record<string, EvidenceStateRow>>({})
   const [assigneeNames, setAssigneeNames] = useState<Record<string, string>>({})
   const [audit, setAudit] = useState<AuditEntry[]>([])
   const [auditNames, setAuditNames] = useState<Record<string, string>>({})
@@ -424,6 +438,16 @@ export function RegistryDetailPage() {
       if (row?.control_id && row.action) byControl[row.control_id] = row.action
     }
     setApplicabilityByControl(byControl)
+
+    // Phase 5a: evidence state per assignment. If the function is unavailable the Controls rows simply omit the evidence line.
+    const { data: evidenceRows, error: evidenceErr } = await sb.rpc('control_evidence_state', { p_system_id: id })
+    const evidenceMap: Record<string, EvidenceStateRow> = {}
+    if (!evidenceErr) {
+      for (const row of (evidenceRows as EvidenceStateRow[] | null) || []) {
+        if (row?.control_assignment_id) evidenceMap[row.control_assignment_id] = row
+      }
+    }
+    setEvidenceByAssignment(evidenceMap)
 
     const assigneeIds = [
       ...new Set(allCtrl.map((c) => c.assigned_to).filter((v): v is string => Boolean(v))),
@@ -1485,6 +1509,8 @@ export function RegistryDetailPage() {
                         const assignee =
                           (c.assigned_to && assigneeNames[c.assigned_to]) || 'Unassigned'
                         const applyAction = c.control_id ? applicabilityByControl[c.control_id] : undefined
+                        const evidenceState = evidenceByAssignment[c.id]?.evidence_state
+                        const evidenceLabel = evidenceState ? EVIDENCE_STATE_LABEL[evidenceState] || null : null
                         const source =
                           c.triggered_by === 'applicability'
                             ? 'Required by scoping'
@@ -1501,7 +1527,7 @@ export function RegistryDetailPage() {
                           <LedgerRow
                             key={c.id}
                             title={code ? `${code} ${title}` : title}
-                            description={source ? `${assignee} · ${source}` : assignee}
+                            description={[assignee, source, evidenceLabel].filter(Boolean).join(' · ')}
                             meta={<StatusLabel tone={ctrlTone(c.status)}>{labelCtrlStatus(c.status)}</StatusLabel>}
                             onClick={() =>
                               navigate(`/controls/${c.id}`, {
