@@ -165,6 +165,17 @@ export function EvidencePage() {
     void loadAll()
   }, [orgId])
 
+  async function viewDocument(filePath: string) {
+    const { data, error: urlErr } = await sb.storage
+      .from('governance-reports')
+      .createSignedUrl(filePath, 3600)
+    if (urlErr || !data?.signedUrl) {
+      pushToast(urlErr?.message || 'Could not open document.')
+      return
+    }
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
+  }
+
   async function runAllTests() {
     if (!orgId || !canWriteRegistry || running) return
     setRunning(true)
@@ -360,8 +371,21 @@ export function EvidencePage() {
                   key={u.id}
                   title={u.file_name}
                   description={parts.join(' · ')}
-                  meta={<StatusLabel tone={badge.tone}>{badge.label}</StatusLabel>}
-                  onClick={() => navigate(`/controls/${u.control_assignment_id}`)}
+                  meta={
+                    <span className={styles.rowMeta}>
+                      <StatusLabel tone={badge.tone}>{badge.label}</StatusLabel>
+                      <Button variant="ghost" size="sm" onClick={() => void viewDocument(u.file_path)}>
+                        View file
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => navigate(`/controls/${u.control_assignment_id}`)}
+                      >
+                        Control
+                      </Button>
+                    </span>
+                  }
                 />
               )
             })}
