@@ -266,10 +266,26 @@ export async function ensureProfile(
   return created as ProfileRow | null
 }
 
+const ensureOrgInFlight = new Map<string, Promise<OrgContext>>()
+
 /**
  * Mirror portal-core ensureOrg(): membership → profiles.org_id → created_by → create.
+ *
+ * Concurrent calls for the same user share one lookup. Without this, parallel
+ * first-load calls each miss the "existing org" check and each insert their own
+ * "My Organisation".
  */
-export async function ensureOrg(userId: string, profileIn?: OrgContext['profile']): Promise<OrgContext> {
+export function ensureOrg(userId: string, profileIn?: OrgContext['profile']): Promise<OrgContext> {
+  const pending = ensureOrgInFlight.get(userId)
+  if (pending) return pending
+  const run = ensureOrgOnce(userId, profileIn).finally(() => {
+    ensureOrgInFlight.delete(userId)
+  })
+  ensureOrgInFlight.set(userId, run)
+  return run
+}
+
+async function ensureOrgOnce(userId: string, profileIn?: OrgContext['profile']): Promise<OrgContext> {
   let profile = profileIn || (await ensureProfile(userId))
   let role: OrgRole | null = null
   let org: Organisation | null = null
