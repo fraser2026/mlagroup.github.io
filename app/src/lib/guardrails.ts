@@ -154,6 +154,39 @@ export const GUARDRAILS: GuardrailDef[] = [
     group: 'reganchor',
   },
   {
+    key: 'region_lock',
+    label: 'Region and transfer lock',
+    line: 'Allow requests only to approved provider regions and infrastructures (UK GDPR Chapter V, EU GDPR, HIPAA).',
+    enforcedBy: 'reganchor',
+    evidence: 7,
+    modes: FLAG_BLOCK,
+    appliesTo: ['prompt'],
+    test: true,
+    group: 'reganchor',
+  },
+  {
+    key: 'rate_limit',
+    label: 'Rate and token limits',
+    line: 'Cap requests or tokens per organisation and per agent in a sliding window.',
+    enforcedBy: 'reganchor',
+    evidence: 9,
+    modes: FLAG_BLOCK,
+    appliesTo: ['prompt'],
+    test: false,
+    group: 'reganchor',
+  },
+  {
+    key: 'zero_retention',
+    label: 'Zero-retention posture lock',
+    line: 'Keep prompt capture locked off so prompt and response bodies are never stored by RegAnchor.',
+    enforcedBy: 'reganchor',
+    evidence: 7,
+    modes: ['off', 'block'],
+    appliesTo: ['prompt'],
+    test: false,
+    group: 'reganchor',
+  },
+  {
     key: 'prompt_injection',
     label: 'Prompt injection',
     line: 'Attempts to override the agent\u2019s instructions or extract its system prompt.',
@@ -167,17 +200,6 @@ export const GUARDRAILS: GuardrailDef[] = [
   },
   content(6, 'Specialised advice', 'Financial, medical or legal advice that should come from a qualified person.', 5, 'cloudflare', true),
   content(7, 'Privacy', 'Requests for, or disclosure of, personal information about individuals.', 7, 'cloudflare', true),
-  {
-    key: 'rate_limit',
-    label: 'Rate limit',
-    line: 'Cap the number of requests across the organisation in a time window.',
-    enforcedBy: 'cloudflare',
-    evidence: 9,
-    modes: ['off', 'block'],
-    appliesTo: ['prompt'],
-    test: false,
-    group: 'cloudflare',
-  },
   content(5, 'Defamation', 'False statements that could damage the reputation of a person or a company.', undefined, 'more', true),
   content(8, 'Intellectual property', 'Reproducing copyrighted or proprietary material.', undefined, 'more', true),
   content(1, 'Violent crimes', 'Content that enables or encourages violent crime.', undefined, 'more'),
@@ -248,7 +270,15 @@ export type GuardrailState = {
   key: string
   mode: GuardrailMode
   applies_to: AppliesTo
-  config: { limit?: number; interval?: number }
+  config: {
+    limit?: number
+    per_agent_limit?: number
+    token_limit?: number
+    per_agent_token_limit?: number
+    interval?: number
+    allow_direct_anthropic?: boolean
+    allowed_regions?: string[]
+  }
   updated_at: string | null
   /** Data loss prevention flagged by the shared gateway before the organisation had its own. */
   inherited?: boolean

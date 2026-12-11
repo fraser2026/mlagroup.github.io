@@ -56,7 +56,16 @@ const RULE_TYPES: SelectOption[] = [
 
 /** Settings with their own controls in the row instead of Off, Flag and Block. */
 const OWN_CONTROLS = new Set(['agent_pause', 'budgets'])
-const EXPANDABLE = new Set(['agent_pause', 'registered_model', 'blocked_models', 'custom_rules', 'rate_limit'])
+const EXPANDABLE = new Set(['agent_pause', 'registered_model', 'blocked_models', 'custom_rules', 'region_lock', 'rate_limit'])
+
+const BEDROCK_REGIONS: Array<{ id: string; label: string }> = [
+  { id: 'eu-west-2', label: 'Europe (London) · eu-west-2' },
+  { id: 'eu-west-1', label: 'Europe (Ireland) · eu-west-1' },
+  { id: 'eu-central-1', label: 'Europe (Frankfurt) · eu-central-1' },
+  { id: 'eu-west-3', label: 'Europe (Paris) · eu-west-3' },
+  { id: 'us-east-1', label: 'US East (N. Virginia) · us-east-1' },
+  { id: 'us-west-2', label: 'US West (Oregon) · us-west-2' },
+]
 
 function windowLabel(seconds: number) {
   return seconds === 3600 ? 'hour' : seconds === 300 ? '5 minutes' : 'minute'
@@ -82,7 +91,12 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
   const [sample, setSample] = useState('')
   const [pauseReason, setPauseReason] = useState('')
   const [rateLimit, setRateLimit] = useState('600')
+  const [rateAgentLimit, setRateAgentLimit] = useState('')
+  const [rateTokenLimit, setRateTokenLimit] = useState('')
+  const [rateAgentTokenLimit, setRateAgentTokenLimit] = useState('')
   const [rateWindow, setRateWindow] = useState('60')
+  const [allowDirectAnthropic, setAllowDirectAnthropic] = useState(false)
+  const [allowedRegions, setAllowedRegions] = useState<string[]>(['eu-west-2', 'eu-central-1', 'eu-west-1'])
 
   const load = useCallback(async () => {
     if (!accessToken) return
@@ -93,7 +107,17 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
       setAgentId((current) => (current && next.agents.some((a) => a.id === current) ? current : next.agents[0]?.id || ''))
       const rate = next.guardrails.find((g) => g.key === 'rate_limit')
       if (rate?.config.limit) setRateLimit(String(rate.config.limit))
+      setRateAgentLimit(rate?.config.per_agent_limit ? String(rate.config.per_agent_limit) : '')
+      setRateTokenLimit(rate?.config.token_limit ? String(rate.config.token_limit) : '')
+      setRateAgentTokenLimit(rate?.config.per_agent_token_limit ? String(rate.config.per_agent_token_limit) : '')
       if (rate?.config.interval) setRateWindow(String(rate.config.interval))
+      const reg = next.guardrails.find((g) => g.key === 'region_lock')
+      if (reg?.config) {
+        setAllowDirectAnthropic(reg.config.allow_direct_anthropic === true)
+        if (Array.isArray(reg.config.allowed_regions) && reg.config.allowed_regions.length > 0) {
+          setAllowedRegions(reg.config.allowed_regions)
+        }
+      }
     } catch (e) {
       setError(errorText(e, 'Could not load guardrails.'))
     }
@@ -128,15 +152,34 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
     return guardrailsCall(action, orgId, accessToken!, body)
   }
 
+  function currentRateConfig() {
+    return {
+      interval: Number(rateWindow),
+      ...(Number(rateLimit) > 0 ? { limit: Number(rateLimit) } : {}),
+      ...(Number(rateAgentLimit) > 0 ? { per_agent_limit: Number(rateAgentLimit) } : {}),
+      ...(Number(rateTokenLimit) > 0 ? { token_limit: Number(rateTokenLimit) } : {}),
+      ...(Number(rateAgentTokenLimit) > 0 ? { per_agent_token_limit: Number(rateAgentTokenLimit) } : {}),
+    }
+  }
+
+  function currentRegionConfig() {
+    return { allow_direct_anthropic: allowDirectAnthropic, allowed_regions: allowedRegions }
+  }
+
   function setMode(def: GuardrailDef, row: GuardrailState, mode: GuardrailMode, appliesTo?: AppliesTo) {
     if (mode === row.mode && (!appliesTo || appliesTo === row.applies_to)) return
     if (mode === 'block' && row.mode !== 'block' && !confirm(`Block requests that trip "${def.label}"? Agents will receive an error for those requests.`)) {
       return
     }
-    const config = def.key === 'rate_limit' ? { limit: Number(rateLimit), interval: Number(rateWindow) } : undefined
+    const config =
+      def.key === 'rate_limit'
+        ? currentRateConfig()
+        : def.key === 'region_lock'
+          ? currentRegionConfig()
+          : undefined
     void run(def.key, `set:${def.key}`, async () => {
       await call('set', { key: def.key, mode, applies_to: appliesTo, config })
-      if (def.enforcedBy === 'cloudflare') onRouteChanged?.()
+      if (def.enforcedBy === 'cloudflare' || def.key === 'zero_retention') onRouteChanged?.()
     })
   }
 
@@ -196,10 +239,15 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
         return `Blocked list (${data!.blocked_models.length})`
       case 'custom_rules':
         return `Rules (${data!.custom_rules.length})`
+      case 'region_lock': {
+        const regions = row?.config.allowed_regions?.length || 0
+        const direct = row?.config.allow_direct_anthropic ? ' + Anthropic US' : ''
+        return row?.mode !== 'off' ? `Approved regions (${regions}${direct})` : 'Set approved regions'
+      }
       case 'rate_limit':
-        return row?.mode !== 'off' && row?.config.limit
-          ? `${fmtCount(row.config.limit)} requests per ${windowLabel(Number(row.config.interval) || 60)}`
-          : 'Set the limit'
+        return row?.mode !== 'off' && (row?.config.limit || row?.config.per_agent_limit || row?.config.token_limit)
+          ? `${row.config.limit ? `${fmtCount(row.config.limit)} org req` : 'Custom'} / ${windowLabel(Number(row.config.interval) || 60)}`
+          : 'Set limits'
       default:
         return ''
     }
@@ -637,20 +685,84 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
             ) : null}
           </div>
         )
-      case 'rate_limit': {
-        const row = state.get('rate_limit')
+      case 'region_lock': {
+        const row = state.get('region_lock')
+        const toggleRegion = (id: string) =>
+          setAllowedRegions((prev) => (prev.includes(id) ? prev.filter((r) => r !== id) : [...prev, id]))
         return (
           <div className={styles.detail}>
-            {canManage && cloudflareReady ? (
+            {canManage ? (
               <form
-                className={styles.inline}
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void run(def.key, 'set:region_lock', () =>
+                    call('set', {
+                      key: 'region_lock',
+                      mode: row?.mode && row.mode !== 'off' ? row.mode : 'block',
+                      config: currentRegionConfig(),
+                    }),
+                  )
+                }}
+              >
+                <ul className={styles.list}>
+                  <li>
+                    <label className={styles.value}>
+                      <input
+                        type="checkbox"
+                        checked={allowDirectAnthropic}
+                        onChange={(e) => setAllowDirectAnthropic(e.target.checked)}
+                      />{' '}
+                      Allow Anthropic direct API (US)
+                    </label>
+                  </li>
+                  {BEDROCK_REGIONS.map((r) => (
+                    <li key={r.id}>
+                      <label className={styles.value}>
+                        <input
+                          type="checkbox"
+                          checked={allowedRegions.includes(r.id)}
+                          onChange={() => toggleRegion(r.id)}
+                        />{' '}
+                        {r.label}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+                <div className={styles.inline}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    type="submit"
+                    pending={busy === 'set:region_lock'}
+                    disabled={!allowDirectAnthropic && allowedRegions.length === 0}
+                  >
+                    {row?.mode !== 'off' ? 'Save regions' : 'Switch on (Block)'}
+                  </Button>
+                </div>
+              </form>
+            ) : null}
+            <p className={styles.note}>
+              Requests targeting an unapproved provider infrastructure or AWS Bedrock region are flagged or refused before
+              leaving RegAnchor.
+            </p>
+          </div>
+        )
+      }
+      case 'rate_limit': {
+        const row = state.get('rate_limit')
+        const digitsOnly = (s: string) => s.replace(/[^0-9]/g, '')
+        return (
+          <div className={styles.detail}>
+            {canManage ? (
+              <form
+                className={styles.ruleForm}
                 onSubmit={(e) => {
                   e.preventDefault()
                   void run(def.key, 'set:rate_limit', () =>
                     call('set', {
                       key: 'rate_limit',
-                      mode: 'block',
-                      config: { limit: Number(rateLimit), interval: Number(rateWindow) },
+                      mode: row?.mode && row.mode !== 'off' ? row.mode : 'block',
+                      config: currentRateConfig(),
                     }),
                   )
                 }}
@@ -659,18 +771,49 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
                   className={`${styles.input} ${styles.numInput}`}
                   value={rateLimit}
                   inputMode="numeric"
-                  aria-label="Requests allowed"
-                  onChange={(e) => setRateLimit(e.target.value.replace(/[^0-9]/g, ''))}
+                  placeholder="Org reqs"
+                  aria-label="Organisation requests allowed"
+                  onChange={(e) => setRateLimit(digitsOnly(e.target.value))}
+                />
+                <input
+                  className={`${styles.input} ${styles.numInput}`}
+                  value={rateAgentLimit}
+                  inputMode="numeric"
+                  placeholder="Per-agent reqs"
+                  aria-label="Per-agent requests allowed"
+                  onChange={(e) => setRateAgentLimit(digitsOnly(e.target.value))}
+                />
+                <input
+                  className={`${styles.input} ${styles.numInput}`}
+                  value={rateTokenLimit}
+                  inputMode="numeric"
+                  placeholder="Org tokens"
+                  aria-label="Organisation tokens allowed"
+                  onChange={(e) => setRateTokenLimit(digitsOnly(e.target.value))}
+                />
+                <input
+                  className={`${styles.input} ${styles.numInput}`}
+                  value={rateAgentTokenLimit}
+                  inputMode="numeric"
+                  placeholder="Per-agent tokens"
+                  aria-label="Per-agent tokens allowed"
+                  onChange={(e) => setRateAgentTokenLimit(digitsOnly(e.target.value))}
                 />
                 <SelectMenu className={styles.window} value={rateWindow} options={RATE_WINDOWS} aria-label="Window" onChange={setRateWindow} />
-                <Button size="sm" variant="ghost" type="submit" pending={busy === 'set:rate_limit'} disabled={!Number(rateLimit)}>
-                  {row?.mode === 'block' ? 'Save limit' : 'Switch on'}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  type="submit"
+                  pending={busy === 'set:rate_limit'}
+                  disabled={!Number(rateLimit) && !Number(rateAgentLimit) && !Number(rateTokenLimit) && !Number(rateAgentTokenLimit)}
+                >
+                  {row?.mode !== 'off' ? 'Save limits' : 'Switch on (Block)'}
                 </Button>
               </form>
             ) : null}
             <p className={styles.note}>
-              Counts every request from the organisation through Cloudflare. Requests over the limit are refused with a rate
-              limit error until the window moves on.
+              Enforced natively by RegAnchor over a sliding window (excluding guardrail tests). Leave any limit blank to
+              skip that cap.
             </p>
           </div>
         )

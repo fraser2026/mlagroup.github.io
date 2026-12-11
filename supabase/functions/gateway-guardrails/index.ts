@@ -230,13 +230,51 @@ function validatePattern(pattern: string) {
 }
 
 function parseConfig(key: string, raw: unknown): Record<string, unknown> {
-  if (key !== 'rate_limit') return {}
-  const value = (raw && typeof raw === 'object' ? raw : {}) as { limit?: unknown; interval?: unknown }
-  const limit = Math.round(Number(value.limit))
-  const interval = Math.round(Number(value.interval))
-  if (!Number.isFinite(limit) || limit < 1 || limit > 100_000) bad('Set a request limit between 1 and 100,000.')
-  if (![60, 300, 3600].includes(interval)) bad('Choose a window of one minute, five minutes or one hour.')
-  return { limit, interval }
+  if (key === 'rate_limit') {
+    const value = (raw && typeof raw === 'object' ? raw : {}) as {
+      limit?: unknown
+      per_agent_limit?: unknown
+      token_limit?: unknown
+      per_agent_token_limit?: unknown
+      interval?: unknown
+    }
+    const interval = Math.round(Number(value.interval ?? 60))
+    if (![60, 300, 3600].includes(interval)) bad('Choose a window of one minute, five minutes or one hour.')
+    const optInt = (v: unknown, max: number, label: string) => {
+      if (v === undefined || v === null || v === '') return undefined
+      const n = Math.round(Number(v))
+      if (!Number.isFinite(n) || n < 1 || n > max) bad(`Set ${label} between 1 and ${max.toLocaleString('en-GB')}.`)
+      return n
+    }
+    const limit = optInt(value.limit, 100_000, 'organisation request limit')
+    const perAgentLimit = optInt(value.per_agent_limit, 100_000, 'per-agent request limit')
+    const tokenLimit = optInt(value.token_limit, 100_000_000, 'organisation token limit')
+    const perAgentTokenLimit = optInt(value.per_agent_token_limit, 100_000_000, 'per-agent token limit')
+    if (!limit && !perAgentLimit && !tokenLimit && !perAgentTokenLimit) {
+      return { limit: 600, interval }
+    }
+    return {
+      interval,
+      ...(limit ? { limit } : {}),
+      ...(perAgentLimit ? { per_agent_limit: perAgentLimit } : {}),
+      ...(tokenLimit ? { token_limit: tokenLimit } : {}),
+      ...(perAgentTokenLimit ? { per_agent_token_limit: perAgentTokenLimit } : {}),
+    }
+  }
+  if (key === 'region_lock') {
+    const value = (raw && typeof raw === 'object' ? raw : {}) as {
+      allow_direct_anthropic?: unknown
+      allowed_regions?: unknown
+    }
+    const allowDirect = value.allow_direct_anthropic === true
+    const regionsRaw = Array.isArray(value.allowed_regions) ? value.allowed_regions : ['eu-west-2', 'eu-central-1', 'eu-west-1']
+    const allowedRegions = [...new Set(regionsRaw.map((r) => String(r || '').trim().toLowerCase()).filter((r) => AWS_REGION_RE.test(r)))]
+    if (!allowDirect && allowedRegions.length === 0) {
+      bad('Select at least one approved AWS region, or allow Anthropic direct API.')
+    }
+    return { allow_direct_anthropic: allowDirect, allowed_regions: allowedRegions }
+  }
+  return {}
 }
 
 // ---------------------------------------------------------------------------
@@ -514,6 +552,13 @@ Deno.serve(async (req) => {
         { onConflict: 'org_id,key' },
       )
       if (error) return json({ ok: false, error: 'Could not save the guardrail.' }, 500)
+
+      if (key === 'zero_retention' && mode === 'block') {
+        await supabase.from('org_gateway_settings').upsert(
+          { org_id: orgId, capture_content: false, updated_at: new Date().toISOString(), updated_by: user.id },
+          { onConflict: 'org_id' },
+        )
+      }
 
       let routed = settingsBefore.route_via_ai_gateway
       if (def.source === 'cloudflare') {

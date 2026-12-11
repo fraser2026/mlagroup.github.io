@@ -185,11 +185,21 @@ type CustomRule = { id: string; label: string; match_type: 'phrase' | 'pattern';
 
 type Enforcement = {
   allowed: boolean
-  reason?: 'budget_reached' | 'unpriced_model' | 'unapproved_model' | 'agent_paused' | 'blocked_model' | 'unregistered_model'
+  reason?:
+    | 'budget_reached'
+    | 'unpriced_model'
+    | 'unapproved_model'
+    | 'agent_paused'
+    | 'blocked_model'
+    | 'unregistered_model'
+    | 'unapproved_region'
+    | 'rate_limited'
   scope?: 'agent' | 'organisation'
+  detail?: string
   model_approved?: boolean | null
   hits?: GuardrailHit[]
   custom_rules?: { mode: 'flag' | 'block'; rules: CustomRule[] }
+  zero_retention?: boolean
 }
 
 const DEFAULT_SETTINGS: GatewaySettings = {
@@ -208,6 +218,8 @@ const OUTCOME_BY_REASON: Record<NonNullable<Enforcement['reason']>, Outcome> = {
   agent_paused: 'blocked_agent_paused',
   blocked_model: 'blocked_model_policy',
   unregistered_model: 'blocked_model_policy',
+  unapproved_region: 'blocked_guardrail_prompt',
+  rate_limited: 'rate_limited',
 }
 
 let partitionsCheckedAt = 0
@@ -338,6 +350,14 @@ function enforcementMessage(enforcement: Enforcement, model: string): string {
   if (enforcement.reason === 'unregistered_model' || enforcement.reason === 'unapproved_model') {
     return `${model.slice(0, 100)} is not this agent's registered model in RegAnchor. Use its registered model, ` +
       'or ask an owner or admin to update the registration.'
+  }
+  if (enforcement.reason === 'unapproved_region') {
+    const target = enforcement.detail ? ` (${enforcement.detail})` : ''
+    return `Request blocked by your organisation's region and transfer lock${target} in RegAnchor.`
+  }
+  if (enforcement.reason === 'rate_limited') {
+    const detail = enforcement.detail ? ` (${enforcement.detail})` : ''
+    return `Rate or token limit reached${detail} in RegAnchor. Try again once the window moves on.`
   }
   if (enforcement.reason === 'unpriced_model') {
     return `RegAnchor has no verified price for ${model.slice(0, 100)}, so its spend cannot be measured against a ` +
@@ -1206,7 +1226,7 @@ Deno.serve(async (req) => {
       route: useAiGateway ? 'ai_gateway' : 'direct',
       startedAt: performance.now(),
       latencyMs: null,
-      captureContent: settings.capture_content,
+      captureContent: settings.capture_content && enforcement?.zero_retention !== true,
       rawRequest: rawBody,
       toolsOffered: offeredTools(body),
       modelApproved: typeof enforcement?.model_approved === 'boolean' ? enforcement.model_approved : null,
@@ -1228,14 +1248,21 @@ Deno.serve(async (req) => {
     if (enforcement && !enforcement.allowed) {
       ctx.route = 'none'
       const reason = enforcement.reason && enforcement.reason in OUTCOME_BY_REASON ? enforcement.reason : 'budget_reached'
+      const isRate = reason === 'rate_limited'
+      const status = isRate ? 429 : 403
       await record({
         outcome: OUTCOME_BY_REASON[reason],
-        httpStatus: 403,
+        httpStatus: status,
         errorType: reason,
-        errorCode: reason === 'budget_reached' ? enforcement.scope || null : null,
+        errorCode: reason === 'budget_reached' ? enforcement.scope || null : enforcement.detail || null,
         usage: emptyUsage(model),
       })
-      return anthropicError('permission_error', enforcementMessage({ ...enforcement, reason }, model), 403, ctx.id)
+      return anthropicError(
+        isRate ? 'rate_limit_error' : 'permission_error',
+        enforcementMessage({ ...enforcement, reason }, model),
+        status,
+        ctx.id,
+      )
     }
 
     const rules = enforcement?.custom_rules
