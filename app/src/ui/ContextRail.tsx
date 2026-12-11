@@ -113,11 +113,19 @@ function sectionOffsetTop(scroller: HTMLElement, el: HTMLElement) {
 }
 
 function pickActiveSection(scroller: HTMLElement, ids: string[]) {
-  const anchor = scroller.scrollTop + Math.min(96, scroller.clientHeight * 0.18)
-  let current = ids[0] || ''
-  for (const id of ids) {
-    const el = document.getElementById(id)
-    if (!el) continue
+  const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+  const present = ids.filter((id) => document.getElementById(id))
+  if (!present.length) return ids[0] || ''
+  if (maxScroll > 0 && scroller.scrollTop >= maxScroll - 8) {
+    return present[present.length - 1]
+  }
+  const progress = maxScroll > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / maxScroll)) : 0
+  const topOffset = Math.min(96, scroller.clientHeight * 0.15)
+  const bottomOffset = scroller.clientHeight * 0.72
+  const anchor = scroller.scrollTop + topOffset + (bottomOffset - topOffset) * progress
+  let current = present[0]
+  for (const id of present) {
+    const el = document.getElementById(id)!
     if (sectionOffsetTop(scroller, el) <= anchor) current = id
     else break
   }
