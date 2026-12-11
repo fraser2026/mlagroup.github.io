@@ -2025,6 +2025,19 @@ function render(D) {
         <div><dt>Owner</dt><dd>${x(blank(c.owner_name))}</dd></div>
         <div><dt>Due</dt><dd>${x(fmtShort(c.due_date))}</dd></div>
         <div><dt>Evidence status</dt><dd>${(c.evidence_count || 0) > 0 ? (c.evidence_count + ' file(s) uploaded') : 'No evidence uploaded'}</dd></div>
+        ${c.latest_test ? `<div><dt>Automated test</dt><dd>${x(
+          (c.latest_test.status === 'pass' && c.latest_test.fresh_until && new Date(c.latest_test.fresh_until).getTime() < Date.now())
+            ? 'Stale'
+            : c.latest_test.status === 'pass' ? 'Passing'
+            : c.latest_test.status === 'fail' ? 'Failing'
+            : c.latest_test.status === 'error' ? 'Error'
+            : 'Not testable'
+        )}${c.latest_test.checked_at ? ' · ' + x(fmtDate(c.latest_test.checked_at)) : ''}${c.latest_test.summary ? ' · ' + x(c.latest_test.summary) : ''}</dd></div>` : ''}
+        ${c.status_exception ? `<div><dt>Status exception</dt><dd>${x(
+          'Implemented without accepted evidence or a passing test. Reason: ' + (c.status_exception.reason || 'not given')
+          + '. Approved by ' + (c.status_exception.approver_name || 'a named approver')
+          + (c.status_exception.granted_at ? ' on ' + fmtDate(c.status_exception.granted_at) : '') + '.'
+        )}</dd></div>` : ''}
         <div><dt>Regulatory / framework mapping</dt><dd>${x(req)}</dd></div>
       </dl>
       <div class="ctrl-ev">
