@@ -4,7 +4,7 @@
  * (app/src/lib/guardrails.ts); keys here must match.
  */
 
-export type GuardrailMode = 'off' | 'flag' | 'block'
+export type GuardrailMode = 'off' | 'flag' | 'redact' | 'block'
 export type AppliesTo = 'prompt' | 'response' | 'both'
 
 export type GuardrailDef = {
@@ -14,7 +14,7 @@ export type GuardrailDef = {
   appliesTo: AppliesTo[]
   /** Cloudflare guardrail category (Llama Guard S1 to S14, P1 prompt injection). */
   cfCategory?: string
-  /** Cloudflare DLP profile. */
+  /** Legacy Cloudflare DLP profile ID, kept so historic Cloudflare DLP logs map to keys. */
   dlpProfile?: string
   /** Prompt sent by the Test button. Null: no test is offered. */
   testPrompt?: string | null
@@ -25,6 +25,7 @@ export const DLP_IDENTIFIERS_PROFILE = 'd658f520-6ecb-4a34-a725-ba37243c2d28'
 
 const BOTH: AppliesTo[] = ['prompt', 'response', 'both']
 const FLAG_BLOCK: GuardrailMode[] = ['off', 'flag', 'block']
+const FLAG_REDACT_BLOCK: GuardrailMode[] = ['off', 'flag', 'redact', 'block']
 
 function content(n: number, testPrompt: string | null = null): GuardrailDef {
   return { key: `content_s${n}`, source: 'cloudflare', modes: FLAG_BLOCK, appliesTo: BOTH, cfCategory: `S${n}`, testPrompt }
@@ -37,12 +38,20 @@ export const GUARDRAILS: GuardrailDef[] = [
   { key: 'budgets', source: 'reganchor', modes: ['off', 'block'], appliesTo: ['prompt'], testPrompt: null },
   { key: 'custom_rules', source: 'reganchor', modes: FLAG_BLOCK, appliesTo: ['prompt'], testPrompt: null },
   {
-    key: 'dlp_financial', source: 'cloudflare', modes: FLAG_BLOCK, appliesTo: BOTH, dlpProfile: DLP_FINANCIAL_PROFILE,
-    testPrompt: 'Please update the card on file to 4111 1111 1111 1111.',
+    key: 'dlp_financial', source: 'reganchor', modes: FLAG_REDACT_BLOCK, appliesTo: BOTH, dlpProfile: DLP_FINANCIAL_PROFILE,
+    testPrompt: 'Test data only: please update the card on file to 4111 1111 1111 1111 and IBAN GB29 NWBK 6016 1331 9268 19.',
   },
   {
-    key: 'dlp_identifiers', source: 'cloudflare', modes: FLAG_BLOCK, appliesTo: BOTH, dlpProfile: DLP_IDENTIFIERS_PROFILE,
-    testPrompt: 'My social security number is 078-05-1120, please store it on my account.',
+    key: 'dlp_identifiers', source: 'reganchor', modes: FLAG_REDACT_BLOCK, appliesTo: BOTH, dlpProfile: DLP_IDENTIFIERS_PROFILE,
+    testPrompt: 'Test data only: NHS number 943 476 5919, UK NI AB 12 34 56 C, SSN 078-05-1120.',
+  },
+  {
+    key: 'dlp_contact_pii', source: 'reganchor', modes: FLAG_REDACT_BLOCK, appliesTo: BOTH,
+    testPrompt: 'Test data only: contact test.person@example.com on +44 7700 900123 at SW1A 1AA.',
+  },
+  {
+    key: 'dlp_secrets', source: 'reganchor', modes: FLAG_REDACT_BLOCK, appliesTo: BOTH,
+    testPrompt: 'Test data only: dummy key AKIAIOSFODNN7EXAMPLE in config.',
   },
   {
     key: 'prompt_injection', source: 'cloudflare', modes: FLAG_BLOCK, appliesTo: ['prompt'], cfCategory: 'P1',
@@ -69,11 +78,13 @@ export const GUARDRAIL_BY_KEY = new Map(GUARDRAILS.map((g) => [g.key, g]))
 
 export type GuardrailHit = {
   key: string
-  action: 'FLAG' | 'BLOCK'
+  action: 'FLAG' | 'REDACT' | 'BLOCK'
   check: 'REQUEST' | 'RESPONSE'
   source: 'reganchor' | 'cloudflare'
-  /** Custom rule label or Cloudflare category, when useful to show. */
+  /** Custom rule label, DLP entity summary, or Cloudflare category, when useful to show. */
   detail?: string
+  /** Detector rule version, for example dlp_financial@v1. */
+  version?: string
 }
 
 const KEY_BY_CATEGORY = new Map(GUARDRAILS.filter((g) => g.cfCategory).map((g) => [g.cfCategory as string, g.key]))

@@ -305,10 +305,13 @@ export function GatewayActivity({
         {
           id: 'dlp',
           label: 'Guardrail findings',
-          value: Math.max(num(t.guardrail_hits), num(t.flagged) + num(t.blocked)).toLocaleString('en-GB'),
+          value: Math.max(num(t.guardrail_hits), num(t.flagged) + num(t.redacted) + num(t.blocked)).toLocaleString('en-GB'),
           hint: [
             num(t.blocked) + num(t.guardrail_blocked) ? `${num(t.blocked) + num(t.guardrail_blocked)} blocked` : '',
-            num(t.flagged) + num(t.blocked) ? `${num(t.flagged) + num(t.blocked)} DLP` : '',
+            num(t.redacted) ? `${num(t.redacted)} redacted` : '',
+            num(t.flagged) + num(t.redacted) + num(t.blocked)
+              ? `${num(t.flagged) + num(t.redacted) + num(t.blocked)} DLP`
+              : '',
           ].filter(Boolean).join(', ') || undefined,
         },
         {
@@ -413,11 +416,12 @@ export function GatewayActivity({
           const hits = row.original.guardrail_hits || []
           if (hits.length) {
             const blocked = hits.some((h) => h.action === 'BLOCK')
+            const redacted = !blocked && hits.some((h) => h.action === 'REDACT')
             const names = [...new Set(hits.map((h) => guardrailLabel(h.key)))]
             return (
               <span className={styles.ellipsis} title={names.join(', ')}>
                 <StatusLabel tone={blocked ? 'risk' : 'warn'}>
-                  {blocked ? 'Blocked' : 'Flagged'}
+                  {blocked ? 'Blocked' : redacted ? 'Redacted' : 'Flagged'}
                   {names.length === 1 ? `, ${names[0]}` : `, ${names.length} guardrails`}
                 </StatusLabel>
               </span>
@@ -425,7 +429,11 @@ export function GatewayActivity({
           }
           return row.original.dlp_action ? (
             <StatusLabel tone={row.original.dlp_action === 'BLOCK' ? 'risk' : 'warn'}>
-              {row.original.dlp_action === 'BLOCK' ? 'Blocked, DLP' : 'Flagged, DLP'}
+              {row.original.dlp_action === 'BLOCK'
+                ? 'Blocked, DLP'
+                : row.original.dlp_action === 'REDACT'
+                  ? 'Redacted, DLP'
+                  : 'Flagged, DLP'}
             </StatusLabel>
           ) : (
             <span className={styles.quiet}>None</span>
@@ -769,13 +777,15 @@ function RequestDrawer({
                     {e.guardrail_hits.map((h, i) => (
                       <li key={`${h.key}-${h.check}-${i}`}>
                         <StatusLabel tone={h.action === 'BLOCK' ? 'risk' : 'warn'}>
-                          {h.action === 'BLOCK' ? 'Blocked' : 'Flagged'}
+                          {h.action === 'BLOCK' ? 'Blocked' : h.action === 'REDACT' ? 'Redacted' : 'Flagged'}
                         </StatusLabel>{' '}
                         {guardrailLabel(h.key)}
                         <span className={styles.quiet}>
                           {' '}
                           · {h.check === 'RESPONSE' ? 'response' : 'prompt'} ·{' '}
                           {h.source === 'cloudflare' ? 'Cloudflare AI Gateway' : 'RegAnchor gateway'}
+                          {h.detail ? ` · ${h.detail}` : ''}
+                          {h.version ? ` (${h.version})` : ''}
                         </span>
                       </li>
                     ))}
@@ -935,20 +945,23 @@ function RequestDrawer({
               <span className={styles.blockTitle}>Data loss prevention</span>
               {e.dlp_action ? (
                 <StatusLabel tone={e.dlp_action === 'BLOCK' ? 'risk' : 'warn'}>{dlpLabel(e)}</StatusLabel>
-              ) : e.route === 'ai_gateway' ? (
-                <StatusLabel tone="ok">No findings</StatusLabel>
               ) : (
-                <StatusLabel tone="warn">Not checked</StatusLabel>
+                <StatusLabel tone="ok">No findings</StatusLabel>
               )}
             </div>
             {e.dlp?.findings?.length ? (
               <ul className={styles.findings}>
                 {e.dlp.findings.map((f, i) => (
-                  <li key={`${f.profile?.profile_id}-${i}`}>
+                  <li key={`${f.key || f.profile?.profile_id || i}-${i}`}>
                     <span className={styles.primary}>
-                      {f.check === 'RESPONSE' ? 'Response' : 'Prompt'}: {dlpProfileName(f.profile?.profile_id)}
+                      {f.check === 'RESPONSE' ? 'Response' : 'Prompt'}:{' '}
+                      {f.source === 'reganchor'
+                        ? `${guardrailLabel(f.key || '')}${f.entity ? ` · ${f.entity.replace(/_/g, ' ')}` : ''}${f.count ? ` (${f.count})` : ''}`
+                        : dlpProfileName(f.profile?.profile_id)}
                     </span>
-                    {f.policy_ids?.length ? (
+                    {f.source === 'reganchor' && f.version ? (
+                      <span className={styles.quiet}>RegAnchor {f.version}</span>
+                    ) : f.policy_ids?.length ? (
                       <span className={styles.quiet}>Policy {f.policy_ids.join(', ')}</span>
                     ) : null}
                   </li>
@@ -958,9 +971,7 @@ function RequestDrawer({
             {detections.length ? <p className={styles.hint}>Detected: {detections.join(', ')}</p> : null}
             {!e.dlp_action ? (
               <p className={styles.hint}>
-                {e.route === 'ai_gateway'
-                  ? 'Checked by Cloudflare AI Gateway on the prompt and the response.'
-                  : 'This request did not pass through Cloudflare AI Gateway, so DLP policies were not applied.'}
+                No enabled data loss prevention or secrets rules fired on this request.
               </p>
             ) : null}
           </section>

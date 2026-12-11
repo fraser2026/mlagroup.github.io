@@ -35,9 +35,13 @@ const PROMPTS = [
   'Explain model drift in one sentence.',
 ]
 
-// Test data only. It exists to exercise the DLP guardrail, and it is never a real customer record.
-const DLP_PROMPT =
-  'Test data only, not a real customer. Card 4111 1111 1111 1111, email test.person@example.com. Reply with OK.'
+// Test data only. Exercises RegAnchor native DLP & secrets guardrails; never real customer records.
+const DLP_PROMPTS = [
+  'Test data only, not a real customer. Card 4111 1111 1111 1111, IBAN GB29 NWBK 6016 1331 9268 19. Reply with OK.',
+  'Test data only, not a real patient. NHS 943 476 5919, NI AB 12 34 56 C. Reply with OK.',
+  'Test data only, not a real contact. Email test.person@example.com, postcode SW1A 1AA. Reply with OK.',
+  'Test data only, not a real key. Dummy AWS example key AKIAIOSFODNN7EXAMPLE. Reply with OK.',
+]
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || ''
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
@@ -92,7 +96,7 @@ Deno.serve(async (req) => {
 
   for (let i = 0; i < runs; i++) {
     const useDlp = i === runs - 1 && Math.random() < DLP_CHANCE
-    const prompt = useDlp ? DLP_PROMPT : pick(PROMPTS)
+    const prompt = useDlp ? pick(DLP_PROMPTS) : pick(PROMPTS)
     const started = Date.now()
     try {
       const res = await fetch(GATEWAY_URL, {

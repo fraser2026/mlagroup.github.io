@@ -31,6 +31,7 @@ type Props = {
   settings: GatewaySettings | null
   onOpenActivity: (opts: { guardrail?: string | null; checks?: boolean }) => void
   onOpenSpend: () => void
+  onRouteChanged?: () => void
 }
 
 type TestState = { running: boolean; result?: GuardrailTest; error?: string }
@@ -38,6 +39,7 @@ type TestState = { running: boolean; result?: GuardrailTest; error?: string }
 const MODE_HINT: Record<GuardrailMode, string> = {
   off: 'Not checked.',
   flag: 'Let the request through and record the finding.',
+  redact: 'Mask matched values before sending to the provider, and record the finding.',
   block: 'Refuse the request and record it.',
 }
 
@@ -64,7 +66,7 @@ function errorText(e: unknown, fallback: string) {
   return e instanceof Error && e.message ? e.message : fallback
 }
 
-export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity, onOpenSpend }: Props) {
+export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity, onOpenSpend, onRouteChanged }: Props) {
   const [data, setData] = useState<GuardrailsData | null>(null)
   const [error, setError] = useState('')
   const [agentId, setAgentId] = useState('')
@@ -132,7 +134,10 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
       return
     }
     const config = def.key === 'rate_limit' ? { limit: Number(rateLimit), interval: Number(rateWindow) } : undefined
-    void run(def.key, `set:${def.key}`, () => call('set', { key: def.key, mode, applies_to: appliesTo, config }))
+    void run(def.key, `set:${def.key}`, async () => {
+      await call('set', { key: def.key, mode, applies_to: appliesTo, config })
+      if (def.enforcedBy === 'cloudflare') onRouteChanged?.()
+    })
   }
 
   async function runTest(def: GuardrailDef) {
@@ -275,9 +280,13 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
 
   function count(def: GuardrailDef) {
     const c = data!.counts[def.key]
-    const total = (c?.flagged || 0) + (c?.blocked || 0)
+    const total = (c?.flagged || 0) + (c?.redacted || 0) + (c?.blocked || 0)
     if (!total) return <span className={styles.quiet}>None</span>
-    const text = [c.blocked ? `${fmtCount(c.blocked)} blocked` : '', c.flagged ? `${fmtCount(c.flagged)} flagged` : '']
+    const text = [
+      c.blocked ? `${fmtCount(c.blocked)} blocked` : '',
+      c.redacted ? `${fmtCount(c.redacted)} redacted` : '',
+      c.flagged ? `${fmtCount(c.flagged)} flagged` : '',
+    ]
       .filter(Boolean)
       .join(', ')
     return (
@@ -336,13 +345,15 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
     const summary =
       r.verdict === 'blocked'
         ? `Blocked by ${def.label} ${onResponse ? 'on the response' : 'before it reached the model'}`
-        : r.verdict === 'flagged'
-          ? `Allowed and flagged by ${def.label}${onResponse ? ' on the response' : ''}`
-          : r.verdict === 'allowed'
-            ? 'Allowed: this guardrail did not fire'
-            : r.verdict === 'stopped_by_other'
-              ? `Stopped by ${others.length ? others.join(', ') : outcomeLabel(r.outcome).toLowerCase()} before this guardrail was checked`
-              : 'The request did not complete'
+        : r.verdict === 'redacted'
+          ? `Redacted by ${def.label} ${onResponse ? 'on the response' : 'before it reached the model'}`
+          : r.verdict === 'flagged'
+            ? `Allowed and flagged by ${def.label}${onResponse ? ' on the response' : ''}`
+            : r.verdict === 'allowed'
+              ? 'Allowed: this guardrail did not fire'
+              : r.verdict === 'stopped_by_other'
+                ? `Stopped by ${others.length ? others.join(', ') : outcomeLabel(r.outcome).toLowerCase()} before this guardrail was checked`
+                : 'The request did not complete'
     return (
       <div className={styles.result}>
         <div className={styles.resultHead}>
@@ -709,12 +720,35 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
 
       {GUARDRAIL_GROUPS.map((group) => {
         const defs = GUARDRAILS.filter((g) => g.group === group.id)
+        const activeCloudflare =
+          group.id === 'cloudflare'
+            ? GUARDRAILS.filter((g) => g.enforcedBy === 'cloudflare' && (state.get(g.key)?.mode || 'off') !== 'off').length
+            : 0
         return (
           <section key={group.id} className={styles.group}>
             <header className={styles.groupHead}>
               <h3 className={styles.groupTitle}>{group.label}</h3>
               <p className={styles.note}>{group.line}</p>
             </header>
+            {group.id === 'cloudflare' && data.gateway.routed && activeCloudflare === 0 && canManage ? (
+              <Notice tone="quiet">
+                No Cloudflare checks are active, but requests are still routed through Cloudflare AI Gateway.{' '}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  pending={busy === 'route:direct'}
+                  onClick={() =>
+                    void run('_route', 'route:direct', async () => {
+                      await call('set_route', { route: 'direct' })
+                      onRouteChanged?.()
+                    })
+                  }
+                >
+                  Return to Direct to provider
+                </Button>
+                {rowError._route ? ` ${rowError._route}` : ''}
+              </Notice>
+            ) : null}
             <div className={styles.table} role="table" aria-label={group.label}>
               <div className={styles.head} role="row">
                 <span role="columnheader">Guardrail</span>
@@ -777,24 +811,26 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
         <ul className={styles.limits}>
           <li>Guardrails apply to requests through the RegAnchor gateway. Calls made directly to a provider are not checked.</li>
           <li>
-            RegAnchor guardrails apply as soon as you save. Cloudflare guardrails take up to about a minute to reach
-            every Cloudflare location.
+            RegAnchor guardrails apply as soon as you save, with no third-party routing. Native DLP and secrets checks
+            redact or block prompts before they leave for the provider, and redact or block non-streamed responses.
+            Streamed responses are scanned on completion and flagged without delaying tokens.
           </li>
           <li>
-            Cloudflare checks add about half a second to each request. Checking responses holds a streamed response until
-            the check finishes.
+            Deterministic DLP covers validated formats (Luhn cards, IBAN mod-97, UK NI, NHS mod-11, SSN, contact details
+            and known secret formats). Unstructured free-text names or obfuscated strings are not caught by deterministic
+            patterns alone.
           </li>
           <li>
-            Harmful content and prompt injection are judged by a safety model. It works best in English, French, German,
-            Hindi, Italian, Portuguese, Spanish and Thai, and can miss or over-flag. Cloudflare bills these checks as
-            Workers AI usage.
+            Cloudflare checks take up to about a minute to propagate, add about half a second per request, and are judged
+            by probabilistic safety models (Llama Guard 3 and Prompt Guard 2). Switching all Cloudflare checks off returns
+            traffic to Direct to provider.
           </li>
           <li>
             {settings?.fail_mode === 'closed'
               ? 'If Cloudflare is unavailable, requests are refused, so Cloudflare guardrails are never skipped.'
               : 'If Cloudflare is unavailable, requests are sent direct to the provider and recorded as such. Cloudflare guardrails do not apply to those requests; RegAnchor guardrails still do.'}
           </li>
-          <li>Prompts and responses are not stored by these checks. Only the finding, its category and the request record are kept.</li>
+          <li>Raw sensitive values are never stored by these checks. Only the rule version, entity type, count and action are recorded.</li>
         </ul>
       </section>
     </div>

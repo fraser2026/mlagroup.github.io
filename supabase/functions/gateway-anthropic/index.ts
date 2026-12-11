@@ -23,12 +23,24 @@ import {
   guardrailKeyForCategory,
   verifyCheck,
 } from '../_shared/guardrails.ts'
+import {
+  DLP_LABEL,
+  type DlpFindingSummary,
+  inspectAnthropicRequest,
+  inspectAnthropicResponse,
+  inspectStreamedResponseText,
+  NATIVE_DLP_KEYS,
+  type NativeDlpAppliesTo,
+  type NativeDlpKey,
+  type NativeDlpMode,
+  type NativeDlpRule,
+} from '../_shared/dlp.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers':
     'authorization, content-type, anthropic-version, anthropic-beta, x-reganchor-gateway-token',
-  'Access-Control-Expose-Headers': 'x-reganchor-event-id, request-id, x-amzn-requestid',
+  'Access-Control-Expose-Headers': 'x-reganchor-event-id, x-reganchor-redacted, request-id, x-amzn-requestid',
 }
 
 const ANTHROPIC_MESSAGES_URL = 'https://api.anthropic.com/v1/messages'
@@ -109,6 +121,8 @@ type GatewaySettings = {
   cf_gateway_id: string | null
   /** Cloudflare content and prompt injection guardrails that are on, by key. */
   cf_modes: Map<string, 'flag' | 'block'>
+  /** Native RegAnchor deterministic DLP & secrets rules that are on. */
+  native_dlp: NativeDlpRule[]
 }
 
 type UsageDetail = {
@@ -184,6 +198,7 @@ const DEFAULT_SETTINGS: GatewaySettings = {
   capture_content: false,
   cf_gateway_id: null,
   cf_modes: new Map(),
+  native_dlp: [],
 }
 
 const OUTCOME_BY_REASON: Record<NonNullable<Enforcement['reason']>, Outcome> = {
@@ -261,24 +276,32 @@ async function loadSettings(supabase: Supabase, orgId: string): Promise<GatewayS
       .maybeSingle(),
     supabase
       .from('org_guardrails')
-      .select('key,mode')
+      .select('key,mode,applies_to')
       .eq('org_id', orgId)
-      .neq('mode', 'off')
-      .or('key.like.content_s%,key.eq.prompt_injection'),
+      .neq('mode', 'off'),
   ])
   if (error) {
     console.error('gateway settings read failed', error.message)
     return DEFAULT_SETTINGS
   }
-  if (!data) return DEFAULT_SETTINGS
   const cfModes = new Map<string, 'flag' | 'block'>()
-  for (const row of guardrails.data || []) cfModes.set(row.key, row.mode === 'block' ? 'block' : 'flag')
+  const nativeDlp: NativeDlpRule[] = []
+  for (const row of guardrails.data || []) {
+    if (NATIVE_DLP_KEYS.has(row.key) && (row.mode === 'flag' || row.mode === 'redact' || row.mode === 'block')) {
+      const applies: NativeDlpAppliesTo =
+        row.applies_to === 'prompt' || row.applies_to === 'response' ? row.applies_to : 'both'
+      nativeDlp.push({ key: row.key as NativeDlpKey, mode: row.mode as NativeDlpMode, applies_to: applies })
+    } else if (row.key.startsWith('content_s') || row.key === 'prompt_injection') {
+      cfModes.set(row.key, row.mode === 'block' ? 'block' : 'flag')
+    }
+  }
   return {
-    route_via_ai_gateway: data.route_via_ai_gateway === true,
-    fail_mode: data.fail_mode === 'closed' ? 'closed' : 'open',
-    capture_content: data.capture_content === true,
-    cf_gateway_id: data.cf_gateway_id || null,
+    route_via_ai_gateway: data?.route_via_ai_gateway === true,
+    fail_mode: data?.fail_mode === 'closed' ? 'closed' : 'open',
+    capture_content: data?.capture_content === true,
+    cf_gateway_id: data?.cf_gateway_id || null,
     cf_modes: cfModes,
+    native_dlp: nativeDlp,
   }
 }
 
@@ -828,6 +851,22 @@ async function storeContent(supabase: Supabase, ctx: EventContext, response: str
   return path
 }
 
+function mergeDlp(
+  nativeAction: 'NONE' | 'FLAG' | 'REDACT' | 'BLOCK',
+  nativeFindings: DlpFindingSummary[],
+  cfDlp: DlpHeader | null | undefined,
+): DlpHeader | null {
+  const rank = (a?: string) => (a === 'BLOCK' ? 3 : a === 'REDACT' ? 2 : a === 'FLAG' ? 1 : 0)
+  const cfAction = cfDlp?.action === 'BLOCK' || cfDlp?.action === 'FLAG' ? cfDlp.action : undefined
+  const best = rank(nativeAction) >= rank(cfAction) ? (nativeAction === 'NONE' ? undefined : nativeAction) : cfAction
+  const findings: unknown[] = [
+    ...nativeFindings.map((f) => ({ source: 'reganchor', ...f })),
+    ...(Array.isArray(cfDlp?.findings) ? cfDlp!.findings : []),
+  ]
+  if (!best && !findings.length) return null
+  return { action: best, findings }
+}
+
 async function recordEvent(supabase: Supabase, ctx: EventContext, result: EventResult) {
   let contentPath: string | null = null
   if (ctx.captureContent) {
@@ -839,7 +878,10 @@ async function recordEvent(supabase: Supabase, ctx: EventContext, result: EventR
   }
 
   const usage = result.usage
-  const dlpAction = result.dlp?.action === 'BLOCK' || result.dlp?.action === 'FLAG' ? result.dlp.action : null
+  const dlpAction =
+    result.dlp?.action === 'BLOCK' || result.dlp?.action === 'REDACT' || result.dlp?.action === 'FLAG'
+      ? result.dlp.action
+      : null
   const hits = mergeHits(ctx.hits, dlpHits(result.dlp))
   const { error } = await supabase.from('gateway_request_events').insert({
     id: ctx.id,
@@ -911,7 +953,11 @@ async function recordEvent(supabase: Supabase, ctx: EventContext, result: EventR
   }
 }
 
-function observeStreamEvent(raw: string, usage: UsageDetail, state: { errorType: string | null }) {
+function observeStreamEvent(
+  raw: string,
+  usage: UsageDetail,
+  state: { errorType: string | null; scanText: boolean; responseText: string },
+) {
   const dataLine = raw.split('\n').find((line) => line.startsWith('data:'))
   if (!dataLine) return
   const value = dataLine.slice(5).trim()
@@ -923,12 +969,22 @@ function observeStreamEvent(raw: string, usage: UsageDetail, state: { errorType:
       usage?: unknown
       error?: { type?: string }
       content_block?: unknown
+      delta?: { type?: string; text?: string }
     }
     if (event.message?.model) usage.model = event.message.model
     if (event.message?.usage) mergeUsage(usage, event.message.usage)
     if (event.usage) mergeUsage(usage, event.usage)
     if (event.type === 'content_block_start') observeToolBlock(usage, event.content_block)
     if (event.type === 'error') state.errorType = stringValue(event.error?.type) || 'stream_error'
+    if (
+      state.scanText &&
+      event.type === 'content_block_delta' &&
+      event.delta?.type === 'text_delta' &&
+      typeof event.delta.text === 'string' &&
+      state.responseText.length < 200_000
+    ) {
+      state.responseText += event.delta.text
+    }
   } catch {
     // keep stream intact
   }
@@ -938,11 +994,12 @@ function meteredStream(
   upstream: ReadableStream<Uint8Array>,
   ctx: EventContext,
   usage: UsageDetail,
-  onComplete: (outcome: Outcome, errorType: string | null, captured: string | null) => Promise<void>,
+  scanStreamText: boolean,
+  onComplete: (outcome: Outcome, errorType: string | null, captured: string | null, streamedText: string) => Promise<void>,
 ): ReadableStream<Uint8Array> {
   const reader = upstream.getReader()
   const decoder = new TextDecoder()
-  const state = { errorType: null as string | null }
+  const state = { errorType: null as string | null, scanText: scanStreamText, responseText: '' }
   let buffer = ''
   let captured = ''
   let capturedBytes = 0
@@ -966,7 +1023,7 @@ function meteredStream(
     buffer += decoder.decode()
     if (buffer) observeStreamEvent(buffer, usage, state)
     const finalOutcome = outcome === 'success' && state.errorType ? 'stream_error' : outcome
-    return onComplete(finalOutcome, state.errorType, ctx.captureContent ? captured : null)
+    return onComplete(finalOutcome, state.errorType, ctx.captureContent ? captured : null, state.responseText)
   }
 
   return new ReadableStream<Uint8Array>({
@@ -1019,7 +1076,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const rawBody = await req.text()
+    let rawBody = await req.text()
     if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
       return anthropicError('invalid_request_error', 'Request body is too large', 413)
     }
@@ -1209,6 +1266,39 @@ Deno.serve(async (req) => {
             ctx.id,
           )
         }
+      }
+    }
+
+    let nativeDlpAction: 'NONE' | 'FLAG' | 'REDACT' | 'BLOCK' = 'NONE'
+    const nativeDlpFindings: DlpFindingSummary[] = []
+    const redactedKeys = new Set<string>()
+    if (settings.native_dlp.length > 0) {
+      const reqDlp = inspectAnthropicRequest(body, settings.native_dlp)
+      if (reqDlp.hits.length) ctx.hits = mergeHits(ctx.hits, reqDlp.hits)
+      if (reqDlp.findings.length) nativeDlpFindings.push(...reqDlp.findings)
+      if (reqDlp.action !== 'NONE') nativeDlpAction = reqDlp.action
+      for (const k of reqDlp.redactedKeys) redactedKeys.add(k)
+      if (reqDlp.action === 'BLOCK') {
+        ctx.route = 'none'
+        const label = reqDlp.blockingKey ? DLP_LABEL[reqDlp.blockingKey] : 'Data protection'
+        await record({
+          outcome: 'blocked_dlp_request',
+          httpStatus: 400,
+          errorType: 'dlp_blocked',
+          errorCode: reqDlp.blockingKey,
+          usage: emptyUsage(model),
+          dlp: mergeDlp('BLOCK', nativeDlpFindings, null),
+        })
+        return anthropicError(
+          'invalid_request_error',
+          `Request blocked by your organisation's data protection policy (${label}) in RegAnchor.`,
+          400,
+          ctx.id,
+        )
+      }
+      if (reqDlp.mutated) {
+        rawBody = JSON.stringify(body)
+        ctx.rawRequest = rawBody
       }
     }
 
@@ -1409,9 +1499,11 @@ Deno.serve(async (req) => {
     ctx.latencyMs = Math.round(performance.now() - ctx.startedAt)
 
     const headers = responseHeaders(upstream, ctx.id)
-    const dlp = parseDlp(upstream)
+    if (redactedKeys.size > 0) headers.set('x-reganchor-redacted', [...redactedKeys].join(','))
+    const cfDlp = parseDlp(upstream)
     const aigLogId = upstream.headers.get('cf-aig-log-id')
     const providerRequestId = upstream.headers.get('request-id') || upstream.headers.get('x-amzn-requestid')
+    const hasResponseDlp = settings.native_dlp.some((r) => r.applies_to !== 'prompt')
 
     if (!upstream.ok || !upstream.body) {
       let errorBody = await upstream.text()
@@ -1429,7 +1521,7 @@ Deno.serve(async (req) => {
         usage: emptyUsage(model),
         providerRequestId,
         aigLogId,
-        dlp,
+        dlp: mergeDlp(nativeDlpAction, nativeDlpFindings, cfDlp),
       })
       return new Response(errorBody, { status: upstream.status, headers })
     }
@@ -1437,7 +1529,14 @@ Deno.serve(async (req) => {
     if (ctx.streamed) {
       headers.set('Content-Type', upstream.headers.get('content-type') || 'text/event-stream')
       const usage = emptyUsage(model)
-      const stream = meteredStream(upstream.body, ctx, usage, (outcome, errorType, captured) => {
+      const stream = meteredStream(upstream.body, ctx, usage, hasResponseDlp, (outcome, errorType, captured, streamedText) => {
+        if (hasResponseDlp && streamedText) {
+          const resDlp = inspectStreamedResponseText(streamedText, settings.native_dlp)
+          if (resDlp.hits.length) ctx.hits = mergeHits(ctx.hits, resDlp.hits)
+          if (resDlp.findings.length) nativeDlpFindings.push(...resDlp.findings)
+          if (resDlp.action !== 'NONE' && nativeDlpAction === 'NONE') nativeDlpAction = resDlp.action
+        }
+        const mergedDlp = mergeDlp(nativeDlpAction, nativeDlpFindings, cfDlp)
         const recorded = record({
           outcome,
           httpStatus: upstream!.status,
@@ -1445,40 +1544,75 @@ Deno.serve(async (req) => {
           usage,
           providerRequestId,
           aigLogId,
-          dlp,
+          dlp: mergedDlp,
           responseContent: captured,
         })
-        followUpGuardrails(aigLogId, recorded, dlp)
+        followUpGuardrails(aigLogId, recorded, mergedDlp)
         return recorded
       })
       return new Response(stream, { status: upstream.status, headers })
     }
 
-    const responseBody = await upstream.text()
+    let responseBody = await upstream.text()
     const usage = emptyUsage(model)
+    let parsedResponse: { model?: string; usage?: unknown; content?: unknown } | null = null
     try {
-      const parsed = JSON.parse(responseBody) as { model?: string; usage?: unknown; content?: unknown }
-      if (parsed.model) usage.model = parsed.model
-      mergeUsage(usage, parsed.usage)
-      if (Array.isArray(parsed.content)) for (const block of parsed.content) observeToolBlock(usage, block)
+      parsedResponse = JSON.parse(responseBody) as { model?: string; usage?: unknown; content?: unknown }
+      if (parsedResponse.model) usage.model = parsedResponse.model
+      mergeUsage(usage, parsedResponse.usage)
+      if (Array.isArray(parsedResponse.content)) for (const block of parsedResponse.content) observeToolBlock(usage, block)
     } catch {
       // usage unavailable; recorded with zero tokens and flagged by pricing
     }
+
+    if (parsedResponse && hasResponseDlp) {
+      const resDlp = inspectAnthropicResponse(parsedResponse, settings.native_dlp)
+      if (resDlp.hits.length) ctx.hits = mergeHits(ctx.hits, resDlp.hits)
+      if (resDlp.findings.length) nativeDlpFindings.push(...resDlp.findings)
+      for (const k of resDlp.redactedKeys) redactedKeys.add(k)
+      const rank = (a: string) => (a === 'BLOCK' ? 3 : a === 'REDACT' ? 2 : a === 'FLAG' ? 1 : 0)
+      if (rank(resDlp.action) > rank(nativeDlpAction)) nativeDlpAction = resDlp.action
+      if (resDlp.action === 'BLOCK') {
+        const label = resDlp.blockingKey ? DLP_LABEL[resDlp.blockingKey] : 'Data protection'
+        await record({
+          outcome: 'blocked_dlp_response',
+          httpStatus: 400,
+          errorType: 'dlp_blocked',
+          errorCode: resDlp.blockingKey,
+          usage,
+          providerRequestId,
+          aigLogId,
+          dlp: mergeDlp('BLOCK', nativeDlpFindings, cfDlp),
+        })
+        return anthropicError(
+          'invalid_request_error',
+          `Response blocked by your organisation's data protection policy (${label}) in RegAnchor.`,
+          400,
+          ctx.id,
+        )
+      }
+      if (resDlp.mutated) {
+        responseBody = JSON.stringify(parsedResponse)
+        headers.set('x-reganchor-redacted', [...redactedKeys].join(','))
+      }
+    }
+
     if (isCheck && guardrailGateway && aigLogId) {
       ctx.hits = mergeHits(ctx.hits, await fetchGuardrailHits(guardrailGateway, aigLogId, settings.cf_modes, null, 4))
     }
+    const mergedDlp = mergeDlp(nativeDlpAction, nativeDlpFindings, cfDlp)
     const recorded = record({
       outcome: 'success',
       httpStatus: upstream.status,
       usage,
       providerRequestId,
       aigLogId,
-      dlp,
+      dlp: mergedDlp,
       responseContent: ctx.captureContent ? responseBody : null,
     })
     if (ctx.captureContent && hasWaitUntil() && !isCheck) background(recorded)
     else await recorded
-    followUpGuardrails(aigLogId, recorded, dlp)
+    followUpGuardrails(aigLogId, recorded, mergedDlp)
     return new Response(responseBody, { status: upstream.status, headers })
   } catch (error) {
     if (error instanceof SyntaxError) {

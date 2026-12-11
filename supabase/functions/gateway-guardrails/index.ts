@@ -28,7 +28,6 @@ const BEDROCK_MODEL_RE = /^(?:[a-z][a-z-]*\.)?anthropic\.[a-z0-9][a-z0-9.:_-]*$/
 const AWS_REGION_RE = /^[a-z]{2}(-[a-z]+)+-\d$/
 const MAX_BLOCKED = 100
 const MAX_RULES = 50
-const DLP_KEYS = ['dlp_financial', 'dlp_identifiers']
 /** Settings changed with their own actions, not with set. */
 const NOT_SETTABLE = new Set(['agent_pause', 'budgets'])
 
@@ -97,18 +96,13 @@ async function loadRows(supabase: SupabaseClient, orgId: string): Promise<Guardr
 }
 
 /**
- * Settings as enforced. An organisation on the shared gateway with routing on already has data loss
- * prevention flagged on prompts and responses, so those rows show as flag until it gets its own gateway.
+ * Settings as enforced, filling in defaults for guardrails with no saved row yet.
  */
-function effectiveRows(rows: GuardrailRow[], settings: GatewaySettingsRow): GuardrailRow[] {
+function effectiveRows(rows: GuardrailRow[]): GuardrailRow[] {
   const byKey = new Map(rows.map((r) => [r.key, r]))
-  const sharedDlp = !settings.cf_gateway_id && settings.route_via_ai_gateway
   return GUARDRAILS.filter((g) => !NOT_SETTABLE.has(g.key)).map((g) => {
     const row = byKey.get(g.key)
     if (row) return row
-    if (sharedDlp && DLP_KEYS.includes(g.key)) {
-      return { key: g.key, mode: 'flag', applies_to: 'both', config: {}, updated_at: null, inherited: true }
-    }
     return { key: g.key, mode: 'off', applies_to: g.appliesTo.includes('both') ? 'both' : g.appliesTo[0], config: {}, updated_at: null }
   })
 }
@@ -168,20 +162,34 @@ function cloudflareConfig(rows: GuardrailRow[]) {
 
 /**
  * Applies the organisation's Cloudflare-enforced guardrails to its own AI Gateway, creating it on first
- * use. Once an organisation has its own gateway it keeps it, so switching everything off is exact.
+ * use. When every Cloudflare guardrail is switched off, routing cleanly returns to Direct to provider.
  */
-async function syncCloudflare(supabase: SupabaseClient, orgId: string, userId: string): Promise<string | null> {
-  let settings = await loadSettings(supabase, orgId)
-  if (!settings.cf_gateway_id && settings.route_via_ai_gateway) {
-    // Keep the shared gateway's data loss prevention flags when moving to the organisation's own gateway.
-    await supabase.from('org_guardrails').upsert(
-      DLP_KEYS.map((key) => ({ org_id: orgId, key, mode: 'flag', applies_to: 'both', updated_by: userId })),
-      { onConflict: 'org_id,key', ignoreDuplicates: true },
-    )
-  }
+async function syncCloudflare(supabase: SupabaseClient, orgId: string, userId: string): Promise<{ gatewayId: string | null; routed: boolean }> {
+  const settings = await loadSettings(supabase, orgId)
   const rows = await loadRows(supabase, orgId)
   const anyOn = rows.some((r) => GUARDRAIL_BY_KEY.get(r.key)?.source === 'cloudflare' && r.mode !== 'off')
-  if (!settings.cf_gateway_id && !anyOn) return null
+
+  if (!anyOn) {
+    if (settings.cf_gateway_id && CF_ADMIN_TOKEN) {
+      const config = cloudflareConfig(rows)
+      const existing = await cfRequest('GET', `/${settings.cf_gateway_id}`)
+      if (existing.ok) {
+        const saved = await cfRequest('PUT', `/${settings.cf_gateway_id}`, config)
+        if (!saved.ok) {
+          console.error('cloudflare gateway clear failed', saved.status, JSON.stringify(saved.data.errors || []).slice(0, 300))
+        }
+      }
+    }
+    if (settings.route_via_ai_gateway) {
+      const { error } = await supabase.from('org_gateway_settings').upsert(
+        { org_id: orgId, cf_gateway_id: settings.cf_gateway_id, route_via_ai_gateway: false, updated_at: new Date().toISOString(), updated_by: userId },
+        { onConflict: 'org_id' },
+      )
+      if (error) throw new Error('Could not save the gateway setting.')
+    }
+    return { gatewayId: settings.cf_gateway_id, routed: false }
+  }
+
   if (!CF_ADMIN_TOKEN) bad('Cloudflare guardrails are not set up yet. Ask RegAnchor support to finish setup.', 503)
 
   const id = settings.cf_gateway_id || orgGatewayId(orgId)
@@ -203,9 +211,8 @@ async function syncCloudflare(supabase: SupabaseClient, orgId: string, userId: s
       { onConflict: 'org_id' },
     )
     if (error) throw new Error('Could not save the gateway setting.')
-    settings = { cf_gateway_id: id, route_via_ai_gateway: true }
   }
-  return id
+  return { gatewayId: id, routed: true }
 }
 
 // ---------------------------------------------------------------------------
@@ -290,11 +297,12 @@ async function usualModel(
   return onBedrock ? bedrockId('haiku', region || 'eu-west-2') : 'claude-haiku-4-5'
 }
 
-type TestVerdict = 'blocked' | 'flagged' | 'allowed' | 'stopped_by_other' | 'error'
+type TestVerdict = 'blocked' | 'redacted' | 'flagged' | 'allowed' | 'stopped_by_other' | 'error'
 
 function verdictFor(key: string, outcome: string, hits: Array<{ key?: string; action?: string }>): TestVerdict {
   const own = hits.filter((h) => h.key === key)
   if (own.some((h) => h.action === 'BLOCK')) return 'blocked'
+  if (own.some((h) => h.action === 'REDACT')) return 'redacted'
   if (own.some((h) => h.action === 'FLAG')) return 'flagged'
   // Past every guardrail; a provider refusal after that is reported alongside, not as a guardrail result.
   if (outcome === 'success' || outcome === 'provider_error' || outcome === 'stream_error') return 'allowed'
@@ -450,7 +458,7 @@ Deno.serve(async (req) => {
       return json({
         ok: true,
         can_manage: role === 'owner' || role === 'admin',
-        guardrails: effectiveRows(rows, settings),
+        guardrails: effectiveRows(rows),
         blocked_models: blocked.data || [],
         allowed_models: allowed.data || [],
         custom_rules: rules.data || [],
@@ -465,14 +473,38 @@ Deno.serve(async (req) => {
 
     assertAdmin(role)
 
+    if (action === 'set_route') {
+      const target = String(body.route || '').trim().toLowerCase()
+      if (target !== 'direct') bad('Choose "direct" to return traffic to Direct to provider.')
+      const settings = await loadSettings(supabase, orgId)
+      const rows = await loadRows(supabase, orgId)
+      const activeCf = rows.filter((r) => GUARDRAIL_BY_KEY.get(r.key)?.source === 'cloudflare' && r.mode !== 'off')
+      if (activeCf.length > 0) {
+        bad(`Switch off active Cloudflare guardrails first (${activeCf.map((r) => r.key).join(', ')}).`)
+      }
+      if (!settings.route_via_ai_gateway) {
+        return json({ ok: true, routed: false })
+      }
+      await syncCloudflare(supabase, orgId, user.id)
+      await writeAudit(supabase, {
+        org_id: orgId,
+        user_id: user.id,
+        action: 'gateway_route_changed',
+        entity_type: 'organisation',
+        entity_id: orgId,
+        changes: { route_via_ai_gateway: { from: true, to: false } },
+      })
+      return json({ ok: true, routed: false })
+    }
+
     if (action === 'set') {
       const key = String(body.key || '')
       const def = GUARDRAIL_BY_KEY.get(key)
       if (!def || NOT_SETTABLE.has(key)) bad('Unknown guardrail.')
       const mode = String(body.mode || '') as GuardrailMode
       if (!def.modes.includes(mode)) bad(`Choose ${def.modes.join(', ')}.`)
-      const settings = await loadSettings(supabase, orgId)
-      const previous = effectiveRows(await loadRows(supabase, orgId), settings).find((r) => r.key === key)!
+      const settingsBefore = await loadSettings(supabase, orgId)
+      const previous = effectiveRows(await loadRows(supabase, orgId)).find((r) => r.key === key)!
       const appliesTo = (body.applies_to ? String(body.applies_to) : previous.applies_to) as AppliesTo
       if (!def.appliesTo.includes(appliesTo)) bad('Choose prompts, responses or both.')
       const config = mode === 'off' ? previous.config : parseConfig(key, body.config ?? previous.config)
@@ -483,9 +515,11 @@ Deno.serve(async (req) => {
       )
       if (error) return json({ ok: false, error: 'Could not save the guardrail.' }, 500)
 
+      let routed = settingsBefore.route_via_ai_gateway
       if (def.source === 'cloudflare') {
         try {
-          await syncCloudflare(supabase, orgId, user.id)
+          const synced = await syncCloudflare(supabase, orgId, user.id)
+          routed = synced.routed
         } catch (syncError) {
           // Put the previous setting back so the switchboard matches what Cloudflare enforces.
           if (previous.updated_at || previous.inherited) {
@@ -510,10 +544,13 @@ Deno.serve(async (req) => {
           guardrail: key,
           mode: { from: previous.mode, to: mode },
           applies_to: { from: previous.applies_to, to: appliesTo },
+          ...(routed !== settingsBefore.route_via_ai_gateway
+            ? { route_via_ai_gateway: { from: settingsBefore.route_via_ai_gateway, to: routed } }
+            : {}),
           ...(key === 'rate_limit' && mode !== 'off' ? { config } : {}),
         },
       })
-      return json({ ok: true, guardrail: { key, mode, applies_to: appliesTo, config } })
+      return json({ ok: true, guardrail: { key, mode, applies_to: appliesTo, config }, routed })
     }
 
     if (action === 'pause_agent') {

@@ -77,6 +77,12 @@ export type GatewayOutcome =
 
 export type DlpFinding = {
   check?: 'REQUEST' | 'RESPONSE' | string
+  source?: 'reganchor' | 'cloudflare' | string
+  key?: string
+  version?: string
+  entity?: string
+  count?: number
+  action?: 'FLAG' | 'REDACT' | 'BLOCK' | string
   profile?: { profile_id?: string; entry_ids?: string[] }
   policy_ids?: string[]
 }
@@ -132,7 +138,7 @@ export type GatewayEvent = {
   } | null
   provider_request_id?: string | null
   aig_log_id?: string | null
-  dlp_action?: 'FLAG' | 'BLOCK' | null
+  dlp_action?: 'FLAG' | 'REDACT' | 'BLOCK' | null
   dlp?: { action?: string; findings?: DlpFinding[] } | null
   content_captured?: boolean | null
   tools_offered?: string[] | null
@@ -153,6 +159,7 @@ export type GatewaySummary = {
     requests: number
     success: number
     flagged: number
+    redacted?: number
     blocked: number
     policy_blocked: number
     /** Requests for a model other than the agent's registered or extra models, flagged or blocked. */
@@ -704,6 +711,12 @@ export function dlpEntryName(id?: string | null) {
 export function dlpDetections(dlp?: GatewayEvent['dlp']): string[] {
   const names: string[] = []
   for (const f of dlp?.findings || []) {
+    if (f.source === 'reganchor' && f.entity) {
+      const label = f.entity.replace(/_/g, ' ')
+      const name = label.charAt(0).toUpperCase() + label.slice(1)
+      if (!names.includes(name)) names.push(name)
+      continue
+    }
     const ids = f.profile?.entry_ids?.length ? f.profile.entry_ids : [null]
     for (const id of ids) {
       const name = id ? dlpEntryName(id) : dlpProfileName(f.profile?.profile_id)
@@ -717,7 +730,8 @@ export function dlpLabel(e: Pick<GatewayEvent, 'dlp_action' | 'dlp'>) {
   if (!e.dlp_action) return ''
   const checks = new Set((e.dlp?.findings || []).map((f) => f.check))
   const where = checks.has('REQUEST') && checks.has('RESPONSE') ? 'prompt and response' : checks.has('RESPONSE') ? 'response' : 'prompt'
-  return `${e.dlp_action === 'BLOCK' ? 'Blocked' : 'Flagged'} in ${where}`
+  const verb = e.dlp_action === 'BLOCK' ? 'Blocked' : e.dlp_action === 'REDACT' ? 'Redacted' : 'Flagged'
+  return `${verb} in ${where}`
 }
 
 export function fmtMs(ms?: number | null) {

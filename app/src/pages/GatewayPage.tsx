@@ -34,6 +34,14 @@ export function GatewayPage() {
 
   usePageChrome({ title: 'Monitoring', breadcrumbs: [{ label: 'Monitoring' }] })
 
+  const reloadSettings = () => {
+    if (!org?.id) return
+    void loadGatewaySettings(org.id).then((s) => {
+      setSettings(s)
+      setReady(true)
+    })
+  }
+
   useEffect(() => {
     if (!org?.id) return
     let cancelled = false
@@ -109,9 +117,9 @@ export function GatewayPage() {
       {tab === 'activity' ? (
         <>
           {!routed ? (
-            <Notice tone="warn">
-              Requests are metered and priced. Cloudflare guardrails such as data loss prevention apply once one is
-              switched on in Guardrails.
+            <Notice tone="quiet">
+              Requests are metered, priced, and checked by RegAnchor guardrails (including native data loss prevention
+              and secrets). Optional Cloudflare AI Gateway checks apply when switched on in Guardrails.
             </Notice>
           ) : null}
           <GatewayActivity
@@ -136,6 +144,7 @@ export function GatewayPage() {
           settings={settings}
           onOpenActivity={openActivity}
           onOpenSpend={() => changeTab('spend')}
+          onRouteChanged={reloadSettings}
         />
       ) : null}
 

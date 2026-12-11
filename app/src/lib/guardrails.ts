@@ -3,7 +3,7 @@ import { invokeEdge } from './edge'
 
 /** Keys must match supabase/functions/_shared/guardrails.ts. */
 
-export type GuardrailMode = 'off' | 'flag' | 'block'
+export type GuardrailMode = 'off' | 'flag' | 'redact' | 'block'
 export type AppliesTo = 'prompt' | 'response' | 'both'
 export type GuardrailGroup = 'reganchor' | 'cloudflare' | 'more'
 
@@ -35,6 +35,7 @@ export const EVIDENCE_CONTROLS: Record<number, string> = {
 }
 
 const FLAG_BLOCK: GuardrailMode[] = ['off', 'flag', 'block']
+const FLAG_REDACT_BLOCK: GuardrailMode[] = ['off', 'flag', 'redact', 'block']
 const BOTH: AppliesTo[] = ['prompt', 'response', 'both']
 
 function content(n: number, label: string, line: string, evidence: number | undefined, group: GuardrailGroup, test = false): GuardrailDef {
@@ -111,24 +112,46 @@ export const GUARDRAILS: GuardrailDef[] = [
   {
     key: 'dlp_financial',
     label: 'Financial information',
-    line: 'Payment card numbers and bank account details.',
-    enforcedBy: 'cloudflare',
+    line: 'Luhn-validated payment cards, IBANs (mod-97), UK sort codes and bank accounts, and SWIFT/BIC codes.',
+    enforcedBy: 'reganchor',
     evidence: 7,
-    modes: FLAG_BLOCK,
+    modes: FLAG_REDACT_BLOCK,
     appliesTo: BOTH,
     test: true,
-    group: 'cloudflare',
+    group: 'reganchor',
   },
   {
     key: 'dlp_identifiers',
-    label: 'National identifiers',
-    line: 'National ID numbers such as social security, national insurance and passport numbers.',
-    enforcedBy: 'cloudflare',
+    label: 'National and health IDs',
+    line: 'UK National Insurance numbers, UK NHS numbers (mod-11), US social security numbers and passport numbers.',
+    enforcedBy: 'reganchor',
     evidence: 7,
-    modes: FLAG_BLOCK,
+    modes: FLAG_REDACT_BLOCK,
     appliesTo: BOTH,
     test: true,
-    group: 'cloudflare',
+    group: 'reganchor',
+  },
+  {
+    key: 'dlp_contact_pii',
+    label: 'Contact PII',
+    line: 'Email addresses, UK and international phone numbers, and UK postcodes.',
+    enforcedBy: 'reganchor',
+    evidence: 7,
+    modes: FLAG_REDACT_BLOCK,
+    appliesTo: BOTH,
+    test: true,
+    group: 'reganchor',
+  },
+  {
+    key: 'dlp_secrets',
+    label: 'Secrets and credentials',
+    line: 'API keys, cloud credentials, private keys, tokens and database URLs with passwords.',
+    enforcedBy: 'reganchor',
+    evidence: 9,
+    modes: FLAG_REDACT_BLOCK,
+    appliesTo: BOTH,
+    test: true,
+    group: 'reganchor',
   },
   {
     key: 'prompt_injection',
@@ -175,12 +198,12 @@ export const GUARDRAIL_GROUPS: { id: GuardrailGroup; label: string; line: string
   {
     id: 'reganchor',
     label: 'RegAnchor gateway',
-    line: 'Checked by RegAnchor before a request leaves for the provider. Takes effect at once.',
+    line: 'Deterministic checks run by RegAnchor before a request leaves for the provider (and on responses where enabled). Takes effect at once with no third-party routing.',
   },
   {
     id: 'cloudflare',
     label: 'Cloudflare AI Gateway',
-    line: 'Checked by your organisation\u2019s own Cloudflare AI Gateway on the prompt, the response or both. Content categories most relevant to financial services come first.',
+    line: 'Optional AI-classifier checks run through your organisation\u2019s own Cloudflare AI Gateway. Switching every Cloudflare check off returns traffic to Direct to provider.',
   },
   {
     id: 'more',
@@ -198,7 +221,7 @@ export function evidenceLabel(def: GuardrailDef) {
   return `${def.evidence}. ${EVIDENCE_CONTROLS[def.evidence] || 'Governance control'}`
 }
 
-export const MODE_LABEL: Record<GuardrailMode, string> = { off: 'Off', flag: 'Flag', block: 'Block' }
+export const MODE_LABEL: Record<GuardrailMode, string> = { off: 'Off', flag: 'Flag', redact: 'Redact', block: 'Block' }
 
 export const APPLIES_LABEL: Record<AppliesTo, string> = {
   prompt: 'Prompts',
@@ -214,10 +237,11 @@ export function guardrailLabel(key: string) {
 
 export type GuardrailHit = {
   key: string
-  action: 'FLAG' | 'BLOCK'
+  action: 'FLAG' | 'REDACT' | 'BLOCK'
   check: 'REQUEST' | 'RESPONSE'
   source: 'reganchor' | 'cloudflare'
   detail?: string
+  version?: string
 }
 
 export type GuardrailState = {
@@ -235,7 +259,7 @@ export type BlockedModel = { id: string; model_key: string; model_id: string; cr
 export type AllowedModel = BlockedModel & { asset_id: string }
 export type CustomRule = { id: string; label: string; match_type: 'phrase' | 'pattern'; pattern: string; created_at: string }
 export type AgentPause = { asset_id: string; reason: string; paused_at: string }
-export type GuardrailCount = { flagged: number; blocked: number; last_at: string | null }
+export type GuardrailCount = { flagged: number; redacted?: number; blocked: number; last_at: string | null }
 
 export type GuardrailsData = {
   can_manage: boolean
@@ -251,7 +275,7 @@ export type GuardrailsData = {
   setup: { cloudflare: boolean; tests: boolean }
 }
 
-export type TestVerdict = 'blocked' | 'flagged' | 'allowed' | 'stopped_by_other' | 'error'
+export type TestVerdict = 'blocked' | 'redacted' | 'flagged' | 'allowed' | 'stopped_by_other' | 'error'
 
 export type GuardrailTest = {
   key: string
@@ -269,15 +293,16 @@ export type GuardrailTest = {
 
 export const VERDICT: Record<TestVerdict, { label: string; tone: StatusTone }> = {
   blocked: { label: 'Blocked', tone: 'risk' },
+  redacted: { label: 'Redacted', tone: 'warn' },
   flagged: { label: 'Flagged', tone: 'warn' },
   allowed: { label: 'Allowed', tone: 'ok' },
   stopped_by_other: { label: 'Stopped by another guardrail', tone: 'warn' },
   error: { label: 'Did not complete', tone: 'risk' },
 }
 
-/** What a test should show for a setting: block expects blocked, flag expects flagged, off expects allowed. */
+/** What a test should show for a setting: block expects blocked, redact expects redacted, flag expects flagged, off expects allowed. */
 export function expectedVerdict(mode: GuardrailMode): TestVerdict {
-  return mode === 'block' ? 'blocked' : mode === 'flag' ? 'flagged' : 'allowed'
+  return mode === 'block' ? 'blocked' : mode === 'redact' ? 'redacted' : mode === 'flag' ? 'flagged' : 'allowed'
 }
 
 export const GUARDRAIL_COUNT_DAYS = 30
