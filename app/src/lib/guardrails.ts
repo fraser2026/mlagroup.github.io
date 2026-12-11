@@ -187,6 +187,17 @@ export const GUARDRAILS: GuardrailDef[] = [
     group: 'reganchor',
   },
   {
+    key: 'tool_governance',
+    label: 'Approved tools and action gate',
+    line: 'Enforce tool and MCP allowlists, block shell or destructive write tools, and catch tool-description poisoning.',
+    enforcedBy: 'reganchor',
+    evidence: 5,
+    modes: FLAG_BLOCK,
+    appliesTo: ['prompt'],
+    test: true,
+    group: 'reganchor',
+  },
+  {
     key: 'prompt_injection',
     label: 'Prompt injection',
     line: 'Attempts to override the agent\u2019s instructions or extract its system prompt.',
@@ -278,6 +289,10 @@ export type GuardrailState = {
     interval?: number
     allow_direct_anthropic?: boolean
     allowed_regions?: string[]
+    allowed_tools?: string[]
+    blocked_tools?: string[]
+    block_destructive_patterns?: boolean
+    block_tool_poisoning?: boolean
   }
   updated_at: string | null
   /** Data loss prevention flagged by the shared gateway before the organisation had its own. */

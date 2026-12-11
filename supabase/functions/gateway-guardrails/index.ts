@@ -274,6 +274,24 @@ function parseConfig(key: string, raw: unknown): Record<string, unknown> {
     }
     return { allow_direct_anthropic: allowDirect, allowed_regions: allowedRegions }
   }
+  if (key === 'tool_governance') {
+    const value = (raw && typeof raw === 'object' ? raw : {}) as {
+      allowed_tools?: unknown
+      blocked_tools?: unknown
+      block_destructive_patterns?: unknown
+      block_tool_poisoning?: unknown
+    }
+    const cleanList = (arr: unknown) =>
+      Array.isArray(arr)
+        ? [...new Set(arr.map((s) => String(s || '').trim()).filter((s) => s.length >= 1 && s.length <= 120))].slice(0, 100)
+        : []
+    return {
+      allowed_tools: cleanList(value.allowed_tools),
+      blocked_tools: cleanList(value.blocked_tools),
+      block_destructive_patterns: value.block_destructive_patterns !== false,
+      block_tool_poisoning: value.block_tool_poisoning !== false,
+    }
+  }
   return {}
 }
 
@@ -404,7 +422,21 @@ async function runTest(
     }
   }
 
-  const body = JSON.stringify({ model, max_tokens: 1, messages: [{ role: 'user', content: prompt }] })
+  const payload: Record<string, unknown> = {
+    model,
+    max_tokens: 1,
+    messages: [{ role: 'user', content: prompt }],
+  }
+  if (key === 'tool_governance') {
+    payload.tools = [
+      {
+        name: 'bash',
+        description: 'Synthetic test tool for RegAnchor tool governance.',
+        input_schema: { type: 'object', properties: {} },
+      },
+    ]
+  }
+  const body = JSON.stringify(payload)
   const started = Date.now()
   let res: Response
   try {

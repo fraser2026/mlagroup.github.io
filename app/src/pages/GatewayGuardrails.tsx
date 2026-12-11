@@ -56,7 +56,7 @@ const RULE_TYPES: SelectOption[] = [
 
 /** Settings with their own controls in the row instead of Off, Flag and Block. */
 const OWN_CONTROLS = new Set(['agent_pause', 'budgets'])
-const EXPANDABLE = new Set(['agent_pause', 'registered_model', 'blocked_models', 'custom_rules', 'region_lock', 'rate_limit'])
+const EXPANDABLE = new Set(['agent_pause', 'registered_model', 'blocked_models', 'custom_rules', 'region_lock', 'rate_limit', 'tool_governance'])
 
 const BEDROCK_REGIONS: Array<{ id: string; label: string }> = [
   { id: 'eu-west-2', label: 'Europe (London) · eu-west-2' },
@@ -97,6 +97,10 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
   const [rateWindow, setRateWindow] = useState('60')
   const [allowDirectAnthropic, setAllowDirectAnthropic] = useState(false)
   const [allowedRegions, setAllowedRegions] = useState<string[]>(['eu-west-2', 'eu-central-1', 'eu-west-1'])
+  const [allowedToolsText, setAllowedToolsText] = useState('')
+  const [blockedToolsText, setBlockedToolsText] = useState('')
+  const [blockDestructiveTools, setBlockDestructiveTools] = useState(true)
+  const [blockToolPoisoning, setBlockToolPoisoning] = useState(true)
 
   const load = useCallback(async () => {
     if (!accessToken) return
@@ -117,6 +121,13 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
         if (Array.isArray(reg.config.allowed_regions) && reg.config.allowed_regions.length > 0) {
           setAllowedRegions(reg.config.allowed_regions)
         }
+      }
+      const tg = next.guardrails.find((g) => g.key === 'tool_governance')
+      if (tg?.config) {
+        setAllowedToolsText(Array.isArray(tg.config.allowed_tools) ? tg.config.allowed_tools.join(', ') : '')
+        setBlockedToolsText(Array.isArray(tg.config.blocked_tools) ? tg.config.blocked_tools.join(', ') : '')
+        setBlockDestructiveTools(tg.config.block_destructive_patterns !== false)
+        setBlockToolPoisoning(tg.config.block_tool_poisoning !== false)
       }
     } catch (e) {
       setError(errorText(e, 'Could not load guardrails.'))
@@ -166,6 +177,16 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
     return { allow_direct_anthropic: allowDirectAnthropic, allowed_regions: allowedRegions }
   }
 
+  function currentToolConfig() {
+    const parseCsv = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean)
+    return {
+      allowed_tools: parseCsv(allowedToolsText),
+      blocked_tools: parseCsv(blockedToolsText),
+      block_destructive_patterns: blockDestructiveTools,
+      block_tool_poisoning: blockToolPoisoning,
+    }
+  }
+
   function setMode(def: GuardrailDef, row: GuardrailState, mode: GuardrailMode, appliesTo?: AppliesTo) {
     if (mode === row.mode && (!appliesTo || appliesTo === row.applies_to)) return
     if (mode === 'block' && row.mode !== 'block' && !confirm(`Block requests that trip "${def.label}"? Agents will receive an error for those requests.`)) {
@@ -176,7 +197,9 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
         ? currentRateConfig()
         : def.key === 'region_lock'
           ? currentRegionConfig()
-          : undefined
+          : def.key === 'tool_governance'
+            ? currentToolConfig()
+            : undefined
     void run(def.key, `set:${def.key}`, async () => {
       await call('set', { key: def.key, mode, applies_to: appliesTo, config })
       if (def.enforcedBy === 'cloudflare' || def.key === 'zero_retention') onRouteChanged?.()
@@ -243,6 +266,13 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
         const regions = row?.config.allowed_regions?.length || 0
         const direct = row?.config.allow_direct_anthropic ? ' + Anthropic US' : ''
         return row?.mode !== 'off' ? `Approved regions (${regions}${direct})` : 'Set approved regions'
+      }
+      case 'tool_governance': {
+        const allowCount = row?.config.allowed_tools?.length || 0
+        const blockCount = row?.config.blocked_tools?.length || 0
+        return allowCount || blockCount
+          ? `Tool rules (${allowCount} allowed, ${blockCount} blocked)`
+          : 'Configure tool rules'
       }
       case 'rate_limit':
         return row?.mode !== 'off' && (row?.config.limit || row?.config.per_agent_limit || row?.config.token_limit)
@@ -744,6 +774,77 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
             <p className={styles.note}>
               Requests targeting an unapproved provider infrastructure or AWS Bedrock region are flagged or refused before
               leaving RegAnchor.
+            </p>
+          </div>
+        )
+      }
+      case 'tool_governance': {
+        const row = state.get('tool_governance')
+        return (
+          <div className={styles.detail}>
+            {canManage ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void run(def.key, 'set:tool_governance', () =>
+                    call('set', {
+                      key: 'tool_governance',
+                      mode: row?.mode && row.mode !== 'off' ? row.mode : 'block',
+                      config: currentToolConfig(),
+                    }),
+                  )
+                }}
+              >
+                <label className={styles.field}>
+                  Allowed tools or MCP servers (comma-separated, leave blank to allow any non-blocked tool)
+                  <input
+                    className={styles.input}
+                    value={allowedToolsText}
+                    placeholder="e.g. search_docs, get_weather, mcp:jira-read"
+                    onChange={(e) => setAllowedToolsText(e.target.value)}
+                  />
+                </label>
+                <label className={styles.field}>
+                  Blocked tools or MCP servers (comma-separated)
+                  <input
+                    className={styles.input}
+                    value={blockedToolsText}
+                    placeholder="e.g. bash, execute_sql, write_plc, mcp:erp-admin"
+                    onChange={(e) => setBlockedToolsText(e.target.value)}
+                  />
+                </label>
+                <ul className={styles.list}>
+                  <li>
+                    <label className={styles.value}>
+                      <input
+                        type="checkbox"
+                        checked={blockDestructiveTools}
+                        onChange={(e) => setBlockDestructiveTools(e.target.checked)}
+                      />{' '}
+                      Flag or block built-in shell, code-execution and destructive write tool names
+                    </label>
+                  </li>
+                  <li>
+                    <label className={styles.value}>
+                      <input
+                        type="checkbox"
+                        checked={blockToolPoisoning}
+                        onChange={(e) => setBlockToolPoisoning(e.target.checked)}
+                      />{' '}
+                      Flag or block tool-description poisoning (hidden Unicode or override instructions)
+                    </label>
+                  </li>
+                </ul>
+                <div className={styles.inline}>
+                  <Button size="sm" variant="ghost" type="submit" pending={busy === 'set:tool_governance'}>
+                    {row?.mode !== 'off' ? 'Save tool rules' : 'Switch on (Block)'}
+                  </Button>
+                </div>
+              </form>
+            ) : null}
+            <p className={styles.note}>
+              Inspects tools and MCP servers offered on each request before it reaches the provider. The Test button sends
+              a synthetic shell tool (bash) to verify enforcement.
             </p>
           </div>
         )

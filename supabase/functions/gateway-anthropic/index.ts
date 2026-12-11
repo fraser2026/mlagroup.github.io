@@ -35,6 +35,7 @@ import {
   type NativeDlpMode,
   type NativeDlpRule,
 } from '../_shared/dlp.ts'
+import { inspectAnthropicTools, type ToolGovernanceConfig } from '../_shared/tools.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -123,6 +124,8 @@ type GatewaySettings = {
   cf_modes: Map<string, 'flag' | 'block'>
   /** Native RegAnchor deterministic DLP & secrets rules that are on. */
   native_dlp: NativeDlpRule[]
+  /** Native RegAnchor agentic tool & MCP governance rule when enabled. */
+  tool_governance: { mode: 'flag' | 'block'; config: ToolGovernanceConfig } | null
 }
 
 type UsageDetail = {
@@ -209,6 +212,7 @@ const DEFAULT_SETTINGS: GatewaySettings = {
   cf_gateway_id: null,
   cf_modes: new Map(),
   native_dlp: [],
+  tool_governance: null,
 }
 
 const OUTCOME_BY_REASON: Record<NonNullable<Enforcement['reason']>, Outcome> = {
@@ -288,7 +292,7 @@ async function loadSettings(supabase: Supabase, orgId: string): Promise<GatewayS
       .maybeSingle(),
     supabase
       .from('org_guardrails')
-      .select('key,mode,applies_to')
+      .select('key,mode,applies_to,config')
       .eq('org_id', orgId)
       .neq('mode', 'off'),
   ])
@@ -298,11 +302,14 @@ async function loadSettings(supabase: Supabase, orgId: string): Promise<GatewayS
   }
   const cfModes = new Map<string, 'flag' | 'block'>()
   const nativeDlp: NativeDlpRule[] = []
+  let toolGovernance: { mode: 'flag' | 'block'; config: ToolGovernanceConfig } | null = null
   for (const row of guardrails.data || []) {
     if (NATIVE_DLP_KEYS.has(row.key) && (row.mode === 'flag' || row.mode === 'redact' || row.mode === 'block')) {
       const applies: NativeDlpAppliesTo =
         row.applies_to === 'prompt' || row.applies_to === 'response' ? row.applies_to : 'both'
       nativeDlp.push({ key: row.key as NativeDlpKey, mode: row.mode as NativeDlpMode, applies_to: applies })
+    } else if (row.key === 'tool_governance' && (row.mode === 'flag' || row.mode === 'block')) {
+      toolGovernance = { mode: row.mode, config: (row.config || {}) as ToolGovernanceConfig }
     } else if (row.key.startsWith('content_s') || row.key === 'prompt_injection') {
       cfModes.set(row.key, row.mode === 'block' ? 'block' : 'flag')
     }
@@ -314,6 +321,7 @@ async function loadSettings(supabase: Supabase, orgId: string): Promise<GatewayS
     cf_gateway_id: data?.cf_gateway_id || null,
     cf_modes: cfModes,
     native_dlp: nativeDlp,
+    tool_governance: toolGovernance,
   }
 }
 
@@ -1326,6 +1334,37 @@ Deno.serve(async (req) => {
       if (reqDlp.mutated) {
         rawBody = JSON.stringify(body)
         ctx.rawRequest = rawBody
+      }
+    }
+
+    if (settings.tool_governance) {
+      const toolRes = inspectAnthropicTools(body, settings.tool_governance.config, settings.tool_governance.mode)
+      if (toolRes.action !== 'NONE') {
+        ctx.hits = mergeHits(ctx.hits, [{
+          key: 'tool_governance',
+          action: toolRes.action,
+          check: 'REQUEST',
+          source: 'reganchor',
+          detail: toolRes.detail,
+          version: toolRes.version,
+        }])
+        if (toolRes.action === 'BLOCK') {
+          ctx.route = 'none'
+          await record({
+            outcome: 'blocked_guardrail_prompt',
+            httpStatus: 403,
+            errorType: 'tool_governance_blocked',
+            errorCode: toolRes.findings[0]?.tool || null,
+            usage: emptyUsage(model),
+            dlp: mergeDlp(nativeDlpAction, nativeDlpFindings, null),
+          })
+          return anthropicError(
+            'permission_error',
+            `Request blocked by your organisation's tool and MCP governance policy (${toolRes.detail}) in RegAnchor.`,
+            403,
+            ctx.id,
+          )
+        }
       }
     }
 
