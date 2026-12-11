@@ -742,6 +742,7 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
           <div className={styles.detail}>
             {canManage ? (
               <form
+                className={styles.formStack}
                 onSubmit={(e) => {
                   e.preventDefault()
                   void run(def.key, 'set:region_lock', () =>
@@ -824,6 +825,7 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
           <div className={styles.detail}>
             {canManage ? (
               <form
+                className={styles.formStack}
                 onSubmit={(e) => {
                   e.preventDefault()
                   void run(def.key, 'set:tool_governance', () =>
