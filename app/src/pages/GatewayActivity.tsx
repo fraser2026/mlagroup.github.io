@@ -389,7 +389,7 @@ export function GatewayActivity({
         header: 'Model',
         accessorFn: (e) => e.model || e.request_model || '',
         meta: orgScope ? undefined : { flex: true },
-        size: orgScope ? 160 : undefined,
+        size: orgScope ? 210 : undefined,
         cell: ({ row }) => (
           <span className={styles.modelCell}>
             <span className={styles.primary}>{prettyModel(provider, row.original.model || row.original.request_model)}</span>
@@ -498,28 +498,9 @@ export function GatewayActivity({
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.toolbar}>
-        <div className={styles.filters} role="tablist" aria-label="Filter requests">
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              role="tab"
-              aria-selected={filter === f.value}
-              className={clsx(styles.filter, filter === f.value && styles.filterOn)}
-              onClick={() => setFilter(f.value)}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+      <div className={styles.periodBar}>
+        <span className={styles.meta}>{capture}</span>
         <div className={styles.toolbarEnd}>
-          {filter === 'guardrails' && guardrail ? (
-            <Button variant="ghost" size="sm" onClick={() => setFilter('guardrails')} title="Show every guardrail">
-              {guardrailLabel(guardrail)} only, clear
-            </Button>
-          ) : null}
-          <span className={styles.meta}>{capture}</span>
           <SelectMenu
             className={styles.window}
             value={String(days)}
@@ -593,6 +574,27 @@ export function GatewayActivity({
       ) : null}
 
       <div className={styles.tableWrap}>
+        <div className={styles.tableBar}>
+          <div className={styles.filters} role="tablist" aria-label="Filter requests">
+            {FILTERS.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                role="tab"
+                aria-selected={filter === f.value}
+                className={clsx(styles.filter, filter === f.value && styles.filterOn)}
+                onClick={() => setFilter(f.value)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+          {filter === 'guardrails' && guardrail ? (
+            <Button variant="ghost" size="sm" onClick={() => setFilter('guardrails')} title="Show every guardrail">
+              {guardrailLabel(guardrail)} only, clear
+            </Button>
+          ) : null}
+        </div>
         <DataTable
           data={events}
           columns={columns}
