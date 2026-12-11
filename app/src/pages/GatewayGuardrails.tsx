@@ -209,10 +209,26 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
     })
   }
 
+  function isRegionDirty() {
+    const saved = state.get('region_lock')?.config || {}
+    const savedDirect = saved.allow_direct_anthropic === true
+    const savedRegions = Array.isArray(saved.allowed_regions) ? [...saved.allowed_regions].map(String).sort() : []
+    const curRegions = [...allowedRegions].sort()
+    return savedDirect !== allowDirectAnthropic || savedRegions.join(',') !== curRegions.join(',')
+  }
+
   async function runTest(def: GuardrailDef) {
     if (!agentId) return
     setTests((t) => ({ ...t, [def.key]: { running: true } }))
     try {
+      const row = state.get(def.key)
+      if (canManage && row) {
+        if (def.key === 'region_lock' && isRegionDirty()) {
+          await call('set', { key: 'region_lock', mode: row.mode, config: currentRegionConfig() })
+        } else if (def.key === 'tool_governance') {
+          await call('set', { key: 'tool_governance', mode: row.mode, config: currentToolConfig() })
+        }
+      }
       const res = await call('test', {
         key: def.key,
         asset_id: agentId,
@@ -764,13 +780,34 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
                 <div className={styles.inline}>
                   <Button
                     size="sm"
-                    variant="ghost"
-                    type="submit"
+                    variant={isRegionDirty() ? 'primary' : 'ghost'}
+                    type="button"
                     pending={busy === 'set:region_lock'}
                     disabled={!allowDirectAnthropic && allowedRegions.length === 0}
+                    onClick={() =>
+                      void run(def.key, 'set:region_lock', () =>
+                        call('set', {
+                          key: 'region_lock',
+                          mode: row?.mode || 'off',
+                          config: currentRegionConfig(),
+                        }),
+                      )
+                    }
                   >
-                    {row?.mode !== 'off' ? 'Save regions' : 'Switch on (Block)'}
+                    Save regions
                   </Button>
+                  {row?.mode === 'off' ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      type="submit"
+                      pending={busy === 'set:region_lock'}
+                      disabled={!allowDirectAnthropic && allowedRegions.length === 0}
+                    >
+                      Save and switch on (Block)
+                    </Button>
+                  ) : null}
+                  {isRegionDirty() ? <span className={styles.listMeta}>Unsaved changes</span> : null}
                 </div>
               </form>
             ) : null}
@@ -839,9 +876,28 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
                   </li>
                 </ul>
                 <div className={styles.inline}>
-                  <Button size="sm" variant="ghost" type="submit" pending={busy === 'set:tool_governance'}>
-                    {row?.mode !== 'off' ? 'Save tool rules' : 'Switch on (Block)'}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    type="button"
+                    pending={busy === 'set:tool_governance'}
+                    onClick={() =>
+                      void run(def.key, 'set:tool_governance', () =>
+                        call('set', {
+                          key: 'tool_governance',
+                          mode: row?.mode || 'off',
+                          config: currentToolConfig(),
+                        }),
+                      )
+                    }
+                  >
+                    Save tool rules
                   </Button>
+                  {row?.mode === 'off' ? (
+                    <Button size="sm" variant="ghost" type="submit" pending={busy === 'set:tool_governance'}>
+                      Save and switch on (Block)
+                    </Button>
+                  ) : null}
                 </div>
               </form>
             ) : null}

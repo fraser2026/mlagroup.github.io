@@ -402,10 +402,15 @@ export function GatewayActivity({
         id: 'outcome',
         header: 'Outcome',
         accessorFn: (e) => e.outcome,
-        size: 160,
-        cell: ({ row }) => (
-          <StatusLabel tone={outcomeTone(row.original.outcome)}>{outcomeLabel(row.original.outcome)}</StatusLabel>
-        ),
+        size: 205,
+        cell: ({ row }) => {
+          const text = outcomeLabel(row.original.outcome)
+          return (
+            <span className={styles.ellipsis} title={text}>
+              <StatusLabel tone={outcomeTone(row.original.outcome)}>{text}</StatusLabel>
+            </span>
+          )
+        },
       },
       {
         id: 'guardrails',
@@ -473,8 +478,15 @@ export function GatewayActivity({
         id: 'latency',
         header: 'Latency',
         accessorFn: (e) => num(e.latency_ms),
-        size: 90,
-        cell: ({ row }) => <span className={styles.num}>{fmtMs(row.original.latency_ms)}</span>,
+        size: 95,
+        cell: ({ row }) =>
+          row.original.latency_ms == null || row.original.latency_ms <= 0 ? (
+            <span className={styles.quiet} title="Not recorded">
+              —
+            </span>
+          ) : (
+            <span className={styles.num}>{fmtMs(row.original.latency_ms)}</span>
+          ),
       },
     )
     return cols
