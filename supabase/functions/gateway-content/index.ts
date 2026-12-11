@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
 
     const { data: event, error } = await supabase
       .from('gateway_request_events')
-      .select('id,org_id,asset_id,created_at,content_captured,content_path')
+      .select('id,org_id,asset_id,created_at,content_captured,content_path,content_purged_at')
       .eq('id', eventId)
       .maybeSingle()
     if (error) return json({ ok: false, error: error.message }, 500)
@@ -87,6 +87,9 @@ Deno.serve(async (req) => {
 
     await assertOrgAdmin(supabase, user.id, event.org_id)
 
+    if (event.content_purged_at) {
+      return json({ ok: false, error: 'Captured content was deleted when its retention period ended.' }, 410)
+    }
     if (!event.content_captured || !event.content_path) {
       return json({ ok: false, error: 'Content was not captured for this request.' }, 404)
     }
