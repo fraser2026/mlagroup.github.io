@@ -1072,7 +1072,7 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
         </Notice>
       ) : null}
 
-      <section className={styles.presets} aria-label="Industry presets">
+      <section id="guardrails-presets" className={styles.presets} aria-label="Industry presets">
         <header className={styles.groupHead}>
           <h3 className={styles.groupTitle}>Industry presets</h3>
           <p className={styles.note}>
@@ -1159,7 +1159,7 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
             ? GUARDRAILS.filter((g) => g.enforcedBy === 'cloudflare' && (state.get(g.key)?.mode || 'off') !== 'off').length
             : 0
         return (
-          <section key={group.id} className={styles.group}>
+          <section key={group.id} id={`guardrails-${group.id}`} className={styles.group}>
             <header className={styles.groupHead}>
               <h3 className={styles.groupTitle}>{group.label}</h3>
               <p className={styles.note}>{group.line}</p>
@@ -1238,7 +1238,7 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
         )
       })}
 
-      <section className={styles.group}>
+      <section id="guardrails-limits" className={styles.group}>
         <header className={styles.groupHead}>
           <h3 className={styles.groupTitle}>Limits</h3>
         </header>

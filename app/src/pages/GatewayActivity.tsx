@@ -498,7 +498,7 @@ export function GatewayActivity({
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.periodBar}>
+      <div id="activity-summary" className={styles.periodBar}>
         <span className={styles.meta}>{capture}</span>
         <div className={styles.toolbarEnd}>
           <SelectMenu
@@ -528,7 +528,7 @@ export function GatewayActivity({
       ) : null}
 
       {orgScope && summary && (summary.assets.length || summary.models.length) ? (
-        <div className={styles.split}>
+        <div id="activity-breakdown" className={styles.split}>
           <section className={styles.panel}>
             <header className={styles.panelHead}>
               <span className={styles.panelTitle}>By agent</span>
@@ -573,7 +573,7 @@ export function GatewayActivity({
         </div>
       ) : null}
 
-      <div className={styles.tableWrap}>
+      <div id="activity-requests" className={styles.tableWrap}>
         <div className={styles.tableBar}>
           <div className={styles.filters} role="tablist" aria-label="Filter requests">
             {FILTERS.map((f) => (

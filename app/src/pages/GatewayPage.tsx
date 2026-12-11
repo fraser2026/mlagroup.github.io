@@ -82,9 +82,31 @@ export function GatewayPage() {
   }
 
   const routed = !!settings?.route_via_ai_gateway
+  const railItems =
+    tab === 'activity'
+      ? [
+          { id: 'activity-summary', label: 'Overview' },
+          { id: 'activity-breakdown', label: 'By agent and model' },
+          { id: 'activity-requests', label: 'Requests' },
+        ]
+      : tab === 'guardrails'
+        ? [
+            { id: 'guardrails-presets', label: 'Industry presets' },
+            { id: 'guardrails-reganchor', label: 'RegAnchor gateway' },
+            { id: 'guardrails-cloudflare', label: 'Cloudflare AI Gateway' },
+            { id: 'guardrails-more', label: 'Other safety checks' },
+            { id: 'guardrails-limits', label: 'Limits' },
+          ]
+        : tab === 'spend'
+          ? [
+              { id: 'budgets', label: 'Budgets' },
+              { id: 'pricing', label: 'Pricing' },
+              { id: 'reconciliation', label: 'Reconciliation' },
+            ]
+          : [{ id: 'inventory', label: 'Models and tools' }]
 
   return (
-    <PageFrame>
+    <PageFrame railItems={railItems}>
       <PageHeader title="Monitoring" description={description} />
 
       <dl className={styles.posture}>
@@ -163,7 +185,11 @@ export function GatewayPage() {
         </>
       ) : null}
 
-      {tab === 'models' ? <GatewayInventory orgId={org.id} /> : null}
+      {tab === 'models' ? (
+        <div id="inventory">
+          <GatewayInventory orgId={org.id} />
+        </div>
+      ) : null}
 
       <p className={styles.foot}>
         Tokens are issued per asset from the asset&apos;s Connection tab in the{' '}
