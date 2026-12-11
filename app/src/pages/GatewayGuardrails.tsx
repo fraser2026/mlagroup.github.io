@@ -950,8 +950,8 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
       {error ? <Notice tone="risk">{error}</Notice> : null}
       {!cloudflareReady ? (
         <Notice tone="warn">
-          Cloudflare guardrails are not set up for this workspace yet, so data, prompt injection, harmful content and rate
-          limit settings cannot be changed.
+          Optional Cloudflare AI Gateway checks are not set up for this workspace yet, so the Cloudflare AI-classifier
+          and harmful content settings below cannot be changed. All RegAnchor gateway guardrails still work.
         </Notice>
       ) : null}
       {!data.setup.tests ? <Notice tone="quiet">Guardrail tests are not set up for this workspace yet.</Notice> : null}
@@ -1146,6 +1146,16 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
             Deterministic DLP covers validated formats (Luhn cards, IBAN mod-97, UK NI, NHS mod-11, SSN, contact details
             and known secret formats). Unstructured free-text names or obfuscated strings are not caught by deterministic
             patterns alone.
+          </li>
+          <li>
+            Native prompt injection catches known override signatures, hidden Unicode smuggling, role-delimiter spoofing
+            and verbatim system-prompt leaks on non-streamed responses. Novel paraphrased jailbreaks require an AI
+            classifier such as the optional Cloudflare Prompt Guard 2 check.
+          </li>
+          <li>
+            Tool and MCP governance inspects tools and MCP servers declared in the request payload; local tool execution
+            outside the gateway is not intercepted. Rate and token limits count requests recorded by the gateway
+            (excluding guardrail tests) over the configured sliding window.
           </li>
           <li>
             Cloudflare checks take up to about a minute to propagate, add about half a second per request, and are judged

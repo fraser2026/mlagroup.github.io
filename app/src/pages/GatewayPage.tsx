@@ -91,7 +91,7 @@ export function GatewayPage() {
         <div>
           <dt>Route</dt>
           <dd>
-            <StatusLabel tone={routed ? 'ok' : 'warn'}>
+            <StatusLabel tone="ok">
               {routed ? 'Cloudflare AI Gateway' : 'Direct to provider'}
             </StatusLabel>
           </dd>
@@ -118,8 +118,9 @@ export function GatewayPage() {
         <>
           {!routed ? (
             <Notice tone="quiet">
-              Requests are metered, priced, and checked by RegAnchor guardrails (including native data loss prevention
-              and secrets). Optional Cloudflare AI Gateway checks apply when switched on in Guardrails.
+              Requests are metered, priced, and checked by RegAnchor guardrails (DLP, secrets, region lock, rate limits,
+              tool governance and prompt injection). Optional Cloudflare AI Gateway checks apply when switched on in
+              Guardrails.
             </Notice>
           ) : null}
           <GatewayActivity
