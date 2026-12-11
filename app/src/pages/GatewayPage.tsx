@@ -10,6 +10,7 @@ import { GatewayGuardrails } from './GatewayGuardrails'
 import { GatewayInventory } from './GatewayInventory'
 import { GatewayPricing } from './GatewayPricing'
 import { GatewayReconciliation } from './GatewayReconciliation'
+import { PromptCaptureRequest } from './GatewayPostureRequest'
 import styles from './GatewayPage.module.css'
 
 const TABS = [
@@ -127,6 +128,11 @@ export function GatewayPage() {
           <dd>
             {settings?.capture_content ? `On, kept ${settings.content_retention_days} days` : 'Off, metadata only'}
           </dd>
+          <PromptCaptureRequest
+            orgId={org.id}
+            canRequest={canDeleteRegistry}
+            captureOn={!!settings?.capture_content}
+          />
         </div>
         <div>
           <dt>Request records</dt>

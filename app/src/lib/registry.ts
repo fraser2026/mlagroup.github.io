@@ -1064,6 +1064,13 @@ export function formatAuditPlain(
       }
       break
     }
+    case 'gateway_posture_requested': {
+      const days = Number(c.content_retention_days || 0)
+      text = days
+        ? `Requested prompt capture for ${days} days, awaiting RegAnchor review`
+        : 'Requested prompt capture, awaiting RegAnchor review'
+      break
+    }
     case 'gateway_guardrail_preset_applied': {
       const label = String(c.preset_label || c.preset_id || 'industry')
       const rules = Array.isArray(c.rules_applied) ? c.rules_applied.length : 0
