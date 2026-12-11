@@ -19,6 +19,7 @@ import { BrandIcon } from '../icons/BrandIcon'
 import { usePageChrome } from '../ui/shellChrome'
 import { useAuth } from '../auth/AuthProvider'
 import { loadWorkspace } from '../lib/workspace'
+import { formatAuditPlain } from '../lib/registry'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/config'
 import { sb } from '../lib/supabase'
 import styles from './MonitoringPage.module.css'
@@ -36,6 +37,9 @@ type Audit = {
   id: string
   action?: string | null
   entity_type?: string | null
+  entity_id?: string | null
+  changes?: Record<string, unknown> | null
+  user_id?: string | null
   created_at?: string | null
 }
 
@@ -68,6 +72,7 @@ export function MonitoringPage() {
   const [search, setSearch] = useState('')
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [audit, setAudit] = useState<Audit[]>([])
+  const [actors, setActors] = useState<Record<string, string>>({})
   const [usage, setUsage] = useState<Usage[]>([])
   const [mcp, setMcp] = useState<SessionRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -95,7 +100,7 @@ export function MonitoringPage() {
           .limit(50),
         sb
           .from('registry_audit_log')
-          .select('id,action,entity_type,created_at')
+          .select('id,action,entity_type,entity_id,changes,user_id,created_at')
           .eq('org_id', ws.orgId)
           .order('created_at', { ascending: false })
           .limit(40),
@@ -126,9 +131,23 @@ export function MonitoringPage() {
         /* optional */
       }
 
+      const auditRows = (au.data as Audit[]) || []
+      const userIds = Array.from(new Set(auditRows.map((row) => row.user_id).filter((id): id is string => Boolean(id))))
+      const actorMap: Record<string, string> = {}
+      if (userIds.length) {
+        const { data: profiles } = await sb
+          .from('profiles')
+          .select('id,full_name,email')
+          .in('id', userIds)
+        for (const p of (profiles as Array<{ id: string; full_name?: string | null; email?: string | null }> | null) || []) {
+          actorMap[p.id] = p.full_name?.trim() || p.email?.trim() || 'Team member'
+        }
+      }
+
       if (!cancelled) {
         setAlerts((a.data as Alert[]) || [])
-        setAudit((au.data as Audit[]) || [])
+        setAudit(auditRows)
+        setActors(actorMap)
         setUsage((u.data as Usage[]) || [])
         setMcp(sessions.filter((s) => !s.revoked_at))
         setLoading(false)
@@ -149,11 +168,25 @@ export function MonitoringPage() {
     return alerts.filter((a) => `${a.title || ''} ${a.body || ''}`.toLowerCase().includes(q))
   }, [alerts, search])
 
+  const auditText = (a: Audit) =>
+    formatAuditPlain(
+      {
+        action: a.action || 'event',
+        changes: a.changes || undefined,
+        user_id: a.user_id || undefined,
+      },
+      actors,
+    ).text
+
   const filteredAudit = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return audit
-    return audit.filter((a) => `${a.action || ''} ${a.entity_type || ''}`.toLowerCase().includes(q))
-  }, [audit, search])
+    return audit.filter((a) =>
+      `${auditText(a)} ${a.action || ''} ${a.entity_type || ''} ${a.user_id ? actors[a.user_id] || '' : ''}`
+        .toLowerCase()
+        .includes(q),
+    )
+  }, [audit, actors, search])
 
   if (loading) {
     return (
@@ -262,8 +295,11 @@ export function MonitoringPage() {
             empty={<EmptyState title="Quiet" body="Governance actions will stream here." />}
             items={audit.slice(0, 12).map((a) => ({
               id: a.id,
-              title: (a.action || 'event').replace(/_/g, ' '),
-              meta: [a.entity_type, a.created_at ? new Date(a.created_at).toLocaleString() : null]
+              title: auditText(a),
+              meta: [
+                a.user_id ? actors[a.user_id] || null : null,
+                a.created_at ? new Date(a.created_at).toLocaleString('en-GB') : null,
+              ]
                 .filter(Boolean)
                 .join(' · '),
               tone: a.action?.includes('implemented') ? 'ok' : a.action?.includes('revoke') ? 'warn' : 'info',
@@ -291,8 +327,11 @@ export function MonitoringPage() {
             {filteredAudit.map((a) => (
               <LedgerRow
                 key={a.id}
-                title={(a.action || 'event').replace(/_/g, ' ')}
-                description={[a.entity_type, a.created_at ? new Date(a.created_at).toLocaleString() : null]
+                title={auditText(a)}
+                description={[
+                  a.user_id ? actors[a.user_id] || null : null,
+                  a.created_at ? new Date(a.created_at).toLocaleString('en-GB') : null,
+                ]
                   .filter(Boolean)
                   .join(' · ')}
                 meta={<StatusLabel tone="neutral">Audit</StatusLabel>}

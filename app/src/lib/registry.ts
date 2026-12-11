@@ -1049,7 +1049,7 @@ export function formatAuditPlain(
       const name = guardrailLabel(String(c.guardrail || ''))
       const mode = (c.mode || {}) as { from?: string; to?: string }
       const applies = (c.applies_to || {}) as { from?: string; to?: string }
-      const modeWord = (m?: string) => (m === 'block' ? 'block' : m === 'flag' ? 'flag' : 'off')
+      const modeWord = (m?: string) => (m === 'block' ? 'block' : m === 'redact' ? 'redact' : m === 'flag' ? 'flag' : 'off')
       const where = (a?: string) => (a === 'both' ? 'prompts and responses' : a === 'response' ? 'responses' : 'prompts')
       const rate = (c.config || {}) as { limit?: number; interval?: number }
       if (mode.to === 'off') {
@@ -1062,6 +1062,12 @@ export function formatAuditPlain(
       if (rate.limit) {
         text += `, ${Number(rate.limit).toLocaleString('en-GB')} requests per ${rate.interval === 3600 ? 'hour' : rate.interval === 300 ? '5 minutes' : 'minute'}`
       }
+      break
+    }
+    case 'gateway_guardrail_preset_applied': {
+      const label = String(c.preset_label || c.preset_id || 'industry')
+      const rules = Array.isArray(c.rules_applied) ? c.rules_applied.length : 0
+      text = `Applied the ${label} guardrail preset${rules ? ` (${rules} native guardrails)` : ''}`
       break
     }
     case 'gateway_agent_paused':
@@ -1088,13 +1094,15 @@ export function formatAuditPlain(
       const verdict = String(c.verdict || '')
       const result = verdict === 'blocked'
         ? 'blocked'
-        : verdict === 'flagged'
-          ? 'flagged'
-          : verdict === 'allowed'
-            ? 'allowed'
-            : verdict === 'stopped_by_other'
-              ? 'stopped by another guardrail'
-              : 'did not complete'
+        : verdict === 'redacted'
+          ? 'redacted'
+          : verdict === 'flagged'
+            ? 'flagged'
+            : verdict === 'allowed'
+              ? 'allowed'
+              : verdict === 'stopped_by_other'
+                ? 'stopped by another guardrail'
+                : 'did not complete'
       text = `Tested the ${guardrailLabel(String(c.guardrail || ''))} guardrail as ${systemName}: ${result}`
       break
     }
