@@ -343,7 +343,7 @@ serve(async (req) => {
 
     const { data: org, error: orgErr } = await supabase
       .from('organisations')
-      .select('id,name,sector,org_size,plan,subscription_status')
+      .select('id,name,sector,org_size,plan,subscription_status,is_demo')
       .eq('id', orgId)
       .maybeSingle()
 
@@ -1275,6 +1275,8 @@ serve(async (req) => {
         org_size: org.org_size,
         plan: org.plan,
         subscription_status: org.subscription_status,
+        // Only demo organisations carry this flag, so real dossiers keep the same snapshot hash.
+        ...(org.is_demo === true ? { is_demo: true } : {}),
       },
       summary: {
         composite_score: composite,
