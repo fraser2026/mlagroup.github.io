@@ -217,6 +217,33 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
     return savedDirect !== allowDirectAnthropic || savedRegions.join(',') !== curRegions.join(',')
   }
 
+  function isToolDirty() {
+    const saved = state.get('tool_governance')?.config || {}
+    const cur = currentToolConfig()
+    const normList = (v: unknown) => (Array.isArray(v) ? v.map((x) => String(x).trim()).filter(Boolean).join(',') : '')
+    const savedDestructive = saved.block_destructive_patterns !== false
+    const savedPoisoning = saved.block_tool_poisoning !== false
+    return (
+      normList(saved.allowed_tools) !== cur.allowed_tools.join(',') ||
+      normList(saved.blocked_tools) !== cur.blocked_tools.join(',') ||
+      savedDestructive !== cur.block_destructive_patterns ||
+      savedPoisoning !== cur.block_tool_poisoning
+    )
+  }
+
+  function isRateDirty() {
+    const saved = state.get('rate_limit')?.config || {}
+    const cur = currentRateConfig()
+    const numOrNull = (v: unknown) => (Number(v) > 0 ? Number(v) : null)
+    return (
+      numOrNull(saved.limit) !== numOrNull(cur.limit) ||
+      numOrNull(saved.per_agent_limit) !== numOrNull(cur.per_agent_limit) ||
+      numOrNull(saved.token_limit) !== numOrNull(cur.token_limit) ||
+      numOrNull(saved.per_agent_token_limit) !== numOrNull(cur.per_agent_token_limit) ||
+      (Number(saved.interval) || 60) !== cur.interval
+    )
+  }
+
   async function runTest(def: GuardrailDef) {
     if (!agentId) return
     setTests((t) => ({ ...t, [def.key]: { running: true } }))
@@ -880,7 +907,7 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
                 <div className={styles.inline}>
                   <Button
                     size="sm"
-                    variant="ghost"
+                    variant={isToolDirty() ? 'primary' : 'ghost'}
                     type="button"
                     pending={busy === 'set:tool_governance'}
                     onClick={() =>
@@ -900,6 +927,7 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
                       Save and switch on (Block)
                     </Button>
                   ) : null}
+                  {isToolDirty() ? <span className={styles.listMeta}>Unsaved changes</span> : null}
                 </div>
               </form>
             ) : null}
@@ -964,13 +992,34 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
                 <SelectMenu className={styles.window} value={rateWindow} options={RATE_WINDOWS} aria-label="Window" onChange={setRateWindow} />
                 <Button
                   size="sm"
-                  variant="ghost"
-                  type="submit"
+                  variant={isRateDirty() ? 'primary' : 'ghost'}
+                  type="button"
                   pending={busy === 'set:rate_limit'}
                   disabled={!Number(rateLimit) && !Number(rateAgentLimit) && !Number(rateTokenLimit) && !Number(rateAgentTokenLimit)}
+                  onClick={() =>
+                    void run(def.key, 'set:rate_limit', () =>
+                      call('set', {
+                        key: 'rate_limit',
+                        mode: row?.mode || 'off',
+                        config: currentRateConfig(),
+                      }),
+                    )
+                  }
                 >
-                  {row?.mode !== 'off' ? 'Save limits' : 'Switch on (Block)'}
+                  Save limits
                 </Button>
+                {row?.mode === 'off' ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    type="submit"
+                    pending={busy === 'set:rate_limit'}
+                    disabled={!Number(rateLimit) && !Number(rateAgentLimit) && !Number(rateTokenLimit) && !Number(rateAgentTokenLimit)}
+                  >
+                    Save and switch on (Block)
+                  </Button>
+                ) : null}
+                {isRateDirty() ? <span className={styles.listMeta}>Unsaved changes</span> : null}
               </form>
             ) : null}
             <p className={styles.note}>
