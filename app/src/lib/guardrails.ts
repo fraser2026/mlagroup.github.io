@@ -198,9 +198,20 @@ export const GUARDRAILS: GuardrailDef[] = [
     group: 'reganchor',
   },
   {
+    key: 'prompt_injection_native',
+    label: 'Prompt injection and system-prompt leak',
+    line: 'Deterministic fast-path (<2 ms) catching instruction overrides, hidden Unicode smuggling, role spoofing and verbatim system-prompt leaks.',
+    enforcedBy: 'reganchor',
+    evidence: 9,
+    modes: FLAG_BLOCK,
+    appliesTo: BOTH,
+    test: true,
+    group: 'reganchor',
+  },
+  {
     key: 'prompt_injection',
-    label: 'Prompt injection',
-    line: 'Attempts to override the agent\u2019s instructions or extract its system prompt.',
+    label: 'Prompt injection (AI classifier)',
+    line: 'Optional Cloudflare Prompt Guard 2 classifier for semantic override attempts.',
     enforcedBy: 'cloudflare',
     evidence: 9,
     modes: FLAG_BLOCK,
@@ -360,3 +371,118 @@ export function guardrailsCall<T = { ok: true }>(
 ) {
   return invokeEdge<T>('gateway-guardrails', { ...body, action, org_id: orgId }, accessToken)
 }
+
+export type IndustryPresetRule = {
+  key: string
+  mode: GuardrailMode
+  note?: string
+}
+
+export type IndustryPreset = {
+  id: string
+  label: string
+  frameworks: string
+  summary: string
+  rules: IndustryPresetRule[]
+}
+
+export const INDUSTRY_PRESETS: IndustryPreset[] = [
+  {
+    id: 'general',
+    label: 'General business',
+    frameworks: 'UK/EU GDPR, EU AI Act baseline',
+    summary: 'Redacts financial and national IDs, blocks leaked secrets, and flags prompt injection, region drift and high traffic.',
+    rules: [
+      { key: 'registered_model', mode: 'flag' },
+      { key: 'dlp_financial', mode: 'redact' },
+      { key: 'dlp_identifiers', mode: 'redact' },
+      { key: 'dlp_contact_pii', mode: 'flag' },
+      { key: 'dlp_secrets', mode: 'block' },
+      { key: 'prompt_injection_native', mode: 'flag' },
+      { key: 'region_lock', mode: 'flag', note: 'UK/EU Bedrock + Anthropic US' },
+      { key: 'rate_limit', mode: 'flag', note: '120 org / 60 agent req per 5m' },
+    ],
+  },
+  {
+    id: 'financial',
+    label: 'Financial services',
+    frameworks: 'FCA Consumer Duty, PRA SS1/23, DORA, PCI-DSS',
+    summary: 'Blocks payment data, secrets, prompt injection and shell tools, locks EU/UK regions and enforces zero prompt retention.',
+    rules: [
+      { key: 'registered_model', mode: 'block' },
+      { key: 'dlp_financial', mode: 'block' },
+      { key: 'dlp_identifiers', mode: 'redact' },
+      { key: 'dlp_contact_pii', mode: 'flag' },
+      { key: 'dlp_secrets', mode: 'block' },
+      { key: 'prompt_injection_native', mode: 'block' },
+      { key: 'tool_governance', mode: 'block', note: 'Block shell & destructive tools' },
+      { key: 'region_lock', mode: 'block', note: 'UK/EU Bedrock only' },
+      { key: 'rate_limit', mode: 'block', note: '120 org / 60 agent req per 5m' },
+      { key: 'zero_retention', mode: 'block' },
+    ],
+  },
+  {
+    id: 'healthcare',
+    label: 'Healthcare & life sciences',
+    frameworks: 'UK GDPR health data, NHS DSPT, HIPAA',
+    summary: 'Blocks NHS/national IDs, secrets and clinical write tools, redacts contact PII, locks EU/UK regions and zero retention.',
+    rules: [
+      { key: 'registered_model', mode: 'block' },
+      { key: 'dlp_identifiers', mode: 'block' },
+      { key: 'dlp_financial', mode: 'redact' },
+      { key: 'dlp_contact_pii', mode: 'redact' },
+      { key: 'dlp_secrets', mode: 'block' },
+      { key: 'prompt_injection_native', mode: 'block' },
+      { key: 'tool_governance', mode: 'block', note: 'Block clinical write & shell tools' },
+      { key: 'region_lock', mode: 'block', note: 'UK/EU Bedrock only' },
+      { key: 'zero_retention', mode: 'block' },
+    ],
+  },
+  {
+    id: 'legal',
+    label: 'Legal & professional services',
+    frameworks: 'SRA, ABA Formal Opinion 512, client privilege',
+    summary: 'Protects privilege with zero retention and UK/EU region lock, redacts client PII and financial data, and blocks secrets.',
+    rules: [
+      { key: 'registered_model', mode: 'block' },
+      { key: 'dlp_financial', mode: 'redact' },
+      { key: 'dlp_identifiers', mode: 'redact' },
+      { key: 'dlp_contact_pii', mode: 'redact' },
+      { key: 'dlp_secrets', mode: 'block' },
+      { key: 'prompt_injection_native', mode: 'block' },
+      { key: 'region_lock', mode: 'block', note: 'UK/EU Bedrock only' },
+      { key: 'zero_retention', mode: 'block' },
+    ],
+  },
+  {
+    id: 'manufacturing',
+    label: 'Manufacturing & industrial',
+    frameworks: 'ISA/IEC 62443 OT separation, EU CRA',
+    summary: 'Hard-blocks OT/PLC/shell write tools, secrets and prompt injection, pins registered models and caps burst traffic.',
+    rules: [
+      { key: 'registered_model', mode: 'block' },
+      { key: 'dlp_secrets', mode: 'block' },
+      { key: 'dlp_financial', mode: 'flag' },
+      { key: 'dlp_contact_pii', mode: 'flag' },
+      { key: 'prompt_injection_native', mode: 'block' },
+      { key: 'tool_governance', mode: 'block', note: 'Block OT/PLC & shell write tools' },
+      { key: 'rate_limit', mode: 'block', note: '240 org / 120 agent req per 5m' },
+    ],
+  },
+  {
+    id: 'tech',
+    label: 'Technology & SaaS',
+    frameworks: 'SOC 2, ISO 27001, OWASP LLM & Agentic',
+    summary: 'Blocks leaked API keys, prompt injection and shell/destructive MCP tools, redacts customer financial/ID data and caps loops.',
+    rules: [
+      { key: 'registered_model', mode: 'flag' },
+      { key: 'dlp_secrets', mode: 'block' },
+      { key: 'dlp_financial', mode: 'redact' },
+      { key: 'dlp_identifiers', mode: 'redact' },
+      { key: 'dlp_contact_pii', mode: 'flag' },
+      { key: 'prompt_injection_native', mode: 'block' },
+      { key: 'tool_governance', mode: 'block', note: 'Block shell & tool poisoning' },
+      { key: 'rate_limit', mode: 'block', note: '240 org / 120 agent req per 5m' },
+    ],
+  },
+]

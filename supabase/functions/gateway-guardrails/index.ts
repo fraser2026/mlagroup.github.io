@@ -15,6 +15,7 @@ import {
   GUARDRAIL_BY_KEY,
   GUARDRAILS,
   orgGatewayId,
+  PRESET_BY_ID,
   signCheck,
 } from '../_shared/guardrails.ts'
 
@@ -845,6 +846,57 @@ Deno.serve(async (req) => {
         },
       })
       return json({ ok: true, test: result })
+    }
+
+    if (action === 'apply_preset') {
+      const presetId = String(body.preset_id || '').trim()
+      const preset = PRESET_BY_ID.get(presetId)
+      if (!preset) return json({ ok: false, error: 'Unknown industry preset.' }, 400)
+
+      const now = new Date().toISOString()
+      const hasZeroRetention = preset.rules.some((r) => r.key === 'zero_retention' && r.mode === 'block')
+      if (hasZeroRetention) {
+        await supabase
+          .from('org_gateway_settings')
+          .upsert({ org_id: orgId, capture_content: false, updated_at: now }, { onConflict: 'org_id' })
+      }
+
+      const upserts = preset.rules.map((r) => {
+        const def = GUARDRAIL_BY_KEY.get(r.key)
+        const applies: AppliesTo = r.applies_to || (def?.appliesTo.includes('both') ? 'both' : def?.appliesTo[0] || 'prompt')
+        return {
+          org_id: orgId,
+          key: r.key,
+          mode: r.mode,
+          applies_to: applies,
+          config: r.config || {},
+          updated_at: now,
+          updated_by: user.id,
+        }
+      })
+
+      const { error } = await supabase.from('org_guardrails').upsert(upserts, { onConflict: 'org_id,key' })
+      if (error) return json({ ok: false, error: 'Could not apply industry preset.' }, 500)
+
+      await writeAudit(supabase, {
+        org_id: orgId,
+        user_id: user.id,
+        action: 'gateway_guardrail_preset_applied',
+        entity_type: 'organisation',
+        entity_id: orgId,
+        changes: {
+          preset_id: preset.id,
+          preset_label: preset.label,
+          rules_applied: preset.rules.map((r) => `${r.key}:${r.mode}`),
+        },
+      })
+
+      const updatedRows = await loadRows(supabase, orgId)
+      return json({
+        ok: true,
+        preset: { id: preset.id, label: preset.label },
+        guardrails: effectiveRows(updatedRows),
+      })
     }
 
     return json({ ok: false, error: 'Unknown action.' }, 400)

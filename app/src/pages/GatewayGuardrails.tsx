@@ -9,6 +9,7 @@ import {
   GUARDRAIL_COUNT_DAYS,
   GUARDRAIL_GROUPS,
   GUARDRAILS,
+  INDUSTRY_PRESETS,
   MODE_LABEL,
   VERDICT,
   enforcedByLabel,
@@ -83,6 +84,8 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
   const [rowError, setRowError] = useState<Record<string, string>>({})
   const [tests, setTests] = useState<Record<string, TestState>>({})
   const [open, setOpen] = useState<Set<string>>(new Set())
+  const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null)
+  const [presetNotice, setPresetNotice] = useState('')
   const [blockInput, setBlockInput] = useState('')
   const [allowInput, setAllowInput] = useState('')
   const [ruleLabel, setRuleLabel] = useState('')
@@ -961,6 +964,86 @@ export function GatewayGuardrails({ orgId, accessToken, settings, onOpenActivity
           and connect it to the gateway to run tests.
         </Notice>
       ) : null}
+
+      <section className={styles.presets} aria-label="Industry presets">
+        <header className={styles.groupHead}>
+          <h3 className={styles.groupTitle}>Industry presets</h3>
+          <p className={styles.note}>
+            Apply a recommended RegAnchor-native baseline for your sector. All presets stay on Direct to provider and leave your pauses, budgets and custom rules unchanged.
+          </p>
+        </header>
+        <div className={styles.presetGrid}>
+          {INDUSTRY_PRESETS.map((preset) => {
+            const active = selectedPresetId === preset.id
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                className={active ? `${styles.presetCard} ${styles.presetCardActive}` : styles.presetCard}
+                aria-expanded={active}
+                onClick={() => {
+                  setPresetNotice('')
+                  setSelectedPresetId(active ? null : preset.id)
+                }}
+              >
+                <span className={styles.presetName}>{preset.label}</span>
+                <span className={styles.presetMeta}>{preset.frameworks}</span>
+              </button>
+            )
+          })}
+        </div>
+        {presetNotice ? <Notice tone="quiet">{presetNotice}</Notice> : null}
+        {rowError._preset ? <Notice tone="risk">{rowError._preset}</Notice> : null}
+        {(() => {
+          const preset = INDUSTRY_PRESETS.find((p) => p.id === selectedPresetId)
+          if (!preset) return null
+          return (
+            <div className={styles.presetPreview}>
+              <div className={styles.presetPreviewHead}>
+                <div>
+                  <span className={styles.presetName}>{preset.label}</span>
+                  <p className={styles.note}>{preset.summary}</p>
+                </div>
+                <div className={styles.presetActions}>
+                  <Button variant="ghost" size="sm" onClick={() => setSelectedPresetId(null)}>
+                    Cancel
+                  </Button>
+                  {canManage ? (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      pending={busy === `preset:${preset.id}`}
+                      onClick={() =>
+                        void run('_preset', `preset:${preset.id}`, async () => {
+                          await call('apply_preset', { preset_id: preset.id })
+                          onRouteChanged?.()
+                          setSelectedPresetId(null)
+                          setPresetNotice(`Applied the ${preset.label} preset (${preset.rules.length} native guardrails updated). You can adjust any row below.`)
+                        })
+                      }
+                    >
+                      Apply preset
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+              <ul className={styles.presetList}>
+                {preset.rules.map((r) => (
+                  <li key={r.key} className={styles.presetRule}>
+                    <span className={styles.value}>{guardrailLabel(r.key)}</span>
+                    <span className={styles.presetRuleRight}>
+                      {r.note ? <span className={styles.listMeta}>{r.note}</span> : null}
+                      <StatusLabel tone={r.mode === 'block' ? 'risk' : r.mode === 'redact' || r.mode === 'flag' ? 'warn' : 'neutral'}>
+                        {MODE_LABEL[r.mode]}
+                      </StatusLabel>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        })()}
+      </section>
 
       {GUARDRAIL_GROUPS.map((group) => {
         const defs = GUARDRAILS.filter((g) => g.group === group.id)

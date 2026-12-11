@@ -36,6 +36,12 @@ import {
   type NativeDlpRule,
 } from '../_shared/dlp.ts'
 import { inspectAnthropicTools, type ToolGovernanceConfig } from '../_shared/tools.ts'
+import {
+  extractAnthropicSystemText,
+  extractAnthropicUserTexts,
+  scanPromptInjection,
+  scanSystemPromptLeak,
+} from '../_shared/injection.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -126,6 +132,8 @@ type GatewaySettings = {
   native_dlp: NativeDlpRule[]
   /** Native RegAnchor agentic tool & MCP governance rule when enabled. */
   tool_governance: { mode: 'flag' | 'block'; config: ToolGovernanceConfig } | null
+  /** Native RegAnchor deterministic prompt-injection & system-prompt-leak fast-path. */
+  prompt_injection_native: { mode: 'flag' | 'block'; applies_to: 'prompt' | 'response' | 'both' } | null
 }
 
 type UsageDetail = {
@@ -213,6 +221,7 @@ const DEFAULT_SETTINGS: GatewaySettings = {
   cf_modes: new Map(),
   native_dlp: [],
   tool_governance: null,
+  prompt_injection_native: null,
 }
 
 const OUTCOME_BY_REASON: Record<NonNullable<Enforcement['reason']>, Outcome> = {
@@ -303,6 +312,7 @@ async function loadSettings(supabase: Supabase, orgId: string): Promise<GatewayS
   const cfModes = new Map<string, 'flag' | 'block'>()
   const nativeDlp: NativeDlpRule[] = []
   let toolGovernance: { mode: 'flag' | 'block'; config: ToolGovernanceConfig } | null = null
+  let promptInjectionNative: { mode: 'flag' | 'block'; applies_to: 'prompt' | 'response' | 'both' } | null = null
   for (const row of guardrails.data || []) {
     if (NATIVE_DLP_KEYS.has(row.key) && (row.mode === 'flag' || row.mode === 'redact' || row.mode === 'block')) {
       const applies: NativeDlpAppliesTo =
@@ -310,6 +320,9 @@ async function loadSettings(supabase: Supabase, orgId: string): Promise<GatewayS
       nativeDlp.push({ key: row.key as NativeDlpKey, mode: row.mode as NativeDlpMode, applies_to: applies })
     } else if (row.key === 'tool_governance' && (row.mode === 'flag' || row.mode === 'block')) {
       toolGovernance = { mode: row.mode, config: (row.config || {}) as ToolGovernanceConfig }
+    } else if (row.key === 'prompt_injection_native' && (row.mode === 'flag' || row.mode === 'block')) {
+      const applies = row.applies_to === 'prompt' || row.applies_to === 'response' ? row.applies_to : 'both'
+      promptInjectionNative = { mode: row.mode, applies_to: applies }
     } else if (row.key.startsWith('content_s') || row.key === 'prompt_injection') {
       cfModes.set(row.key, row.mode === 'block' ? 'block' : 'flag')
     }
@@ -322,6 +335,7 @@ async function loadSettings(supabase: Supabase, orgId: string): Promise<GatewayS
     cf_modes: cfModes,
     native_dlp: nativeDlp,
     tool_governance: toolGovernance,
+    prompt_injection_native: promptInjectionNative,
   }
 }
 
@@ -1368,6 +1382,41 @@ Deno.serve(async (req) => {
       }
     }
 
+    if (
+      settings.prompt_injection_native &&
+      (settings.prompt_injection_native.applies_to === 'prompt' || settings.prompt_injection_native.applies_to === 'both')
+    ) {
+      const injRes = scanPromptInjection(extractAnthropicUserTexts(body))
+      if (injRes.matched) {
+        const action = settings.prompt_injection_native.mode === 'block' ? 'BLOCK' : 'FLAG'
+        ctx.hits = mergeHits(ctx.hits, [{
+          key: 'prompt_injection_native',
+          action,
+          check: 'REQUEST',
+          source: 'reganchor',
+          detail: injRes.detail,
+          version: injRes.version,
+        }])
+        if (action === 'BLOCK') {
+          ctx.route = 'none'
+          await record({
+            outcome: 'blocked_guardrail_prompt',
+            httpStatus: 400,
+            errorType: 'prompt_injection_blocked',
+            errorCode: injRes.findings[0]?.category || null,
+            usage: emptyUsage(model),
+            dlp: mergeDlp(nativeDlpAction, nativeDlpFindings, null),
+          })
+          return anthropicError(
+            'invalid_request_error',
+            `Request blocked by your organisation's prompt injection policy (${injRes.detail}) in RegAnchor.`,
+            400,
+            ctx.id,
+          )
+        }
+      }
+    }
+
     const gatewayId = settings.cf_gateway_id
     let target: Upstream
     if (awsAccount && awsRegion) {
@@ -1660,6 +1709,53 @@ Deno.serve(async (req) => {
       if (resDlp.mutated) {
         responseBody = JSON.stringify(parsedResponse)
         headers.set('x-reganchor-redacted', [...redactedKeys].join(','))
+      }
+    }
+
+    if (
+      parsedResponse &&
+      settings.prompt_injection_native &&
+      (settings.prompt_injection_native.applies_to === 'response' || settings.prompt_injection_native.applies_to === 'both')
+    ) {
+      const sysText = extractAnthropicSystemText(body)
+      if (sysText.length >= 48) {
+        const contentBlocks = Array.isArray((parsedResponse as { content?: unknown }).content)
+          ? (parsedResponse as { content: unknown[] }).content
+          : []
+        const respText = contentBlocks
+          .filter((b): b is { type?: string; text?: string } => !!b && typeof b === 'object' && (b as { type?: string }).type === 'text')
+          .map((b) => b.text || '')
+          .join('\n')
+        const leakRes = scanSystemPromptLeak(sysText, respText)
+        if (leakRes.matched) {
+          const action = settings.prompt_injection_native.mode === 'block' ? 'BLOCK' : 'FLAG'
+          ctx.hits = mergeHits(ctx.hits, [{
+            key: 'prompt_injection_native',
+            action,
+            check: 'RESPONSE',
+            source: 'reganchor',
+            detail: leakRes.detail,
+            version: leakRes.version,
+          }])
+          if (action === 'BLOCK') {
+            await record({
+              outcome: 'blocked_guardrail_response',
+              httpStatus: 400,
+              errorType: 'system_prompt_leak_blocked',
+              errorCode: 'system_prompt_leak',
+              usage,
+              providerRequestId,
+              aigLogId,
+              dlp: mergeDlp(nativeDlpAction, nativeDlpFindings, cfDlp),
+            })
+            return anthropicError(
+              'invalid_request_error',
+              `Response blocked by your organisation's prompt injection policy (${leakRes.detail}) in RegAnchor.`,
+              400,
+              ctx.id,
+            )
+          }
+        }
       }
     }
 
