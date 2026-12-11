@@ -856,6 +856,20 @@ serve(async (req) => {
       evidenceByAssignment.set(key, list)
     }
 
+    const { data: exceptionRows } = await supabase
+      .from('control_status_exceptions')
+      .select('control_assignment_id,reason,approver_name,granted_at')
+      .eq('org_id', orgId)
+      .is('revoked_at', null)
+    const exceptionByAssignment = new Map<string, Record<string, unknown>>()
+    for (const x of (exceptionRows || []) as Record<string, unknown>[]) {
+      exceptionByAssignment.set(String(x.control_assignment_id || ''), {
+        reason: x.reason || null,
+        approver_name: x.approver_name || null,
+        granted_at: x.granted_at || null,
+      })
+    }
+
     const latestTestByAssignment = new Map<string, Record<string, unknown>>()
     for (const t of (testResultsRes.data || []) as Record<string, unknown>[]) {
       const cid = String(t.control_assignment_id || '')
@@ -915,6 +929,7 @@ serve(async (req) => {
         evidence_provided: provided,
         evidence_count: provided.length,
         latest_test: latestTestByAssignment.get(String(row.id)) || null,
+        status_exception: exceptionByAssignment.get(String(row.id)) || null,
         owner_name: assignee?.full_name || null,
         assigned_at: row.assigned_at || null,
         updated_at: row.updated_at || null,

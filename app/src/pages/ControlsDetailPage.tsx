@@ -119,6 +119,13 @@ type ControlTestResult = {
   source: 'scheduled' | 'manual'
 }
 
+type StatusException = {
+  id: string
+  reason: string
+  approver_name: string
+  granted_at: string
+}
+
 function testResultBadge(r: ControlTestResult): { tone: 'ok' | 'risk' | 'warn' | 'neutral'; label: string } {
   const isStale = (r.status === 'pass' || r.status === 'fail') && new Date(r.fresh_until).getTime() < Date.now()
   if (isStale) return { tone: 'warn', label: 'Stale' }
@@ -190,10 +197,11 @@ export function ControlsDetailPage() {
   const location = useLocation()
   const nav = (location.state || {}) as NavState
   const fromRegistry = nav.from === 'registry'
-  const { session, org, profile, canWriteRegistry } = useAuth()
+  const { session, org, profile, canWriteRegistry, role } = useAuth()
   const orgId = org?.id || null
   const userId = session?.user?.id
   const canWrite = Boolean(canWriteRegistry)
+  const canDecide = role === 'owner' || role === 'admin'
 
   const [assign, setAssign] = useState<Assignment | null>(null)
   const [tasks, setTasks] = useState<ControlTask[]>([])
@@ -201,6 +209,13 @@ export function ControlsDetailPage() {
   const [testResults, setTestResults] = useState<ControlTestResult[]>([])
   const [members, setMembers] = useState<Member[]>([])
   const [support, setSupport] = useState<SupportReq[]>([])
+  const [exception, setException] = useState<StatusException | null>(null)
+  const [exceptionOpen, setExceptionOpen] = useState(false)
+  const [exceptionReason, setExceptionReason] = useState('')
+  const [exceptionApprover, setExceptionApprover] = useState('')
+  const [exceptionError, setExceptionError] = useState('')
+  const [revokeOpen, setRevokeOpen] = useState(false)
+  const [revokeReason, setRevokeReason] = useState('')
   const [responses, setResponses] = useState<Record<string, string>>({})
   const [assignedTo, setAssignedTo] = useState('')
   const [dueDate, setDueDate] = useState('')
@@ -280,37 +295,67 @@ export function ControlsDetailPage() {
     if (!testErr) setTestResults((data as ControlTestResult[]) || [])
   }
 
-  async function toggleStatusMode() {
-    if (!assign || !canWrite || busy) return
-    const nextMode: 'manual' | 'evidence' = assign.status_mode === 'evidence' ? 'manual' : 'evidence'
-    setBusy('mode')
-    try {
-      const { data: res, error: modeErr } = await sb.rpc('set_control_status_mode', {
-        p_assignment_id: assign.id,
-        p_mode: nextMode,
-      })
-      if (modeErr) {
-        pushToast(modeErr.message || 'Could not update status mode.')
-        return
-      }
-      const row = Array.isArray(res) ? res[0] : res
-      setAssign((prev) =>
-        prev
-          ? {
-              ...prev,
-              status_mode: (row?.status_mode as 'manual' | 'evidence') || nextMode,
-              status: row?.status ?? prev.status,
-            }
-          : prev,
-      )
-      pushToast(
-        nextMode === 'evidence'
-          ? 'Status now derives automatically from evidence and tests.'
-          : 'Status switched back to manual.',
-      )
-    } finally {
-      setBusy('')
+  async function grantException() {
+    if (!assign || !canDecide || busy) return
+    const reason = exceptionReason.trim()
+    const approver = exceptionApprover.trim()
+    if (reason.length < 20) {
+      setExceptionError('Give a reason of at least 20 characters.')
+      return
     }
+    if (approver.length < 2) {
+      setExceptionError('Name the approver.')
+      return
+    }
+    setBusy('exception')
+    setExceptionError('')
+    const { data: res, error: err } = await sb.rpc('grant_control_status_exception', {
+      p_assignment_id: assign.id,
+      p_reason: reason,
+      p_approver_name: approver,
+    })
+    setBusy('')
+    if (err) {
+      setExceptionError(err.message)
+      return
+    }
+    const nextStatus = (res as { status?: string } | null)?.status || assign.status || 'not_started'
+    setAssign((prev) => (prev ? { ...prev, status: nextStatus, status_mode: 'evidence' } : prev))
+    setExceptionOpen(false)
+    setExceptionReason('')
+    setExceptionApprover('')
+    await loadException(assign.id)
+    pushToast(
+      nextStatus === 'implemented'
+        ? 'Exception recorded. The control shows as implemented under exception.'
+        : `Exception recorded, but status stays ${nextStatus.replace(/_/g, ' ')} because the latest automated test is not passing.`,
+    )
+  }
+
+  async function revokeException() {
+    if (!exception || !canDecide || busy) return
+    const reason = revokeReason.trim()
+    if (reason.length < 10) {
+      setExceptionError('Give a reason of at least 10 characters to revoke.')
+      return
+    }
+    setBusy('revoke')
+    setExceptionError('')
+    const { data: res, error: err } = await sb.rpc('revoke_control_status_exception', {
+      p_exception_id: exception.id,
+      p_reason: reason,
+    })
+    setBusy('')
+    if (err) {
+      setExceptionError(err.message)
+      return
+    }
+    const nextStatus = (res as { status?: string } | null)?.status || assign?.status || 'not_started'
+    setAssign((prev) => (prev ? { ...prev, status: nextStatus } : prev))
+    setException(null)
+    setRevokeOpen(false)
+    setRevokeReason('')
+    pushToast(`Exception revoked. Status is now ${nextStatus.replace(/_/g, ' ')}.`)
   }
 
   async function runAutomatedTest() {
@@ -331,6 +376,16 @@ export function ControlsDetailPage() {
     } finally {
       setBusy('')
     }
+  }
+
+  async function loadException(assignmentId: string) {
+    const { data } = await sb
+      .from('control_status_exceptions')
+      .select('id,reason,approver_name,granted_at')
+      .eq('control_assignment_id', assignmentId)
+      .is('revoked_at', null)
+      .maybeSingle()
+    setException((data as StatusException) || null)
   }
 
   async function loadSupport(assignmentId: string) {
@@ -380,7 +435,7 @@ export function ControlsDetailPage() {
     const row: Assignment = {
       id: raw.id,
       status: raw.status,
-      status_mode: raw.status_mode || 'manual',
+      status_mode: 'evidence',
       notes: raw.notes,
       due_date: raw.due_date,
       priority: raw.priority,
@@ -474,7 +529,7 @@ export function ControlsDetailPage() {
       }
     }
 
-    await Promise.all([loadEvidence(row.id), loadTestResults(row.id), loadSupport(row.id)])
+    await Promise.all([loadEvidence(row.id), loadTestResults(row.id), loadSupport(row.id), loadException(row.id)])
     setLoading(false)
   }
 
@@ -697,17 +752,17 @@ export function ControlsDetailPage() {
       setError('')
       pushToast('')
     }
-    const newStatus = assign.status === 'not_started' ? 'in_progress' : assign.status
+    // Status is derived from evidence and automated tests, so saving task answers never sets it.
     const { error: err } = await sb
       .from('control_assignments')
-      .update({ task_responses: responses, status: newStatus })
+      .update({ task_responses: responses })
       .eq('id', assign.id)
     if (err) {
       if (!opts?.silent) setBusy('')
       setError(err.message)
       return false
     }
-    setAssign((prev) => (prev ? { ...prev, task_responses: responses, status: newStatus } : prev))
+    setAssign((prev) => (prev ? { ...prev, task_responses: responses } : prev))
     await writeAuditLog({
       orgId,
       userId,
@@ -724,50 +779,6 @@ export function ControlsDetailPage() {
       pushToast('Progress saved.')
     }
     return true
-  }
-
-  async function markImplemented() {
-    if (!assign || !orgId || !userId || !assign.control_id || complete) return
-    if (!canWrite) {
-      setError('View only. You cannot update this control.')
-      return
-    }
-    setBusy('complete')
-    setError('')
-    pushToast('')
-    const saved = await saveProgress({ silent: true })
-    if (!saved) {
-      setBusy('')
-      return
-    }
-    const { error: err } = await sb
-      .from('control_assignments')
-      .update({
-        status: 'implemented',
-        status_mode: 'manual',
-        completed_by: userId,
-        completed_at: new Date().toISOString(),
-      })
-      .eq('id', assign.id)
-    if (err) {
-      setBusy('')
-      setError(err.message)
-      return
-    }
-    setAssign((prev) => (prev ? { ...prev, status: 'implemented' } : prev))
-    await writeAuditLog({
-      orgId,
-      userId,
-      action: 'control_implemented',
-      entityType: 'governance_control',
-      entityId: assign.control_id,
-      changes: {
-        _actor_name: actorName(profile, session?.user?.email),
-        control: ctrl?.title,
-      },
-    })
-    setBusy('')
-    pushToast('Marked as implemented.')
   }
 
   async function uploadEvidence(file: File) {
@@ -1145,27 +1156,86 @@ export function ControlsDetailPage() {
               >
                 Save progress
               </Button>
-              <Button
-                variant="ghost"
-                pending={busy === 'mode'}
-                disabled={!canWrite}
-                onClick={() => void toggleStatusMode()}
-              >
-                {assign?.status_mode === 'evidence' ? 'Status: from evidence' : 'Derive status from evidence'}
-              </Button>
-              <Button
-                pending={busy === 'complete'}
-                disabled={!canWrite || complete}
-                onClick={() => void markImplemented()}
-              >
-                {complete ? 'Implemented' : 'Mark as implemented'}
-              </Button>
+              {!complete && !exception && canWrite && canDecide ? (
+                <Button variant="ghost" onClick={() => setExceptionOpen((v) => !v)}>
+                  {exceptionOpen ? 'Cancel exception' : 'Record exception'}
+                </Button>
+              ) : null}
             </div>
-            {assign?.status_mode === 'evidence' ? (
-              <p className={styles.workHint}>
-                Status updates automatically from reviewed uploads and automated tests. Marking as implemented manually
-                switches back to manual mode and logs an override.
-              </p>
+            <p className={styles.workHint}>
+              Status comes from accepted evidence and automated tests. A control shows as implemented only with accepted
+              evidence, a passing automated test, or a recorded exception.
+            </p>
+            {!complete && !exception && !canDecide ? (
+              <p className={styles.workHint}>Only an organisation owner or admin can record an exception.</p>
+            ) : null}
+
+            {exception ? (
+              <div className={styles.exceptionBox}>
+                <div className={styles.workSub}>Recorded exception</div>
+                <p className={styles.exceptionText}>{exception.reason}</p>
+                <p className={styles.workHint}>
+                  Approved by {exception.approver_name} on {new Date(exception.granted_at).toLocaleDateString('en-GB')}.
+                  Shown on the dossier.
+                </p>
+                {canDecide ? (
+                  <>
+                    <div className={styles.actions}>
+                      <Button variant="ghost" size="sm" onClick={() => setRevokeOpen((v) => !v)}>
+                        {revokeOpen ? 'Cancel revoke' : 'Revoke exception'}
+                      </Button>
+                    </div>
+                    {revokeOpen ? (
+                      <>
+                        <label className={styles.fieldControl}>
+                          <span>Reason for revoking (at least 10 characters)</span>
+                          <textarea rows={2} value={revokeReason} onChange={(e) => setRevokeReason(e.target.value)} />
+                        </label>
+                        {exceptionError ? <p className={styles.saveNoteErr}>{exceptionError}</p> : null}
+                        <div className={styles.actions}>
+                          <Button pending={busy === 'revoke'} onClick={() => void revokeException()}>
+                            Revoke exception
+                          </Button>
+                        </div>
+                      </>
+                    ) : null}
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+
+            {!exception && exceptionOpen ? (
+              <div className={styles.exceptionBox}>
+                <div className={styles.workSub}>Record an exception</div>
+                <p className={styles.workHint}>
+                  Use this only when evidence cannot be provided yet. The reason and approver are kept in the audit log
+                  and shown on the dossier until revoked.
+                </p>
+                <label className={styles.fieldControl}>
+                  <span>Reason (at least 20 characters)</span>
+                  <textarea
+                    rows={3}
+                    value={exceptionReason}
+                    placeholder="Why this control is implemented without evidence yet, and when evidence is expected"
+                    onChange={(e) => setExceptionReason(e.target.value)}
+                  />
+                </label>
+                <label className={styles.fieldControl}>
+                  <span>Approver name</span>
+                  <input
+                    type="text"
+                    value={exceptionApprover}
+                    placeholder="Name of the person who approved this"
+                    onChange={(e) => setExceptionApprover(e.target.value)}
+                  />
+                </label>
+                {exceptionError ? <p className={styles.saveNoteErr}>{exceptionError}</p> : null}
+                <div className={styles.actions}>
+                  <Button pending={busy === 'exception'} onClick={() => void grantException()}>
+                    Record exception
+                  </Button>
+                </div>
+              </div>
             ) : null}
           </div>
         </Section>

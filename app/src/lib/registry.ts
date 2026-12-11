@@ -948,6 +948,12 @@ export function formatAuditPlain(
       }
       break
     }
+    case 'control_status_exception_granted':
+      text = `Recorded a status exception for ${String(c.control || 'a control')}, approved by ${String(c.approver_name || 'a named approver')}: ${String(c.reason || '')}`
+      break
+    case 'control_status_exception_revoked':
+      text = `Revoked the status exception for ${String(c.control || 'a control')}, previously approved by ${String(c.approver_name || 'a named approver')}: ${String(c.reason || '')}`
+      break
     case 'evidence_uploaded':
       text = `Uploaded evidence "${String(c.file_name || 'file')}" for ${String(c.control || 'a control')}`
       break

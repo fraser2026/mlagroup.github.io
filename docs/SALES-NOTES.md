@@ -10,8 +10,8 @@ Rules for entries:
 
 ## 11 Dec 2026
 
-- **Opt-in control status derived from evidence.** On any control you can switch status mode to derive status automatically from accepted evidence documents and fresh automated tests, or switch back to manual status at any time. Every status or mode change is recorded in the audit trail.
-  - Limits: existing controls stay in manual mode until you opt in. Design controls still require accepted documentary evidence; operation controls (currently Control 2 and Control 9) can derive status from passing automated tests.
+- **Implemented status needs evidence.** A control shows as implemented only when it has an accepted document, a passing automated test, or a recorded exception. Status follows accepted evidence and automated tests, and implemented cannot be set by hand.
+  - Limits: design controls need an accepted document; operation controls (currently Control 2 and Control 9) can also use a passing automated test. Controls marked implemented without evidence now show as not started or in progress until evidence is accepted. An exception needs a reason and a named approver, appears on the dossier, and only organisation owners and admins can record or revoke one.
 - **Automated control test results in the AI Governance Dossier.** When a control has a recorded automated test result, the dossier includes the latest outcome, date and summary alongside the control's evidence status.
   - Limits: signed PDF rendering requires the updated dossier template on the PDF renderer (`main` branch).
 - **Complete asset audit trail for scoping, controls and evidence.** Each asset's Audit log tab now records scoping fact updates, scoping inferences, controls added from scoping, control status and mode changes, evidence uploads and evidence reviews in one chronological timeline.
