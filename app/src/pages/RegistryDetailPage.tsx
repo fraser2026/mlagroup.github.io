@@ -258,6 +258,8 @@ export function RegistryDetailPage() {
   const [runTestsBusy, setRunTestsBusy] = useState(false)
   const [assigneeNames, setAssigneeNames] = useState<Record<string, string>>({})
   const [audit, setAudit] = useState<AuditEntry[]>([])
+  const [orgAudit, setOrgAudit] = useState<AuditEntry[] | null>(null)
+  const [includeOrgAudit, setIncludeOrgAudit] = useState(false)
   const [auditNames, setAuditNames] = useState<Record<string, string>>({})
   const [apiKey, setApiKey] = useState('')
   const [tokenLabel, setTokenLabel] = useState('')
@@ -1855,21 +1857,73 @@ export function RegistryDetailPage() {
 
       {tab === 'audit' ? (
         <Section id="audit">
-          {audit.length === 0 ? (
-            <EmptyState title="No audit entries" body="Entries are created automatically on system changes." />
-          ) : (
-            <Timeline
-              items={audit.map((entry) => {
-                const a = formatAuditPlain(entry, auditNames)
-                return {
-                  id: entry.id,
-                  title: a.text,
-                  meta: `${a.who}${entry.created_at ? ` · ${new Date(entry.created_at).toLocaleString('en-GB')}` : ''}`,
-                  tone: 'info' as const,
-                }
-              })}
-            />
-          )}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--ra-text-2)', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={includeOrgAudit}
+                onChange={async (e) => {
+                  const next = e.target.checked
+                  setIncludeOrgAudit(next)
+                  if (next && orgAudit === null && org?.id) {
+                    const { data: rows } = await sb
+                      .from('registry_audit_log')
+                      .select('id,action,entity_type,entity_id,changes,user_id,created_at')
+                      .eq('org_id', org.id)
+                      .eq('entity_type', 'organisation')
+                      .order('created_at', { ascending: false })
+                      .limit(30)
+                    const list = (rows as AuditEntry[]) || []
+                    setOrgAudit(list)
+                    const missing = Array.from(
+                      new Set(list.map((r) => r.user_id).filter((u): u is string => Boolean(u && !auditNames[u]))),
+                    )
+                    if (missing.length) {
+                      const { data: profiles } = await sb.from('profiles').select('id,full_name,email').in('id', missing)
+                      if (profiles?.length) {
+                        setAuditNames((prev) => {
+                          const merged = { ...prev }
+                          for (const p of profiles as Array<{ id: string; full_name?: string | null; email?: string | null }>) {
+                            merged[p.id] = p.full_name?.trim() || p.email?.trim() || 'Team member'
+                          }
+                          return merged
+                        })
+                      }
+                    }
+                  }
+                }}
+              />
+              Include organisation policy changes
+            </label>
+          </div>
+          {(() => {
+            const combined = includeOrgAudit && orgAudit
+              ? [...audit, ...orgAudit].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
+              : audit
+            if (combined.length === 0) {
+              return <EmptyState title="No audit entries" body="Entries are created automatically on system changes." />
+            }
+            return (
+              <Timeline
+                items={combined.map((entry) => {
+                  const a = formatAuditPlain(entry, auditNames)
+                  const isOrg = (entry as AuditEntry & { entity_type?: string | null }).entity_type === 'organisation'
+                  return {
+                    id: entry.id,
+                    title: a.text,
+                    meta: [
+                      isOrg ? 'Organisation policy' : null,
+                      a.who,
+                      entry.created_at ? new Date(entry.created_at).toLocaleString('en-GB') : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · '),
+                    tone: 'info' as const,
+                  }
+                })}
+              />
+            )
+          })()}
         </Section>
       ) : null}
 
