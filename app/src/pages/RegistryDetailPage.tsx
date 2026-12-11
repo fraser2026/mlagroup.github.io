@@ -366,7 +366,7 @@ export function RegistryDetailPage() {
           .select('*')
           .eq('system_id', id)
           .order('requested_at', { ascending: false }),
-        sb.from('registry_audit_log').select('*').eq('entity_id', id).order('created_at', { ascending: false }),
+        sb.rpc('asset_audit_log', { p_system_id: id }),
         connectorSlug
           ? sb
               .from('provider_connections')

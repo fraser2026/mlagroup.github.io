@@ -912,6 +912,53 @@ export function formatAuditPlain(
     case 'control_implemented':
       text = `Marked ${c.control || 'a control'} as implemented`
       break
+    case 'scoping_facts_updated': {
+      const fields = Array.isArray(c.changed_fields) ? (c.changed_fields as string[]) : []
+      const nice = fields.map((f) => f.replace(/_/g, ' '))
+      text = nice.length
+        ? `Updated scoping facts for ${systemName}: ${nice.join(', ')}`
+        : `Confirmed scoping facts for ${systemName}`
+      break
+    }
+    case 'scoping_facts_inferred':
+      text = `Inferred scoping facts for ${systemName} from the latest assessment`
+      break
+    case 'applicability_controls_applied': {
+      const n = Number(c.added_count || 0)
+      const added = Array.isArray(c.added) ? (c.added as { control_number?: number; title?: string }[]) : []
+      const names = added
+        .map((x) => (x.control_number != null ? `Control ${x.control_number}: ${x.title || ''}` : x.title || ''))
+        .filter(Boolean)
+      text = names.length
+        ? `Added ${n === 1 ? '1 control' : `${n} controls`} from scoping (${names.join('; ')})`
+        : `Added ${n} controls from scoping for ${systemName}`
+      break
+    }
+    case 'control_status_updated': {
+      const ctrl = String(c.control || 'a control')
+      const modeChanged = c.from_mode && c.to_mode && c.from_mode !== c.to_mode
+      const statusChanged = c.from_status !== c.to_status
+      const statusLabel = (s: unknown) => String(s || '').replace(/_/g, ' ')
+      if (modeChanged && statusChanged) {
+        text = `Switched ${ctrl} to ${c.to_mode === 'evidence' ? 'evidence-derived status' : 'manual status'} and updated status from ${statusLabel(c.from_status)} to ${statusLabel(c.to_status)}`
+      } else if (modeChanged) {
+        text = `Switched ${ctrl} to ${c.to_mode === 'evidence' ? 'evidence-derived status' : 'manual status'}`
+      } else {
+        text = `Updated ${ctrl} status from ${statusLabel(c.from_status)} to ${statusLabel(c.to_status)}`
+      }
+      break
+    }
+    case 'evidence_uploaded':
+      text = `Uploaded evidence "${String(c.file_name || 'file')}" for ${String(c.control || 'a control')}`
+      break
+    case 'evidence_reviewed': {
+      const ctrl = String(c.control || 'a control')
+      const file = String(c.file_name || 'evidence')
+      const toStatus = String(c.to_status || 'reviewed').replace(/_/g, ' ')
+      const note = c.note ? `: ${String(c.note)}` : ''
+      text = `Marked "${file}" on ${ctrl} as ${toStatus}${note}`
+      break
+    }
     case 'mla_review_updated':
       text = `RegAnchor updated assessment status to ${c.status || 'updated'}`
       break

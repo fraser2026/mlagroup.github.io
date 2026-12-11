@@ -68,6 +68,7 @@ type Control = {
 type Assignment = {
   id: string
   status?: string | null
+  status_mode?: 'manual' | 'evidence' | null
   notes?: string | null
   due_date?: string | null
   priority?: string | null
@@ -279,6 +280,39 @@ export function ControlsDetailPage() {
     if (!testErr) setTestResults((data as ControlTestResult[]) || [])
   }
 
+  async function toggleStatusMode() {
+    if (!assign || !canWrite || busy) return
+    const nextMode: 'manual' | 'evidence' = assign.status_mode === 'evidence' ? 'manual' : 'evidence'
+    setBusy('mode')
+    try {
+      const { data: res, error: modeErr } = await sb.rpc('set_control_status_mode', {
+        p_assignment_id: assign.id,
+        p_mode: nextMode,
+      })
+      if (modeErr) {
+        pushToast(modeErr.message || 'Could not update status mode.')
+        return
+      }
+      const row = Array.isArray(res) ? res[0] : res
+      setAssign((prev) =>
+        prev
+          ? {
+              ...prev,
+              status_mode: (row?.status_mode as 'manual' | 'evidence') || nextMode,
+              status: row?.status ?? prev.status,
+            }
+          : prev,
+      )
+      pushToast(
+        nextMode === 'evidence'
+          ? 'Status now derives automatically from evidence and tests.'
+          : 'Status switched back to manual.',
+      )
+    } finally {
+      setBusy('')
+    }
+  }
+
   async function runAutomatedTest() {
     if (!assign || !orgId || !canWrite || busy) return
     setBusy('test')
@@ -314,7 +348,7 @@ export function ControlsDetailPage() {
     const { data, error: loadErr } = await sb
       .from('control_assignments')
       .select(
-        'id,status,notes,due_date,priority,assigned_to,assigned_by,assigned_at,control_id,system_id,task_responses,governance_controls(id,title,control_number,reference,control_type,pillar,description,purpose,evidence_types,is_org_level),ai_systems(name)',
+        'id,status,status_mode,notes,due_date,priority,assigned_to,assigned_by,assigned_at,control_id,system_id,task_responses,governance_controls(id,title,control_number,reference,control_type,pillar,description,purpose,evidence_types,is_org_level),ai_systems(name)',
       )
       .eq('id', id)
       .eq('org_id', orgId)
@@ -330,6 +364,7 @@ export function ControlsDetailPage() {
     const raw = data as unknown as {
       id: string
       status?: string | null
+      status_mode?: 'manual' | 'evidence' | null
       notes?: string | null
       due_date?: string | null
       priority?: string | null
@@ -345,6 +380,7 @@ export function ControlsDetailPage() {
     const row: Assignment = {
       id: raw.id,
       status: raw.status,
+      status_mode: raw.status_mode || 'manual',
       notes: raw.notes,
       due_date: raw.due_date,
       priority: raw.priority,
@@ -708,6 +744,7 @@ export function ControlsDetailPage() {
       .from('control_assignments')
       .update({
         status: 'implemented',
+        status_mode: 'manual',
         completed_by: userId,
         completed_at: new Date().toISOString(),
       })
@@ -1109,6 +1146,14 @@ export function ControlsDetailPage() {
                 Save progress
               </Button>
               <Button
+                variant="ghost"
+                pending={busy === 'mode'}
+                disabled={!canWrite}
+                onClick={() => void toggleStatusMode()}
+              >
+                {assign?.status_mode === 'evidence' ? 'Status: from evidence' : 'Derive status from evidence'}
+              </Button>
+              <Button
                 pending={busy === 'complete'}
                 disabled={!canWrite || complete}
                 onClick={() => void markImplemented()}
@@ -1116,6 +1161,12 @@ export function ControlsDetailPage() {
                 {complete ? 'Implemented' : 'Mark as implemented'}
               </Button>
             </div>
+            {assign?.status_mode === 'evidence' ? (
+              <p className={styles.workHint}>
+                Status updates automatically from reviewed uploads and automated tests. Marking as implemented manually
+                switches back to manual mode and logs an override.
+              </p>
+            ) : null}
           </div>
         </Section>
 

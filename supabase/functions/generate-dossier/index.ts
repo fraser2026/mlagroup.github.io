@@ -559,6 +559,7 @@ serve(async (req) => {
       membersRes,
       scoreRes,
       connectionsRes,
+      testResultsRes,
     ] = await Promise.all([
       supabase
         .from('ai_systems')
@@ -629,6 +630,12 @@ serve(async (req) => {
         .select('asset_id,status')
         .eq('org_id', orgId)
         .neq('status', 'revoked'),
+      supabase
+        .from('control_test_results')
+        .select('control_assignment_id,test_key,status,summary,checked_at,fresh_until,source')
+        .eq('org_id', orgId)
+        .order('checked_at', { ascending: false })
+        .limit(400),
     ])
 
     const connByAsset = new Map<string, string>()
@@ -849,6 +856,20 @@ serve(async (req) => {
       evidenceByAssignment.set(key, list)
     }
 
+    const latestTestByAssignment = new Map<string, Record<string, unknown>>()
+    for (const t of (testResultsRes.data || []) as Record<string, unknown>[]) {
+      const cid = String(t.control_assignment_id || '')
+      if (!cid || latestTestByAssignment.has(cid)) continue
+      latestTestByAssignment.set(cid, {
+        test_key: t.test_key || null,
+        status: t.status || null,
+        summary: t.summary || null,
+        checked_at: t.checked_at || null,
+        fresh_until: t.fresh_until || null,
+        source: t.source || null,
+      })
+    }
+
     const controlDefs = new Map<string, Record<string, unknown>>()
     const controls = (controlsRes.data || []).map((row: Record<string, unknown>) => {
       const gc = asOne(row.governance_controls as Record<string, unknown> | Record<string, unknown>[] | null) || {}
@@ -893,6 +914,7 @@ serve(async (req) => {
         suggested_evidence: suggested,
         evidence_provided: provided,
         evidence_count: provided.length,
+        latest_test: latestTestByAssignment.get(String(row.id)) || null,
         owner_name: assignee?.full_name || null,
         assigned_at: row.assigned_at || null,
         updated_at: row.updated_at || null,

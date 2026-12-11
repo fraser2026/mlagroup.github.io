@@ -8,6 +8,14 @@ Rules for entries:
 - One bold headline, one or two plain sentences on what the client gets. No hype, no em dashes, sentence case.
 - Add a "Limits" line when a claim needs a qualifier to stay accurate. Accuracy beats reach: our buyers answer to the FCA and MFSA.
 
+## 11 Dec 2026
+
+- **Opt-in control status derived from evidence.** On any control you can switch status mode to derive status automatically from accepted evidence documents and fresh automated tests, or switch back to manual status at any time. Every status or mode change is recorded in the audit trail.
+  - Limits: existing controls stay in manual mode until you opt in. Design controls still require accepted documentary evidence; operation controls (currently Control 2 and Control 9) can derive status from passing automated tests.
+- **Automated control test results in the AI Governance Dossier.** When a control has a recorded automated test result, the dossier includes the latest outcome, date and summary alongside the control's evidence status.
+  - Limits: signed PDF rendering requires the updated dossier template on the PDF renderer (`main` branch).
+- **Complete asset audit trail for scoping, controls and evidence.** Each asset's Audit log tab now records scoping fact updates, scoping inferences, controls added from scoping, control status and mode changes, evidence uploads and evidence reviews in one chronological timeline.
+
 ## 10 Dec 2026
 
 - **Dedicated Evidence page in Governance navigation.** View all automated control test results and uploaded evidence documents across your organisation in one place, filter by control or asset, and run all automated tests on demand.
