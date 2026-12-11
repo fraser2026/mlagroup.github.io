@@ -631,6 +631,11 @@ export function RegistryDetailPage() {
         pushToast(runErr.message || 'Could not run automated tests.')
         return
       }
+      await sb.rpc('run_guardrail_control_tests', {
+        p_org_id: org.id,
+        p_system_id: id,
+        p_source: 'manual',
+      })
       const { data: evidenceRows, error: evidenceErr } = await sb.rpc('control_evidence_state', { p_system_id: id })
       if (!evidenceErr) {
         const evidenceMap: Record<string, EvidenceStateRow> = {}

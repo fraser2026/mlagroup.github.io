@@ -190,8 +190,13 @@ export function EvidencePage() {
         pushToast(runErr.message || 'Could not run automated tests.')
         return
       }
+      const { data: ranGuardrails } = await sb.rpc('run_guardrail_control_tests', {
+        p_org_id: orgId,
+        p_system_id: null,
+        p_source: 'manual',
+      })
       await loadAll()
-      const count = Array.isArray(ran) ? ran.length : 0
+      const count = (Array.isArray(ran) ? ran.length : 0) + (Array.isArray(ranGuardrails) ? ranGuardrails.length : 0)
       pushToast(
         count > 0
           ? `Ran ${count} automated control test${count === 1 ? '' : 's'}.`

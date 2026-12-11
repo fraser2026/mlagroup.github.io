@@ -371,6 +371,11 @@ export function ControlsDetailPage() {
         pushToast(runErr.message || 'Could not run automated test.')
         return
       }
+      await sb.rpc('run_guardrail_control_tests', {
+        p_org_id: orgId,
+        p_system_id: assign.system_id || null,
+        p_source: 'manual',
+      })
       await loadTestResults(assign.id)
       pushToast('Automated test completed.')
     } finally {
