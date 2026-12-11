@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { BrandLoader, Notice, PageFrame, PageHeader, Section, StatusLabel, Tabs } from '../ui'
+import { BrandLoader, Notice, PageFrame, PageHeader, Section, Tabs } from '../ui'
 import { usePageChrome } from '../ui/shellChrome'
 import { useAuth } from '../auth/AuthProvider'
 import { loadGatewaySettings, type EventFilter, type GatewaySettings } from '../lib/gateway'
@@ -10,7 +10,7 @@ import { GatewayGuardrails } from './GatewayGuardrails'
 import { GatewayInventory } from './GatewayInventory'
 import { GatewayPricing } from './GatewayPricing'
 import { GatewayReconciliation } from './GatewayReconciliation'
-import { PromptCaptureRequest } from './GatewayPostureRequest'
+import { GatewayPosture } from './GatewayPosture'
 import styles from './GatewayPage.module.css'
 
 const TABS = [
@@ -110,35 +110,7 @@ export function GatewayPage() {
     <PageFrame railItems={railItems}>
       <PageHeader title="Monitoring" description={description} />
 
-      <dl className={styles.posture}>
-        <div>
-          <dt>Route</dt>
-          <dd>
-            <StatusLabel tone="ok">
-              {routed ? 'Cloudflare AI Gateway' : 'Direct to provider'}
-            </StatusLabel>
-          </dd>
-        </div>
-        <div>
-          <dt>If the gateway is unavailable</dt>
-          <dd>{settings?.fail_mode === 'closed' ? 'Block requests' : 'Send direct, recorded'}</dd>
-        </div>
-        <div>
-          <dt>Prompt capture</dt>
-          <dd>
-            {settings?.capture_content ? `On, kept ${settings.content_retention_days} days` : 'Off, metadata only'}
-          </dd>
-          <PromptCaptureRequest
-            orgId={org.id}
-            canRequest={canDeleteRegistry}
-            captureOn={!!settings?.capture_content}
-          />
-        </div>
-        <div>
-          <dt>Request records</dt>
-          <dd>Kept {settings?.event_retention_days ?? 400} days</dd>
-        </div>
-      </dl>
+      <GatewayPosture orgId={org.id} routed={routed} settings={settings} canRequest={canDeleteRegistry} />
 
       <Tabs items={TABS} value={tab} onChange={changeTab} className={styles.tabs} />
 

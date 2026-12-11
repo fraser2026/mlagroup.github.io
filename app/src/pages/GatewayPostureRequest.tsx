@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Button, Drawer, Notice, SelectMenu } from '../ui'
 import type { SelectOption } from '../ui'
 import { sb } from '../lib/supabase'
@@ -124,84 +125,91 @@ export function PromptCaptureRequest({ orgId, canRequest, captureOn }: Props) {
       <button type="button" className={styles.link} onClick={() => setOpen(true)}>
         Request prompt capture
       </button>
-      <Drawer
-        open={open}
-        title="Request prompt capture"
-        description={
-          sent ? undefined : 'RegAnchor reviews every request before prompt capture is switched on for your organisation.'
-        }
-        onClose={close}
-        footer={
-          sent ? (
-            <Button size="sm" onClick={close}>
-              Done
-            </Button>
-          ) : (
-            <>
-              <Button variant="ghost" size="sm" onClick={close} disabled={busy}>
-                Cancel
+      {/* Portal: the drawer must not inherit the layout of the strip it is opened from. */}
+      {createPortal(
+        <Drawer
+          open={open}
+          title="Request prompt capture"
+          description={
+            sent ? undefined : 'RegAnchor reviews every request before prompt capture is switched on for your organisation.'
+          }
+          onClose={close}
+          footer={
+            sent ? (
+              <Button size="sm" onClick={close}>
+                Done
               </Button>
-              <Button size="sm" pending={busy} onClick={() => void submit()}>
-                Send request
-              </Button>
-            </>
-          )
-        }
-      >
-        {sent ? (
-          <Notice tone="quiet">
-            Request sent. It shows here until RegAnchor has reviewed it, and it is recorded in your audit trail.
-          </Notice>
-        ) : (
-          <div className={styles.form}>
-            {error ? <Notice tone="risk">{error}</Notice> : null}
-
-            <p className={styles.body}>
-              Once on, prompts and responses are stored privately for the period you choose. Only owners and admins can
-              open them, and each view is recorded in the audit trail. Captured content is not shown after its
-              retention period ends.
-            </p>
-
-            <div className={styles.field}>
-              Keep captured content for
-              <SelectMenu
-                value={days}
-                options={RETENTION}
-                onChange={setDays}
-                disabled={busy}
-                aria-label="Retention period"
-              />
+            ) : (
+              <>
+                <Button variant="ghost" size="sm" onClick={close} disabled={busy}>
+                  Cancel
+                </Button>
+                <Button size="sm" pending={busy} onClick={() => void submit()}>
+                  Send request
+                </Button>
+              </>
+            )
+          }
+        >
+          {sent ? (
+            <div className={styles.sent}>
+              <p className={styles.sentTitle}>Request sent</p>
+              <p className={styles.body}>
+                It shows here until RegAnchor has reviewed it. The request is recorded in your audit trail.
+              </p>
             </div>
+          ) : (
+            <div className={styles.form}>
+              {error ? <Notice tone="risk">{error}</Notice> : null}
 
-            <label className={styles.field} htmlFor={ids.note}>
-              Why you need it (optional)
-              <textarea
-                id={ids.note}
-                className={styles.textarea}
-                value={note}
-                maxLength={500}
-                placeholder="For example: reviewing a regulator query about a specific agent."
-                onChange={(e) => setNote(e.target.value)}
-                disabled={busy}
-              />
-            </label>
+              <p className={styles.body}>
+                Once on, prompts and responses are stored privately for the period you choose. Only owners and admins
+                can open them, and each view is recorded in the audit trail. Captured content is not shown after its
+                retention period ends.
+              </p>
 
-            <label className={styles.check} htmlFor={ids.agree}>
-              <input
-                id={ids.agree}
-                type="checkbox"
-                checked={agree}
-                onChange={(e) => setAgree(e.target.checked)}
-                disabled={busy}
-              />
-              <span>
-                We understand captured prompts and responses can contain personal or confidential information, and that
-                we are responsible for how they are used.
-              </span>
-            </label>
-          </div>
-        )}
-      </Drawer>
+              <div className={styles.field}>
+                Keep captured content for
+                <SelectMenu
+                  value={days}
+                  options={RETENTION}
+                  onChange={setDays}
+                  disabled={busy}
+                  aria-label="Retention period"
+                />
+              </div>
+
+              <label className={styles.field} htmlFor={ids.note}>
+                Why you need it (optional)
+                <textarea
+                  id={ids.note}
+                  className={styles.textarea}
+                  value={note}
+                  maxLength={500}
+                  placeholder="For example: reviewing a regulator query about a specific agent."
+                  onChange={(e) => setNote(e.target.value)}
+                  disabled={busy}
+                />
+              </label>
+
+              <label className={styles.check} htmlFor={ids.agree}>
+                <input
+                  id={ids.agree}
+                  type="checkbox"
+                  checked={agree}
+                  onChange={(e) => setAgree(e.target.checked)}
+                  disabled={busy}
+                />
+                <span>
+                  We understand captured prompts and responses can contain personal or confidential information, and
+                  that we are responsible for how they are used.
+                </span>
+              </label>
+            </div>
+          )}
+        </Drawer>,
+        document.body,
+      )}
     </>
   )
 }

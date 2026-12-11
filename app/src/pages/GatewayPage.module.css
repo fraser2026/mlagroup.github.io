@@ -7,8 +7,11 @@
   border-bottom: 1px solid var(--ra-line);
 }
 
-.posture div {
+/* Direct children only, so nothing rendered inside a column (such as a drawer) inherits these rules.
+   Rows sit at the top of each column so every value lines up on the same baseline. */
+.posture > div {
   display: grid;
+  align-content: start;
   gap: 4px;
   min-width: 0;
 }
