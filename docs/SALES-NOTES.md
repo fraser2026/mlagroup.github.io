@@ -8,6 +8,11 @@ Rules for entries:
 - One bold headline, one or two plain sentences on what the client gets. No hype, no em dashes, sentence case.
 - Add a "Limits" line when a claim needs a qualifier to stay accurate. Accuracy beats reach: our buyers answer to the FCA and MFSA.
 
+## 12 Dec 2026
+
+- **Turn off prompt capture from Monitoring, and email updates on requests.** Owners and admins can turn prompt capture off immediately from the Monitoring page without waiting for RegAnchor approval, with an entry recorded in the audit trail. Requesters also receive an email when RegAnchor approves or declines a prompt capture request.
+  - Limits: turning prompt capture off stops new prompts and responses from being stored; content already captured remains private until its retention period ends and is deleted by the hourly purge. Turning capture back on requires a new request.
+
 ## 11 Dec 2026
 
 - **Request prompt capture from Monitoring.** Owners and admins can ask RegAnchor to switch on prompt capture, suggesting how long captured prompts and responses should be kept (7, 14 or 30 days) and adding an optional reason. RegAnchor reviews every request before capture is switched on for that organisation, and each request is recorded in the audit trail.

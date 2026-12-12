@@ -174,10 +174,19 @@ export function PostureRequestsPanel({ onPendingCount }: { onPendingCount?: (n: 
       setDrawerError(rpcErr.message || 'Could not record decision.')
       return
     }
+    let mailWarn = ''
+    try {
+      const { error: mailErr } = await sb.functions.invoke('send-mail', {
+        body: { kind: 'posture-decision', request_id: current.id },
+      })
+      if (mailErr) mailWarn = ' Could not email the requester.'
+    } catch {
+      mailWarn = ' Could not email the requester.'
+    }
     setNotice(
-      decision === 'approved'
+      (decision === 'approved'
         ? `Approved prompt capture for ${currentOrg?.name || 'organisation'} (${days} days).`
-        : `Declined prompt capture request for ${currentOrg?.name || 'organisation'}.`,
+        : `Declined prompt capture request for ${currentOrg?.name || 'organisation'}.`) + mailWarn,
     )
     setOpenId(null)
     await load()

@@ -7,10 +7,12 @@ import styles from './GatewayPostureRequest.module.css'
 
 type Props = {
   orgId: string
-  /** Owners and admins may request; other members see a short note instead. */
+  /** Owners and admins may request or turn off; other members see a short note instead. */
   canRequest: boolean
-  /** When prompt capture is already on, nothing is shown here. */
+  /** When prompt capture is on, owners and admins can turn it off immediately. */
   captureOn: boolean
+  /** Called after prompt capture is turned off so the Monitoring strip refreshes. */
+  onChanged?: () => void
 }
 
 type PendingRequest = {
@@ -33,14 +35,16 @@ function fmtDate(iso: string) {
  * Client side of a prompt capture request. The client never switches capture on; the request is
  * recorded for RegAnchor to review in the Control Centre.
  */
-export function PromptCaptureRequest({ orgId, canRequest, captureOn }: Props) {
-  const ids = { note: useId(), agree: useId() }
+export function PromptCaptureRequest({ orgId, canRequest, captureOn, onChanged }: Props) {
+  const ids = { note: useId(), agree: useId(), offNote: useId() }
   const [pending, setPending] = useState<PendingRequest | null>(null)
   const [locked, setLocked] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [open, setOpen] = useState(false)
+  const [offOpen, setOffOpen] = useState(false)
   const [days, setDays] = useState('30')
   const [note, setNote] = useState('')
+  const [offNote, setOffNote] = useState('')
   const [agree, setAgree] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -101,7 +105,92 @@ export function PromptCaptureRequest({ orgId, canRequest, captureOn }: Props) {
     void load()
   }
 
-  if (captureOn || !loaded) return null
+  function closeOff() {
+    if (busy) return
+    setOffOpen(false)
+    setError('')
+    setOffNote('')
+  }
+
+  async function disable() {
+    setBusy(true)
+    setError('')
+    const { error: rpcError } = await sb.rpc('disable_prompt_capture', {
+      p_org_id: orgId,
+      p_note: offNote.trim() || null,
+    })
+    setBusy(false)
+    if (rpcError) {
+      setError(rpcError.message || 'Could not turn off prompt capture.')
+      return
+    }
+    setOffOpen(false)
+    setOffNote('')
+    onChanged?.()
+    void load()
+  }
+
+  if (captureOn) {
+    if (!canRequest) {
+      return <p className={styles.note}>An owner or admin can turn prompt capture off.</p>
+    }
+    return (
+      <>
+        <button type="button" className={styles.link} onClick={() => setOffOpen(true)}>
+          Turn off prompt capture
+        </button>
+        {/* Portal: the drawer must not inherit the layout of the strip it is opened from. */}
+        {createPortal(
+          <Drawer
+            open={offOpen}
+            title="Turn off prompt capture"
+            description="Stops storing new prompts and responses immediately. You do not need RegAnchor approval to turn it off."
+            onClose={closeOff}
+            footer={
+              <>
+                <Button variant="ghost" size="sm" onClick={closeOff} disabled={busy}>
+                  Cancel
+                </Button>
+                <Button size="sm" pending={busy} onClick={() => void disable()}>
+                  Turn off
+                </Button>
+              </>
+            }
+          >
+            <div className={styles.form}>
+              {error ? <Notice tone="risk">{error}</Notice> : null}
+
+              <p className={styles.body}>
+                New requests will be recorded as metadata only. Prompts already captured stay private until their
+                retention period ends, when they are deleted automatically.
+              </p>
+
+              <p className={styles.body}>
+                This change is recorded in your audit trail. Turning prompt capture back on later requires a new
+                request.
+              </p>
+
+              <label className={styles.field} htmlFor={ids.offNote}>
+                Reason (optional)
+                <textarea
+                  id={ids.offNote}
+                  className={styles.textarea}
+                  value={offNote}
+                  maxLength={500}
+                  placeholder="For example: review complete."
+                  onChange={(e) => setOffNote(e.target.value)}
+                  disabled={busy}
+                />
+              </label>
+            </div>
+          </Drawer>,
+          document.body,
+        )}
+      </>
+    )
+  }
+
+  if (!loaded) return null
 
   if (pending) {
     const kept = pending.payload?.content_retention_days ?? 30

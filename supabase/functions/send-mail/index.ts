@@ -66,10 +66,12 @@ type Kind =
   | 'control-assignment'
   | 'help-request'
   | 'budget-alert'
+  | 'posture-decision'
 
 const KINDS: Kind[] = [
   'help-request',
   'budget-alert',
+  'posture-decision',
   'contact',
   'diagnostic-ack',
   'diagnostic-lead',
@@ -766,6 +768,59 @@ function buildControlAssignment(opts: {
   }
 }
 
+function buildPostureDecision(opts: {
+  to: string
+  firstName: string
+  orgName: string
+  decision: 'approved' | 'declined'
+  retentionDays: number
+  note: string
+}) {
+  const { to, firstName, orgName, decision, retentionDays, note } = opts
+  const openUrl = `${APP_ORIGIN}/gateway`
+  const greeting = `Hello ${firstName || 'there'},`
+  const approved = decision === 'approved'
+  const heading = approved ? 'Prompt capture is on' : 'Prompt capture request declined'
+  const subject = approved
+    ? `Prompt capture approved for ${orgName}`
+    : `Prompt capture request declined for ${orgName}`
+  const summary = approved
+    ? `RegAnchor approved your prompt capture request for ${orgName}. Prompts and responses will be kept for ${retentionDays} days, then deleted automatically.`
+    : `RegAnchor declined your prompt capture request for ${orgName}. Prompt capture remains off (metadata only).`
+  const followUp = approved
+    ? 'You can turn prompt capture off at any time from Monitoring.'
+    : 'Reply to this email if you have questions or want to discuss alternatives.'
+  const inner = [
+    h1(heading),
+    para(greeting),
+    para(summary),
+    note ? para('Note from RegAnchor:') + quote(note) : '',
+    para(followUp),
+    cta(openUrl, 'Open Monitoring'),
+  ].join('')
+  const text = [
+    greeting,
+    '',
+    summary,
+    ...(note ? ['', 'Note from RegAnchor:', ...note.split('\n').map((x) => '> ' + x)] : []),
+    '',
+    followUp,
+    '',
+    `Open Monitoring: ${openUrl}`,
+    '',
+    'RegAnchor',
+    OPS,
+  ].join('\n')
+  return {
+    from: FROM_NOREPLY,
+    to,
+    replyTo: OPS,
+    subject,
+    text,
+    html: shell(heading, inner, { preheader: summary.slice(0, 140) }),
+  }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
@@ -1047,6 +1102,51 @@ serve(async (req) => {
         openUrl,
         assignerName,
         orgName,
+      })
+    } else if (kind === 'posture-decision') {
+      const auth = await requireUser(req)
+      if ('error' in auth && auth.error) return auth.error
+      const { data: profile } = await auth.supabase!
+        .from('profiles')
+        .select('role')
+        .eq('id', auth.user!.id)
+        .maybeSingle()
+      if (!profile || profile.role !== 'mla_admin') {
+        return json({ error: 'Admin access required' }, 403)
+      }
+      const requestId = clip(body.request_id, 36)
+      if (!UUID_RE.test(requestId)) return json({ error: 'Valid request_id is required' }, 400)
+
+      const { data: pr, error: prErr } = await auth.supabase!
+        .from('org_posture_requests')
+        .select('id, org_id, request_type, status, payload, requested_by, decision_note')
+        .eq('id', requestId)
+        .maybeSingle()
+      if (prErr) {
+        console.error('[send-mail] posture-decision lookup', prErr.message)
+        return json({ error: 'Send failed' }, 500)
+      }
+      if (!pr || (pr.status !== 'approved' && pr.status !== 'declined')) {
+        return json({ error: 'Decided posture request not found' }, 404)
+      }
+      if (!pr.requested_by) return json({ ok: true, skipped: true })
+
+      const [{ data: org }, { data: who }] = await Promise.all([
+        auth.supabase!.from('organisations').select('name').eq('id', pr.org_id).maybeSingle(),
+        auth.supabase!.from('profiles').select('email, full_name').eq('id', pr.requested_by).maybeSingle(),
+      ])
+      const to = clip(who?.email, 254).toLowerCase()
+      if (!emailOk(to)) return json({ ok: true, skipped: true })
+
+      const payload = (pr.payload || {}) as { applied_retention_days?: number; content_retention_days?: number }
+      const retentionDays = Number(payload.applied_retention_days || payload.content_retention_days || 30)
+      mail = buildPostureDecision({
+        to,
+        firstName: clip(who?.full_name, 120).split(/\s+/)[0] || '',
+        orgName: clip(org?.name, 120) || 'your organisation',
+        decision: pr.status,
+        retentionDays,
+        note: clip(pr.decision_note, 500),
       })
     } else {
       return json({ error: 'Unknown kind' }, 400)

@@ -110,7 +110,13 @@ export function GatewayPage() {
     <PageFrame railItems={railItems}>
       <PageHeader title="Monitoring" description={description} />
 
-      <GatewayPosture orgId={org.id} routed={routed} settings={settings} canRequest={canDeleteRegistry} />
+      <GatewayPosture
+        orgId={org.id}
+        routed={routed}
+        settings={settings}
+        canRequest={canDeleteRegistry}
+        onChanged={reloadSettings}
+      />
 
       <Tabs items={TABS} value={tab} onChange={changeTab} className={styles.tabs} />
 

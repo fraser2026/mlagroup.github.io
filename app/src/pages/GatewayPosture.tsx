@@ -7,10 +7,11 @@ type Props = {
   routed: boolean
   settings: GatewaySettings | null
   canRequest: boolean
+  onChanged?: () => void
 }
 
 /** Route, failure mode, prompt capture and record retention for the Monitoring page. */
-export function GatewayPosture({ orgId, routed, settings, canRequest }: Props) {
+export function GatewayPosture({ orgId, routed, settings, canRequest, onChanged }: Props) {
   return (
     <dl className={styles.posture}>
       <div>
@@ -24,7 +25,12 @@ export function GatewayPosture({ orgId, routed, settings, canRequest }: Props) {
       <div>
         <dt>Prompt capture</dt>
         <dd>{settings?.capture_content ? `On, kept ${settings.content_retention_days} days` : 'Off, metadata only'}</dd>
-        <PromptCaptureRequest orgId={orgId} canRequest={canRequest} captureOn={!!settings?.capture_content} />
+        <PromptCaptureRequest
+          orgId={orgId}
+          canRequest={canRequest}
+          captureOn={!!settings?.capture_content}
+          onChanged={onChanged}
+        />
       </div>
       <div>
         <dt>Request records</dt>

@@ -1082,6 +1082,10 @@ export function formatAuditPlain(
       text = 'RegAnchor declined the prompt capture request'
       break
     }
+    case 'gateway_posture_disabled': {
+      text = 'Turned off prompt capture'
+      break
+    }
     case 'gateway_guardrail_preset_applied': {
       const label = String(c.preset_label || c.preset_id || 'industry')
       const rules = Array.isArray(c.rules_applied) ? c.rules_applied.length : 0
