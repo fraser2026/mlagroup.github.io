@@ -282,6 +282,56 @@ textarea {
   font: inherit;
 }
 
+/* Checkboxes — consistent across the app in both themes (matches Registry bulk selection).
+   Avoids the browser's grey native box fill in dark mode. */
+input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  border: 1px solid var(--ra-border-hover);
+  border-radius: var(--ra-radius-control);
+  background: var(--ra-canvas);
+  cursor: pointer;
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+input[type='checkbox']:hover:not(:disabled) {
+  border-color: var(--ra-blurple);
+}
+
+input[type='checkbox']:checked {
+  background-color: var(--ra-blurple);
+  border-color: var(--ra-blurple);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' d='M2.5 6.2 4.8 8.5 9.5 3.5'/%3E%3C/svg%3E");
+  background-size: 10px 10px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+input[type='checkbox']:indeterminate {
+  background-color: var(--ra-blurple);
+  border-color: var(--ra-blurple);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='1.75' stroke-linecap='round' d='M3 6h6'/%3E%3C/svg%3E");
+  background-size: 10px 10px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+input[type='checkbox']:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ra-focus-ring);
+}
+
+input[type='checkbox']:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 :focus {
   outline: none;
 }
