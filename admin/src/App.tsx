@@ -20,6 +20,7 @@ import { ClientRequestsPage } from './pages/ClientRequestsPage'
 import { EvidenceReviewPage } from './pages/EvidenceReviewPage'
 import { OrganisationsPage } from './pages/OrganisationsPage'
 import { OrganisationDetailPage } from './pages/OrganisationDetailPage'
+import { AdminAuditPage } from './pages/AdminAuditPage'
 
 export default function App() {
   return (
@@ -52,6 +53,7 @@ export default function App() {
             <Route path="organisations/:orgId" element={<OrganisationDetailPage />} />
             <Route path="requests" element={<ClientRequestsPage />} />
             <Route path="evidence" element={<EvidenceReviewPage />} />
+            <Route path="admin-audit" element={<AdminAuditPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
