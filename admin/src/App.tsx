@@ -18,6 +18,8 @@ import { MethodologyVersionsPage } from './pages/MethodologyVersionsPage'
 import { ApplicabilityPage } from './pages/ApplicabilityPage'
 import { ClientRequestsPage } from './pages/ClientRequestsPage'
 import { EvidenceReviewPage } from './pages/EvidenceReviewPage'
+import { OrganisationsPage } from './pages/OrganisationsPage'
+import { OrganisationDetailPage } from './pages/OrganisationDetailPage'
 
 export default function App() {
   return (
@@ -46,6 +48,8 @@ export default function App() {
             <Route path="diagnostic-regs" element={<DiagnosticRegsPage />} />
             <Route path="diagnostic-questions" element={<DiagnosticQuestionsPage />} />
             <Route path="assessment-questions" element={<AssessmentQuestionsPage />} />
+            <Route path="organisations" element={<OrganisationsPage />} />
+            <Route path="organisations/:orgId" element={<OrganisationDetailPage />} />
             <Route path="requests" element={<ClientRequestsPage />} />
             <Route path="evidence" element={<EvidenceReviewPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,7 +1,7 @@
 import { AppShell, PageTransition, type NavGroup, type NavItem } from '@ra/ui'
 import { ShellChromeProvider } from '@ra/ui/shellChrome'
 import { useMlaAuth } from '../auth/MlaAuthProvider'
-import { BookOpen, ClipboardList, FileCheck, FileQuestion, LifeBuoy, FileStack, Filter, Gauge, GitBranch, Home, HelpCircle, History, Radar, Scale, ScrollText } from 'lucide-react'
+import { BookOpen, Building2, ClipboardList, FileCheck, FileQuestion, LifeBuoy, FileStack, Filter, Gauge, GitBranch, Home, HelpCircle, History, Radar, Scale, ScrollText } from 'lucide-react'
 
 const topItems: NavItem[] = [{ to: '/', label: 'Overview', icon: Home as NavItem['icon'], end: true }]
 
@@ -11,6 +11,7 @@ const groups: NavGroup[] = [
     label: 'Clients',
     defaultOpen: true,
     items: [
+      { to: '/organisations', label: 'Organisations', icon: Building2 as NavItem['icon'] },
       { to: '/requests', label: 'Requests', icon: LifeBuoy as NavItem['icon'] },
       { to: '/evidence', label: 'Evidence review', icon: FileCheck as NavItem['icon'] },
     ],

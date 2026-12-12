@@ -1083,7 +1083,17 @@ export function formatAuditPlain(
       break
     }
     case 'gateway_posture_disabled': {
-      text = 'Turned off prompt capture'
+      text =
+        String(c.source || '') === 'control_centre'
+          ? 'RegAnchor turned off prompt capture'
+          : 'Turned off prompt capture'
+      break
+    }
+    case 'gateway_posture_enabled': {
+      const days = Number(c.content_retention_days || 0)
+      text = days
+        ? `RegAnchor switched on prompt capture (kept ${days} days)`
+        : 'RegAnchor switched on prompt capture'
       break
     }
     case 'gateway_guardrail_preset_applied': {
