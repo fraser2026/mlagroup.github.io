@@ -10,11 +10,13 @@ import {
   PageFrame,
   PageHeader,
   StatusLabel,
+  Tabs,
 } from '@ra/ui'
 import { usePageChrome } from '@ra/ui/shellChrome'
 import { sb } from '../lib/supabase'
 import { useMlaAuth } from '../auth/MlaAuthProvider'
 import { fmtWhen, loadPeople, type Person } from '../lib/clientWork'
+import { PostureRequestsPanel } from './PostureRequestsPanel'
 import styles from './ClientWork.module.css'
 
 const APP_ORIGIN = 'https://app.reganchor.com'
@@ -71,6 +73,8 @@ export function ClientRequestsPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [filter, setFilter] = useState<Filter>('open')
+  const [tab, setTab] = useState<'support' | 'posture'>('support')
+  const [pendingPosture, setPendingPosture] = useState<number>(0)
   const [openId, setOpenId] = useState<string | null>(null)
   const [reply, setReply] = useState('')
   const [busy, setBusy] = useState('')
@@ -118,6 +122,11 @@ export function ClientRequestsPage() {
 
   useEffect(() => {
     void load()
+    void sb
+      .from('org_posture_requests')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'pending')
+      .then(({ count }) => setPendingPosture(count || 0))
   }, [load])
 
   const counts = useMemo(() => {
@@ -202,8 +211,24 @@ export function ClientRequestsPage() {
     <PageFrame>
       <PageHeader
         title="Client requests"
-        description="Help requests sent from any page in the RegAnchor app, including the page the client was on."
+        description="Help requests and sensitive posture requests (such as prompt capture) sent by client organisations."
       />
+
+      <Tabs
+        items={[
+          { id: 'support', label: `Support requests (${counts.open})` },
+          { id: 'posture', label: `Posture requests (${pendingPosture})` },
+        ]}
+        value={tab}
+        onChange={(v) => setTab(v as 'support' | 'posture')}
+      />
+
+      {tab === 'posture' ? (
+        <div style={{ marginTop: 16 }}>
+          <PostureRequestsPanel onPendingCount={setPendingPosture} />
+        </div>
+      ) : (
+        <div style={{ marginTop: 16 }}>
       {error ? <Notice tone="risk">{error}</Notice> : null}
       {notice && !error ? <Notice tone="quiet">{notice}</Notice> : null}
 
@@ -379,6 +404,8 @@ export function ClientRequestsPage() {
           </div>
         ) : null}
       </Drawer>
+        </div>
+      )}
     </PageFrame>
   )
 }

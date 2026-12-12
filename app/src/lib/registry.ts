@@ -1071,6 +1071,17 @@ export function formatAuditPlain(
         : 'Requested prompt capture, awaiting RegAnchor review'
       break
     }
+    case 'gateway_posture_approved': {
+      const days = Number(c.content_retention_days || 0)
+      text = days
+        ? `RegAnchor approved prompt capture (kept ${days} days)`
+        : 'RegAnchor approved prompt capture'
+      break
+    }
+    case 'gateway_posture_declined': {
+      text = 'RegAnchor declined the prompt capture request'
+      break
+    }
     case 'gateway_guardrail_preset_applied': {
       const label = String(c.preset_label || c.preset_id || 'industry')
       const rules = Array.isArray(c.rules_applied) ? c.rules_applied.length : 0
