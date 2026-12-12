@@ -18,6 +18,7 @@ import type { SelectOption, TabItem } from '@ra/ui'
 import { usePageChrome } from '@ra/ui/shellChrome'
 import { sb } from '../lib/supabase'
 import { fmtWhen, loadPeople, type Person } from '../lib/clientWork'
+import { auditActionLabel, staffRoleLabel } from '../lib/staff'
 import styles from './Organisations.module.css'
 
 type OrgRow = {
@@ -115,23 +116,6 @@ function roleLabel(role: string) {
   if (role === 'editor') return 'Editor'
   if (role === 'viewer') return 'Viewer'
   return role
-}
-
-function auditActionLabel(action: string) {
-  switch (action) {
-    case 'posture_request_approved':
-      return 'Approved prompt capture request'
-    case 'posture_request_declined':
-      return 'Declined prompt capture request'
-    case 'prompt_capture_enabled':
-      return 'Switched on prompt capture'
-    case 'prompt_capture_disabled':
-      return 'Switched off prompt capture'
-    case 'prompt_capture_retention_changed':
-      return 'Changed prompt capture retention'
-    default:
-      return action.replace(/_/g, ' ')
-  }
 }
 
 export function OrganisationDetailPage() {
@@ -570,7 +554,7 @@ export function OrganisationDetailPage() {
           {audit.length === 0 ? (
             <EmptyState
               title="No admin actions yet"
-              body="Control Centre changes for this organisation appear here for founders."
+              body="Control Centre changes for this organisation appear here for directors."
             />
           ) : (
             <Ledger>
@@ -582,7 +566,7 @@ export function OrganisationDetailPage() {
                     title={auditActionLabel(r.action)}
                     description={[
                       actor?.name || 'Staff',
-                      r.actor_role,
+                      staffRoleLabel(r.actor_role),
                       r.reason ? r.reason.slice(0, 120) : null,
                     ]
                       .filter(Boolean)

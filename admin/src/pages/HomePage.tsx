@@ -15,6 +15,7 @@ import type { Metric } from '@ra/ui'
 import { usePageChrome } from '@ra/ui/shellChrome'
 import { sb } from '../lib/supabase'
 import { fmtWhen, loadPeople, type Person } from '../lib/clientWork'
+import { auditActionLabel, staffRoleLabel } from '../lib/staff'
 import styles from './Overview.module.css'
 
 type Counts = {
@@ -33,23 +34,6 @@ type RecentAudit = {
   action: string
   reason: string | null
   created_at: string
-}
-
-function auditLabel(action: string) {
-  switch (action) {
-    case 'posture_request_approved':
-      return 'Approved prompt capture request'
-    case 'posture_request_declined':
-      return 'Declined prompt capture request'
-    case 'prompt_capture_enabled':
-      return 'Switched on prompt capture'
-    case 'prompt_capture_disabled':
-      return 'Switched off prompt capture'
-    case 'prompt_capture_retention_changed':
-      return 'Changed prompt capture retention'
-    default:
-      return action.replace(/_/g, ' ')
-  }
 }
 
 export function HomePage() {
@@ -100,19 +84,8 @@ export function HomePage() {
         evidenceReview: evidenceRes.count || 0,
       })
 
-      // RLS returns empty for non-founders; confirm role so we hide the section cleanly.
-      const { data: authData } = await sb.auth.getUser()
-      const uid = authData.user?.id
-      let isFounder = false
-      if (uid) {
-        const { data: roleRow } = await sb
-          .from('mla_staff_roles')
-          .select('role')
-          .eq('user_id', uid)
-          .maybeSingle()
-        isFounder = roleRow?.role === 'founder'
-      }
-      if (!isFounder || auditRes.error) {
+      const { data: isDirector } = await sb.rpc('is_mla_director')
+      if (isDirector !== true || auditRes.error) {
         setAuditDenied(true)
         setRecent([])
       } else {
@@ -232,7 +205,7 @@ export function HomePage() {
         <Section
           id="recent-admin"
           title="Recent admin actions"
-          description="Control Centre changes across organisations. Founders can open the full log."
+          description="Control Centre changes across organisations. Directors can open the full log."
         >
           {recent.length === 0 ? (
             <p className={styles.body}>No admin actions recorded yet.</p>
@@ -245,8 +218,13 @@ export function HomePage() {
                   return (
                     <LedgerRow
                       key={r.id}
-                      title={auditLabel(r.action)}
-                      description={[orgName, actor?.name || 'Staff', r.actor_role, r.reason?.slice(0, 100)]
+                      title={auditActionLabel(r.action)}
+                      description={[
+                        orgName,
+                        actor?.name || 'Staff',
+                        staffRoleLabel(r.actor_role),
+                        r.reason?.slice(0, 100),
+                      ]
                         .filter(Boolean)
                         .join(' · ')}
                       meta={<span className={styles.when}>{fmtWhen(r.created_at)}</span>}

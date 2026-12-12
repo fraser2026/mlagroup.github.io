@@ -17,6 +17,7 @@ import type { SelectOption } from '@ra/ui'
 import { usePageChrome } from '@ra/ui/shellChrome'
 import { sb } from '../lib/supabase'
 import { fmtWhen, loadPeople, type Person } from '../lib/clientWork'
+import { auditActionLabel, staffRoleLabel } from '../lib/staff'
 import styles from './Organisations.module.css'
 
 type AuditRow = {
@@ -35,24 +36,11 @@ type AuditRow = {
 
 type OrgInfo = { id: string; name: string; is_demo: boolean }
 
-function auditLabel(action: string) {
-  switch (action) {
-    case 'posture_request_approved':
-      return 'Approved prompt capture request'
-    case 'posture_request_declined':
-      return 'Declined prompt capture request'
-    case 'prompt_capture_enabled':
-      return 'Switched on prompt capture'
-    case 'prompt_capture_disabled':
-      return 'Switched off prompt capture'
-    case 'prompt_capture_retention_changed':
-      return 'Changed prompt capture retention'
-    default:
-      return action.replace(/_/g, ' ')
-  }
-}
-
 function stateLine(state: Record<string, unknown> | null) {
+  if (state && typeof state.role === 'string') {
+    return staffRoleLabel(state.role)
+  }
+  if (state && state.role === null) return 'No staff role'
   if (!state) return '—'
   const capture = state.capture_content
   const days = state.content_retention_days
@@ -92,19 +80,12 @@ export function AdminAuditPage() {
     setError('')
     setDenied(false)
     try {
-      const { data: authData } = await sb.auth.getUser()
-      const uid = authData.user?.id
-      if (uid) {
-        const { data: roleRow } = await sb
-          .from('mla_staff_roles')
-          .select('role')
-          .eq('user_id', uid)
-          .maybeSingle()
-        if (!roleRow || roleRow.role !== 'founder') {
-          setDenied(true)
-          setRows([])
-          return
-        }
+      const { data: isDirector, error: dirErr } = await sb.rpc('is_mla_director')
+      if (dirErr) throw dirErr
+      if (isDirector !== true) {
+        setDenied(true)
+        setRows([])
+        return
       }
 
       const { data, error: qErr } = await sb
@@ -140,7 +121,7 @@ export function AdminAuditPage() {
 
   const actionOptions: SelectOption[] = useMemo(() => {
     const actions = [...new Set(rows.map((r) => r.action))].sort()
-    return [{ value: 'all', label: 'All actions' }, ...actions.map((a) => ({ value: a, label: auditLabel(a) }))]
+    return [{ value: 'all', label: 'All actions' }, ...actions.map((a) => ({ value: a, label: auditActionLabel(a) }))]
   }, [rows])
 
   const orgOptions: SelectOption[] = useMemo(() => {
@@ -188,8 +169,8 @@ export function AdminAuditPage() {
           description="Internal Control Centre actions across organisations."
         />
         <EmptyState
-          title="Founders only"
-          body="The admin audit log is limited to founder staff. Ask a founder if you need a change reviewed."
+          title="Directors only"
+          body="The admin audit log is limited to director staff. Ask a director if you need a change reviewed."
         />
       </PageFrame>
     )
@@ -256,12 +237,12 @@ export function AdminAuditPage() {
               <LedgerRow
                 key={r.id}
                 onClick={() => setOpenId(r.id)}
-                title={auditLabel(r.action)}
+                title={auditActionLabel(r.action)}
                 description={[
                   org?.name || (r.org_id ? 'Unknown organisation' : 'No organisation'),
                   org?.is_demo ? 'Demo' : null,
                   actor?.name || 'Staff',
-                  r.actor_role,
+                  staffRoleLabel(r.actor_role),
                   r.reason ? r.reason.slice(0, 90) : null,
                 ]
                   .filter(Boolean)
@@ -276,7 +257,9 @@ export function AdminAuditPage() {
       <Drawer
         open={!!current}
         title="Admin action"
-        headerMeta={current ? <StatusLabel tone="neutral">{current.actor_role || 'staff'}</StatusLabel> : null}
+        headerMeta={
+          current ? <StatusLabel tone="neutral">{staffRoleLabel(current.actor_role)}</StatusLabel> : null
+        }
         onClose={() => setOpenId(null)}
         footer={
           current?.org_id ? (
@@ -299,7 +282,7 @@ export function AdminAuditPage() {
             <dl className={styles.facts}>
               <div>
                 <dt>Action</dt>
-                <dd>{auditLabel(current.action)}</dd>
+                <dd>{auditActionLabel(current.action)}</dd>
               </div>
               <div>
                 <dt>When</dt>
@@ -310,7 +293,7 @@ export function AdminAuditPage() {
                 <dd>
                   {currentActor?.name || 'Staff'}
                   {currentActor?.email ? <span className={styles.sub}>{currentActor.email}</span> : null}
-                  {current.actor_role ? <span className={styles.sub}>{current.actor_role}</span> : null}
+                  {current.actor_role ? <span className={styles.sub}>{staffRoleLabel(current.actor_role)}</span> : null}
                 </dd>
               </div>
               <div>
