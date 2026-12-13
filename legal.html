@@ -163,19 +163,16 @@ h2{font-size:var(--fs-p5)}
 /* Legal Frameworks feature view: Home's "Mapped to" framework marks in a dark hairline frame (same size as the other views); static row on desktop, slow drift with edge fades on the phone sheet */
 .fv-shot .fv-fw{display:none;width:min(100%,calc(max(220px,100vh - 400px)*1.5))}
 .fv-shot.fv-isfw .fv-fw{display:block}
+@media (min-width:641px){.fv-shot.fv-isfw{padding:36px 72px}.fv-shot .fv-fw{width:100%}}
 .fv-shot.fv-isfw #fvImg{display:none}
-/* Short desktop screens (laptops, e.g. 1366x625 / 1280x600): scale the media frame with viewport height and tighten vertical spacing so every feature view fits without scrolling. Tall screens (>=900px) unchanged. Desktop only. */
-.fv-fw-frame{position:relative;width:100%;aspect-ratio:3/2;box-sizing:border-box;border:1px solid var(--fsc-79);border-radius:var(--r-12);background:var(--fsc-1);overflow:hidden;display:flex;align-items:center}
+.fv-fw-frame{position:relative;width:100%;box-sizing:border-box;overflow:hidden;display:flex;align-items:center}
 .fv-fw-vp{width:100%;overflow:hidden}
 .fv-fw-st{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin:0;padding:0 16px;list-style:none}
-.fv-fw-seal{position:relative;height:120px;list-style:none}
+.fv-fw-seal{position:relative;height:100px;list-style:none}
 .fv-fw-seal .in{position:absolute;inset:0;display:block}
-.fv-fw-seal .mk{position:absolute;left:50%;top:44px;width:var(--w);height:var(--h);transform:translate(-50%,-50%);color:var(--on-dark);opacity:.62;overflow:visible}
-.fv-fw-seal .nm{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-family:var(--font-body);font-weight:400;font-size:var(--fs-15);line-height:1;letter-spacing:-.004em;color:var(--on-dark);opacity:.70;white-space:nowrap}
+.fv-fw-seal .mk{position:absolute;left:50%;top:36px;width:var(--w);height:var(--h);transform:translate(-50%,-50%);color:var(--on-dark);opacity:.62;overflow:visible}
+.fv-fw-seal .nm{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-family:var(--font-body);font-weight:400;font-size:var(--fs-15);line-height:1;letter-spacing:-.004em;color:var(--on-dark);opacity:.70;white-space:nowrap}
 .fv-fw-seal[data-dup]{display:none}
-.fv-sub{display:inline-block;margin-top:18px;font-family:var(--font-body);font-size:var(--fs-15);line-height:1.4;font-weight:400;color:var(--fsc-15);text-decoration:none}
-.fv-sub:hover{text-decoration:underline}
-.fv-sub[hidden]{display:none}
 @media (max-width:640px){.fv-fw-vp{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}.fv-fw-st{display:flex;gap:8px;width:max-content;padding:0;will-change:transform}.fv-fw-seal{flex:0 0 136px}.fv-fw-seal[data-dup]{display:block}.fv-fw-seal .mk{top:44px;width:var(--mw);height:var(--mh)}.fv-fw-seal .nm{font-size:var(--fs-13)}.fv-fw-frame.fv-fw-static .fv-fw-vp{overflow-x:auto;-webkit-mask-image:none;mask-image:none}.fv-fw-frame.fv-fw-static .fv-fw-st{transform:none!important}.fv-fw-frame.fv-fw-static .fv-fw-seal[data-dup]{display:none}}
 /* Feature views: no focus ring on the trigger when focus returns after a pointer/touch open */
 .fv-noreturn:focus{outline:none}
@@ -183,9 +180,19 @@ h2{font-size:var(--fs-p5)}
 .fv-shot .fv-reg{display:none;width:min(100%,calc(max(220px,100vh - 400px)*1.5))}
 .fv-shot.fv-isreg .fv-reg{display:block}
 .fv-shot.fv-isreg #fvImg{display:none}
-@media (min-width:641px) and (max-height:899px){.fv-shot{padding-top:16px}.fv-body{padding-top:20px;padding-bottom:24px}.fv-f{margin-top:18px}.fv-sub{margin-top:12px}.fv-shot #fvImg{max-height:max(150px,calc(100vh - 400px))}.fv-shot .fv-reg,.fv-shot .fv-mon{width:min(100%,calc(max(150px,100vh - 400px)*1.5))}.fv-shot .fv-fw{width:min(100%,750px)}.fv-fw-frame{aspect-ratio:auto;height:max(150px,calc(100vh - 450px))}}
-/* Tall desktop screens where the sheet is height-limited (e.g. 1440x900): tighten vertical spacing slightly, and make the Frameworks frame a little shorter at full width, so all four feature views fit without an internal scroll. Text sizes unchanged. */
-@media (min-width:641px) and (min-height:900px) and (max-height:1009px){.fv-shot{padding-top:16px}.fv-body{padding-bottom:24px}.fv-f{margin-top:20px}.fv-sub{margin-top:12px}.fv-shot.fv-isfw .fv-fw-frame{aspect-ratio:auto;height:440px}}
+/* Feature views, desktop (>640px): fluid sheet. The sheet is a flex column capped at the viewport height minus its margins; copy, bullets and buttons keep their natural size and the media area takes (and gives back) the remaining space, so every view fits any screen height without an internal scroll. */
+@media (min-width:641px){
+.fv{display:flex;flex-direction:column;max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px)}
+.fv-body{flex:none}
+.fv-shot{flex:0 1 auto;min-height:0;align-items:center}
+.fv-shot #fvImg{max-height:max(220px,calc(100vh - 400px));max-height:min(100%,max(220px,calc(100vh - 400px)))}
+.fv-shot .fv-reg,.fv-shot .fv-mon{width:min(100%,calc(max(220px,100vh - 400px)*1.5))}
+}
+/* Frameworks feature view buttons: Submit a framework (purple, same mailto as before) beside the white Book a demo, on phone and desktop; Start assessment is not shown on this view. Other views unchanged. */
+.fv-f .fv-fwbtn{display:none}
+.fv.fv-fwview .fv-f .fv-assess{display:none}
+@media (min-width:641px){.fv.fv-fwview .fv-f{display:flex;gap:10px}.fv.fv-fwview .fv-f .fv-fwbtn{display:inline-flex;align-items:center;justify-content:center;background:var(--purple);border-color:var(--purple);color:var(--fsc-2);text-decoration:none}.fv.fv-fwview .fv-f .fv-fwbtn:hover{background:var(--purple-d);border-color:var(--purple-d)}}
+@media (max-width:640px){.fv.fv-fwview .fv-f .fv-fwbtn{display:inline-flex;flex:1 1 0;min-width:0;align-items:center;justify-content:center;box-sizing:border-box;height:40px;padding:0 12px;border-radius:var(--r-6);background:var(--purple);color:var(--fsc-2);font-family:var(--font-body);font-size:var(--fs-14);font-weight:500;line-height:1;letter-spacing:-.005em;text-decoration:none;white-space:nowrap}.fv-shot.fv-isfw{padding-top:56px;padding-bottom:8px}.fv-fw-seal{height:92px}.fv-fw-seal .mk{top:32px}.fv-fw-seal .nm{bottom:8px}}
 /* Keep the desktop 3:2 composition on phones: the demo's own max-width:600px phone layout is undone by overrides appended to its stylesheet when it is mounted (see mountReg), so the whole stage scales as one block. */
 </style>
 <style>:root{--paper:#F7F6F4;--f-ra-ink:#1F1F1F;--pill:#EEEEF1;--glass-rest:rgba(238,238,241,.94);--glass:rgba(246,246,248,.64);--ink:#0A0E14;--ink-2:#3D4350;--ink-3:#6A6F7A;--on-dark:#F7F6F4;--on-dark-2:rgba(247,246,243,.72);--display:"Inter Tight",Inter,system-ui,sans-serif;--x-max:1136px;--x-gutter:32px;--h-max:1328px;--h-gutter:56px;--x-ease:cubic-bezier(.23,1,.32,1);--icon-arrow:16px;--icon-gap:4px;--icon-nudge:2px;--load-ease:cubic-bezier(.16,1,.3,1);--load-dur:1050ms;--load-rise:18px;--load-step:160ms;--load-blur:6px;--fs-14:14px;--font-body:Inter,system-ui,-apple-system,sans-serif;--fs-12:12px;--fs-13:13px;--fs-15:15px;--fs-16:16px;--fs-18:18px;--fs-32:32px;--fs-64:64px;--r-6:6px;--ph-0:#07042A;--ph-1:#0A0640;--ph-2:#120A66;--ph-3:#1C1090;--on-ph:#F7F6F4;--on-ph-2:rgba(247,246,244,.80);--on-ph-3:rgba(255,255,255,.58);--ph-nav:rgba(18,11,78,.70);--ph-nav-rule:rgba(247,246,244,.12);--ph-btn2:rgba(255,255,255,.10);--ph-btn2-hover:rgba(255,255,255,.16);--ph-btn2-rule:rgba(255,255,255,.14);--ph-btn1-hover:#FFFFFF;--on-ph-h:rgba(247,246,244,.42);--on-ph-mk:rgba(247,246,244,.62);--on-ph-lb:rgba(247,246,244,.70);--menu-sheet:#F7F7F9;--ms-lit:rgba(255,255,255,.7);--r-7:7px}
@@ -1859,8 +1866,7 @@ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
    <p class="fv-k" id="fvK"></p>
    <h2 class="fv-t" id="fvT"></h2>
    <ul class="fv-l" id="fvL"></ul>
-   <a class="fv-sub" id="fvSub" href="mailto:support@reganchor.com?subject=Framework%20request" hidden>Submit a framework ›</a>
-   <div class="fv-f"><a class="btn fv-assess" href="diagnostic.html">Start assessment ›</a><button type="button" class="btn bw" id="fvDemo">Book a demo ›</button></div>
+   <div class="fv-f"><a class="btn fv-assess" href="diagnostic.html">Start assessment ›</a><a class="btn fv-fwbtn" id="fvFwBtn" href="mailto:support@reganchor.com?subject=Framework%20request" hidden>Submit a framework ›</a><button type="button" class="btn bw" id="fvDemo">Book a demo ›</button></div>
   </div>
  </div>
 </div>
@@ -1885,15 +1891,19 @@ Promise.race([ready,to]).then(function(){if(seq!==monSeq)return;pend.forEach(fun
 
 var ptrOpen=false,noRing=null;function refocus(){if(!(last&&last.focus))return;if(ptrOpen){if(noRing&&noRing!==last)noRing.classList.remove('fv-noreturn');noRing=last;last.classList.add('fv-noreturn')}last.focus({preventScroll:true})}
 addEventListener('keydown',function(){if(noRing){noRing.classList.remove('fv-noreturn');noRing=null}},true);
-var SUB=document.getElementById('fvSub');
+var FWB=document.getElementById('fvFwBtn');
 /* Frameworks view: phone drift (same speed as Home's Mapped to row, 16px/s), only while the view is open */
 var fwFrame=document.querySelector('#fvFw .fv-fw-frame'),fwSt=document.querySelector('#fvFw .fv-fw-st'),fwRaf=0,fwX=0,fwLast=0,fwOn=false;
 (function(){if(!fwSt)return;[].slice.call(fwSt.children).forEach(function(t){var c=t.cloneNode(true);c.setAttribute('data-dup','');c.setAttribute('aria-hidden','true');fwSt.appendChild(c)})})();
 function fwTick(t){fwRaf=0;if(!fwOn)return;var dt=fwLast?Math.min(64,t-fwLast):16;fwLast=t;var W=fwSt.scrollWidth/2+4;fwX=(fwX+dt*.016)%W;fwSt.style.transform='translate3d('+(-fwX).toFixed(2)+'px,0,0)';fwRaf=requestAnimationFrame(fwTick)}
 function fwShow(on){var mob=innerWidth<=640,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;fwOn=on&&mob&&!reduce;if(fwFrame)fwFrame.classList.toggle('fv-fw-static',mob&&reduce);if(fwOn){fwLast=0;if(!fwRaf)fwRaf=requestAnimationFrame(fwTick)}else{if(fwRaf)cancelAnimationFrame(fwRaf);fwRaf=0;if(!mob&&fwSt)fwSt.style.transform=''}}
 addEventListener('resize',function(){if(!root.hidden&&shot.classList.contains('fv-isfw'))fwShow(true)});
+/* Desktop: fit the screen-demo media (registry, assessments, monitoring) into the space the flex sheet leaves, keeping the 3:2 ratio and never cropping. */
 var card=root.querySelector('.fv'),img=document.getElementById('fvImg'),K=document.getElementById('fvK'),T=document.getElementById('fvT'),Ls=document.getElementById('fvL'),X=document.getElementById('fvX'),D=document.getElementById('fvDemo'),demo=document.getElementById('demoModal'),last=null;
-function open(k,from){var c=FV[k];if(!c)return;last=from;K.textContent=c.k;T.textContent=c.t;Ls.innerHTML='';SUB.hidden=!c.sub;c.l.forEach(function(s){var li=document.createElement('li');li.textContent=s;Ls.appendChild(li)});shot.classList.toggle('fv-isreg',k==='registry');shot.classList.toggle('fv-ismon',k==='monitoring');shot.classList.toggle('fv-isfw',k==='frameworks');fwShow(k==='frameworks');if(k==='registry'){mountReg();unmountMon()}else if(k==='monitoring'){mountMon();unmountReg()}else if(k==='frameworks'){unmountReg();unmountMon()}else{img.src=c.img;img.srcset=c.img+' 1x, '+c.img2+' 2x';img.alt=c.alt;unmountReg();unmountMon()}root.hidden=false;root.classList.add('is-open');card.scrollTop=0;document.body.style.overflow='hidden';card.focus({preventScroll:true})}
+var fitEls=[img,document.getElementById('fvReg'),document.getElementById('fvMon')];
+function fitMedia(){fitEls.forEach(function(e){e.style.width='';e.style.maxHeight=''});if(innerWidth<=640||root.hidden||shot.classList.contains('fv-isfw'))return;var cs=getComputedStyle(shot),avail=shot.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);if(!(avail>0))return;var el=fitEls.filter(function(e){return e.offsetParent!==null||e===img&&!shot.classList.contains('fv-isreg')&&!shot.classList.contains('fv-ismon')})[0];if(!el)return;var h=el.getBoundingClientRect().height;if(h>avail+0.5){if(el===img){el.style.maxHeight=avail+'px'}else{el.style.width=(avail*1.5)+'px'}}}
+addEventListener('resize',fitMedia);
+function open(k,from){var c=FV[k];if(!c)return;last=from;K.textContent=c.k;T.textContent=c.t;Ls.innerHTML='';FWB.hidden=!c.sub;card.classList.toggle('fv-fwview',!!c.sub);c.l.forEach(function(s){var li=document.createElement('li');li.textContent=s;Ls.appendChild(li)});shot.classList.toggle('fv-isreg',k==='registry');shot.classList.toggle('fv-ismon',k==='monitoring');shot.classList.toggle('fv-isfw',k==='frameworks');fwShow(k==='frameworks');if(k==='registry'){mountReg();unmountMon()}else if(k==='monitoring'){mountMon();unmountReg()}else if(k==='frameworks'){unmountReg();unmountMon()}else{img.src=c.img;img.srcset=c.img+' 1x, '+c.img2+' 2x';img.alt=c.alt;unmountReg();unmountMon()}root.hidden=false;root.classList.add('is-open');fitMedia();card.scrollTop=0;document.body.style.overflow='hidden';card.focus({preventScroll:true})}
 function close(toDemo){if(root.hidden)return;root.classList.remove('is-open');root.hidden=true;unmountReg();unmountMon();fwShow(false);if(!toDemo){document.body.style.overflow='';refocus()}}
 document.querySelectorAll('[data-fv]').forEach(function(a){a.addEventListener('click',function(e){if(e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;e.preventDefault();ptrOpen=e.detail!==0;open(a.getAttribute('data-fv'),a)})});
 X.addEventListener('click',function(){close()});
