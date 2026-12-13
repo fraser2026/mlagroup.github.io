@@ -1,182 +1,142 @@
-/* Diagnostic start screen: solutions-page style hero with a framed report preview, then a black sheet holding the control areas and the report price.
-   Only the #screen-landing presentation lives here. The questions, scoring, Stripe and report logic are untouched. */
+/* Diagnostic start screen: a hero (copy beside a framed report preview) above a straight black "Mapped to" band.
+   Only the #screen-landing presentation lives here. The questions, scoring, Stripe and report logic are untouched.
+   One layout model: the same rail-and-grid container the other pages use (1440px frame, 56px gutters, 1328px content), side by side
+   from 821px, stacked below. Sizes are fixed px (fluid only through the container), so browser zoom keeps the same composition. */
 :root{
 --dh-paper:#F7F6F4;
 --dh-ink:#0A0E14;
---dh-ink-2:#425466;
 --dh-grey:#6B7280;
 --dh-purple:#533AFD;
 --dh-purple-d:#4434E0;
 --dh-white:#fff;
 --dh-chip:#EEEEF1;
 --dh-chip-h:#E4E4E9;
---dh-dot:#C9C9C5;
 --dh-black:#000;
---dh-on-dark:#F2F2F2;
---dh-on-dark-2:#A7ADB8;
---dh-line:rgba(255,255,255,.1);
+--dh-mapped:rgba(247,246,244,.42);
+--dh-mark:rgba(247,246,244,.62);
+--dh-name:rgba(247,246,244,.70);
 --dh-fa:#5636F7;
 --dh-fb:rgba(86,54,247,0);
 --dh-g1:#A9C5FF;
 --dh-g2:#9D8DF2;
 --dh-g3:#EAA7CA;
---dh-sh1:rgba(30,16,90,.22);
+--dh-sh1:rgba(30,16,90,.2);
 --dh-sh2:rgba(30,16,90,.08);
---dh-ring:rgba(83,58,253,.35);
+--dh-edge:rgba(255,255,255,.38);
 --font-dh-display:"Inter Tight",Inter,system-ui,sans-serif;
 --font-dh-body:Inter,system-ui,-apple-system,sans-serif;
---fs-dh-h1:clamp(40px,min(5.1vw,9.2vh),76px);
---fs-dh-eyebrow:15px;
+--fs-dh-h1:clamp(36px,10.3vw,52px);
+--fs-dh-eyebrow:14px;
 --fs-dh-lede:17px;
 --fs-dh-btn:15px;
 --fs-dh-micro:13px;
---fs-dh-list:15px;
---fs-dh-num:13px;
 --fs-dh-12:12px;
---dh-mapped:rgba(247,246,244,.42);
 --fs-dh-sheet:15px;
---r-dh-6:6px;
+--fs-dh-num:13px;
 --r-dh-8:8px;
 --r-dh-12:12px;
---r-dh-24:24px;
---dh-r:24px;
---r-dh-pg:1cqw;
---dh-nav:64px;
---dh-peek:48px;
---dh-vgap:64px;
+--r-dh-pg:1.1cqw;
+--dh-nav:70px;
+--fs-dh-14:14px;
+--fs-dh-16:16px;
 --dh-gut:clamp(20px,4vw,56px);
 }
 /* Landing only: the standard questionnaire wrapper steps aside */
 .page:has(#screen-landing.active) .wrapper{display:none}
+body:not(:has(#screen-landing.active)) .rope{display:none}
+@media (max-width:1440px){
 html:has(#screen-landing.active){background-color:var(--dh-black);background-image:linear-gradient(var(--dh-paper) 50%,var(--dh-black) 50%);background-repeat:no-repeat}
-/* Header over the hero: transparent, same minimal content, grey chip back to the homepage */
-body:has(#screen-landing.active) .site-chrome{position:absolute;left:0;right:0;top:0;background:transparent}
-body:has(#screen-landing.active) .site-nav{box-sizing:border-box;width:100%;height:var(--dh-nav);background:transparent;border-bottom-color:transparent;max-width:1440px;margin:0 auto;padding:0 var(--dh-gut)}
-body:has(#screen-landing.active) .site-chrome__fade{display:none}
-body:has(#screen-landing.active) .nav-signin{display:inline-flex;align-items:center;height:36px;padding:0 14px;border:1px solid transparent;border-radius:var(--r-dh-8);background:var(--dh-chip);color:var(--dh-ink);font-family:var(--font-dh-body);font-size:var(--fs-dh-micro);font-weight:500;line-height:1;transition:background .15s}
-body:has(#screen-landing.active) .nav-signin:hover,body:has(#screen-landing.active) .nav-signin:focus-visible{background:var(--dh-chip-h)}
+}
+/* Header: the standard site header (css/site.css) is used on the landing screen; the questionnaire keeps its own header */
+body:has(#screen-landing.active) .site-chrome{display:none}
+body:not(:has(#screen-landing.active)) #nav{display:none}
+/* the questionnaire's base stylesheet also styles .nav-links, .nav-signin, .nav-cta and .logo: put the standard header back to how the other pages show it */
+#nav .nav-links{position:static;top:auto;left:auto;z-index:auto;width:auto;height:auto;padding:0;border:0;background:transparent}
+#nav .nav-signin{background:transparent;border:0;padding:0 16px;border-radius:var(--r-6);font-size:var(--fs-dh-14);color:var(--ink)}
+#nav .nav-cta{border:1px solid var(--dh-purple);border-radius:var(--r-6)}
+#nav .logo{color:var(--ink);font-size:var(--fs-dh-16)}
 
 .dh{display:none;color:var(--dh-ink);font-family:var(--font-dh-body);-webkit-font-smoothing:antialiased}
-.dh.active{display:block}
-.dh__hero{position:relative;overflow:hidden;box-sizing:border-box;display:flex;align-items:center;min-height:calc(100vh - var(--dh-peek) + var(--dh-r));min-height:calc(100svh - var(--dh-peek) + var(--dh-r));padding:calc(var(--dh-nav) + 16px) 0 calc(40px + var(--dh-r));background:var(--dh-paper)}
+.dh.active{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+.dh__hero{position:relative;overflow:hidden;box-sizing:border-box;flex:1 0 auto;display:flex;align-items:center;padding:calc(var(--dh-nav) + 24px) 0 56px;background:var(--dh-paper)}
 .dh__dots{position:absolute;right:-480px;top:-60px;width:1150px;height:460px;transform:rotate(-15deg);transform-origin:top right;pointer-events:none;z-index:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Crect x='3' y='3' width='14' height='14' rx='3' fill='%23C9C9C5'/%3E%3C/svg%3E");background-size:22px 22px;opacity:.095;-webkit-mask-image:radial-gradient(ellipse 62% 50% at 72% 50%,#000 30%,transparent 100%);mask-image:radial-gradient(ellipse 62% 50% at 72% 50%,#000 30%,transparent 100%)}
-.dh__in{position:relative;z-index:1;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center;column-gap:clamp(32px,5vw,88px);width:100%;max-width:1440px;margin:0 auto;padding:0 var(--dh-gut)}
+.dh__in{position:relative;z-index:1;box-sizing:border-box;width:min(100% - 2 * var(--dh-gut),560px);margin:0 auto}
 .dh__copy{min-width:0}
-.dh__lead{display:flex;align-items:center;gap:16px;margin:0 0 clamp(12px,2.4vh,20px)}
+.dh__lead{margin:0 0 14px}
 .dh__eyebrow{margin:0;font-family:var(--font-dh-body);font-size:var(--fs-dh-eyebrow);font-weight:500;line-height:1.2;color:var(--dh-purple)}
 .dh__h1{margin:0;font-family:var(--font-dh-display);font-size:var(--fs-dh-h1);font-weight:300;line-height:1.04;letter-spacing:-.022em;color:var(--dh-ink)}
 .dh__h1 .hl{display:block}
-.dh__lede{max-width:25em;margin:clamp(16px,3vh,28px) 0 0;font-family:var(--font-dh-body);font-size:var(--fs-dh-lede);font-weight:400;line-height:1.45;letter-spacing:-.005em;color:var(--dh-ink)}
-.dh__act{display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin-top:clamp(20px,3.6vh,32px)}
-.dh__cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;height:46px;padding:0 24px;border:1px solid var(--dh-purple);border-radius:var(--r-dh-8);background:var(--dh-purple);color:var(--dh-white);font-family:var(--font-dh-body);font-size:var(--fs-dh-btn);font-weight:500;line-height:1;letter-spacing:-.005em;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s}
+.dh__lede{display:none;max-width:25em;margin:28px 0 0;font-family:var(--font-dh-body);font-size:var(--fs-dh-lede);font-weight:400;line-height:1.45;letter-spacing:-.005em;color:var(--dh-ink)}
+.dh__act{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin-top:28px}
+.dh__cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;height:48px;padding:0 24px;border:1px solid var(--dh-purple);border-radius:var(--r-dh-8);background:var(--dh-purple);color:var(--dh-white);font-family:var(--font-dh-body);font-size:var(--fs-dh-btn);font-weight:500;line-height:1;letter-spacing:-.005em;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s}
 .dh__cta:hover,.dh__cta:focus-visible{background:var(--dh-purple-d);border-color:var(--dh-purple-d)}
 .dh__cta:focus-visible{outline:2px solid var(--dh-purple);outline-offset:3px}
 .dh__micro{margin:0;font-family:var(--font-dh-body);font-size:var(--fs-dh-micro);line-height:1.4;color:var(--dh-grey)}
 
-/* Report preview: product-tour frame (gradient, no crop of the artwork), pages fade out at the bottom */
-.dh__visual{min-width:0;justify-self:end;width:min(100%,calc((100vh - var(--dh-nav) - var(--dh-peek) - var(--dh-vgap)) * 1.2),820px);width:min(100%,calc((100svh - var(--dh-nav) - var(--dh-peek) - var(--dh-vgap)) * 1.2),820px)}
-.dh__frame{position:relative;width:100%;aspect-ratio:6/5;container-type:inline-size;overflow:hidden;isolation:isolate;border-radius:var(--r-dh-12);background:radial-gradient(120% 95% at 0% 100%,var(--dh-fa) 0%,var(--dh-fb) 62%),linear-gradient(95deg,var(--dh-g1) 0%,var(--dh-g2) 48%,var(--dh-g3) 100%)}
-.dh__pg{position:absolute;display:block;height:auto;max-width:none;background:var(--dh-white);border-radius:var(--r-dh-pg) var(--r-dh-pg) 0 0;box-shadow:0 1.4cqw 4.4cqw var(--dh-sh1),0 .2cqw .6cqw var(--dh-sh2);}
-.dh__pgs{position:absolute;inset:0;-webkit-mask-image:linear-gradient(to bottom,#000 51.3%,transparent 77.9%);mask-image:linear-gradient(to bottom,#000 51.3%,transparent 77.9%)}
-.dh__pg--l{left:3%;top:19%;width:34%;z-index:1}
-.dh__pg--m{left:30.5%;top:6%;width:46%;z-index:3}
-.dh__pg--r{left:62%;top:19%;width:35%;z-index:2}
+/* Report preview. The cover is shown whole, with its swoosh, centred in the frame with even space above and below;
+   the summary and findings sit behind it and dissolve into the purple. Everything inside is in % / cqw, so the frame scales as one piece. */
+.dh__visual{min-width:0;margin-top:40px}
+.dh__frame{--dh-cw:76%;--dh-ct:7%;--dh-sw:38%;--dh-st:17%;position:relative;width:100%;aspect-ratio:4/5;container-type:inline-size;overflow:hidden;isolation:isolate;border-radius:var(--r-dh-12);box-shadow:inset 0 0 0 1px var(--dh-edge);background:radial-gradient(120% 95% at 0% 100%,var(--dh-fa) 0%,var(--dh-fb) 62%),linear-gradient(95deg,var(--dh-g1) 0%,var(--dh-g2) 48%,var(--dh-g3) 100%)}
+.dh__pg{position:absolute;display:block;height:auto;max-width:none;background:var(--dh-white);box-shadow:0 1.3cqw 4cqw var(--dh-sh1),0 .2cqw .6cqw var(--dh-sh2)}
+.dh__pg--m{left:calc((100% - var(--dh-cw)) / 2);top:var(--dh-ct);width:var(--dh-cw);z-index:3;border-radius:var(--r-dh-pg)}
+.dh__pg--l,.dh__pg--r{top:var(--dh-st);width:var(--dh-sw);border-radius:var(--r-dh-pg) var(--r-dh-pg) 0 0;-webkit-mask-image:linear-gradient(to bottom,#000 58%,transparent 92%);mask-image:linear-gradient(to bottom,#000 58%,transparent 92%)}
+.dh__pg--l{left:3%;z-index:1}
+.dh__pg--r{left:calc(97% - var(--dh-sw));z-index:2}
 
-/* Black sheet: the seven control areas and the report price, kept simple for now */
-.dh__sheet{position:relative;z-index:2;box-sizing:border-box;margin-top:calc(-1 * var(--dh-r));padding:56px 0 72px;border-radius:var(--r-dh-24) var(--r-dh-24) 0 0;background:var(--dh-black);color:var(--dh-on-dark)}
-.dh__sheet-in{box-sizing:border-box;width:100%;max-width:1440px;margin:0 auto;padding:0 var(--dh-gut)}
-.dh__sheet h2{margin:0 0 20px;font-family:var(--font-dh-body);font-size:var(--fs-dh-sheet);font-weight:500;line-height:1.2;color:var(--dh-on-dark-2)}
-.dh__note{max-width:880px;margin:24px 0 0;padding-top:20px;border-top:1px solid var(--dh-line);font-family:var(--font-dh-body);font-size:var(--fs-dh-micro);line-height:1.5;color:var(--dh-on-dark-2)}
-
-/* Tablet and phone: copy first, then the same report frame composition scaled to the content width */
-@media (max-width:1023px),(orientation:portrait) and (max-width:1100px){
-.dh__hero{display:block;min-height:0;padding:calc(var(--dh-nav) + 20px) 0 56px}
-.dh__in{display:block}
-.dh__h1{font-size:var(--fs-dh-h1)}
-.dh__lede{max-width:28em}
-.dh__visual{width:100%;max-width:720px;margin-top:36px}
-.dh__sheet{padding:44px 0 56px}
-}
-/* Phone: calmer hero (no long lede), one-line meta */
-@media (max-width:640px){
-.dh__hero{padding:calc(var(--dh-nav) + 24px) 0 48px}
-.dh__lede{display:none}
-.dh__lead{margin-bottom:14px}
-.dh__act{margin-top:28px}
-.dh__visual{margin-top:40px}
-}
-@media (max-width:400px){.dh__micro{font-size:var(--fs-dh-12)}}
-@media (max-width:520px){
-.dh__act{align-items:stretch;gap:12px}
-.dh__cta{width:100%}
-
-}
-/* Framework logo row: same marks and styling as Legal's Frameworks view, spread edge to edge across the hero content column */
-.fv-fw-frame{position:relative;width:100%;box-sizing:border-box;overflow:hidden;display:flex;align-items:center}
-.fv-fw-vp{width:100%;overflow:hidden}
-.fv-fw-st{display:flex;justify-content:space-between;gap:0;margin:0;padding:0;list-style:none}
-.fv-fw-seal{position:relative;width:auto;height:86px;list-style:none}
-.fv-fw-seal .in{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;height:100%}
-.fv-fw-seal .mk{position:static;display:block;width:var(--w);height:var(--h);color:var(--dh-white);opacity:.62;overflow:visible}
-.fv-fw-seal .nm{position:static;text-align:center;font-family:var(--font-dh-body);font-weight:400;font-size:var(--fs-dh-list);line-height:1;letter-spacing:-.004em;color:var(--dh-white);opacity:.70;white-space:nowrap}
-.fv-fw-seal[data-dup]{display:none}
-.dh__note{margin:32px 0 0;font-family:var(--font-dh-body);font-size:var(--fs-dh-micro);line-height:1.5;color:var(--dh-on-dark-2)}
-/* Phone: same drifting carousel with edge fades as Legal's phone Frameworks view, static and scrollable under reduced motion */
-@media (max-width:640px){
-.fv-fw-frame{margin:0 calc(-1 * var(--dh-gut));width:auto}
-.fv-fw-vp{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
-.fv-fw-st{display:flex;justify-content:flex-start;gap:8px;width:max-content;padding:0;will-change:transform}
-.fv-fw-seal{flex:0 0 136px;height:100px}
-.fv-fw-seal[data-dup]{display:block}
-.fv-fw-seal .mk{width:var(--mw);height:var(--mh)}
-.fv-fw-seal .nm{font-size:var(--fs-dh-num)}
+/* Black band: straight-edged, same rail and grid structure and the same "Mapped to" treatment as the home page */
+.dh__sheet{position:relative;z-index:2;box-sizing:border-box;flex:0 0 auto;padding:56px 0 64px;background:var(--dh-black);color:var(--dh-white)}
+.dh__sheet-in{box-sizing:border-box;width:min(100% - 2 * var(--dh-gut),1328px);margin:0 auto}
+.dh__sheet h2{margin:0 0 16px;text-align:center;font-family:var(--font-dh-body);font-size:var(--fs-dh-sheet);font-weight:400;line-height:1.5;letter-spacing:normal;color:var(--dh-mapped)}
+.fv-fw-frame{position:relative;width:100%;box-sizing:border-box}
+.fv-fw-vp{position:relative;margin:0 calc(-1 * var(--dh-gut));overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
+.fv-fw-st{display:flex;gap:8px;width:max-content;margin:0;padding:0;list-style:none;will-change:transform}
+.fv-fw-seal{position:relative;flex:0 0 136px;height:120px;list-style:none}
+.fv-fw-seal .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;opacity:.48}
+.fv-fw-seal .mk{position:absolute;left:50%;top:48px;width:var(--mw);height:var(--mh);transform:translate(-50%,-50%);color:var(--dh-mark);overflow:visible}
+.fv-fw-seal .nm{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-family:var(--font-dh-body);font-weight:400;font-size:var(--fs-dh-num);line-height:1;letter-spacing:-.004em;color:var(--dh-name);white-space:nowrap}
 .fv-fw-frame.fv-fw-static .fv-fw-vp{overflow-x:auto;-webkit-mask-image:none;mask-image:none}
 .fv-fw-frame.fv-fw-static .fv-fw-st{transform:none!important}
 .fv-fw-frame.fv-fw-static .fv-fw-seal[data-dup]{display:none}
-}
+@media (max-width:400px){.dh__micro{font-size:var(--fs-dh-12)}}
 @media (prefers-reduced-motion:reduce){.dh__cta{transition:none}}
-/* Diagnostic "Mapped to" sheet, large desktop: centred label, centred logo cluster with even gaps, centred note. Label matches Home's "Mapped to" (.ms-sl: Inter 400 15px/1.5, rgba(247,246,244,.42)); note uses the same style one shade dimmer. */
-@media (min-width:901px){
-.dh__sheet{--dh-mapped:rgba(247,246,244,.42);--dh-note-dim:rgba(247,246,244,.30)}
-.dh__sheet h2{margin:0 0 24px;text-align:center;font-family:var(--font-dh-body);font-size:var(--fs-dh-sheet);font-weight:400;line-height:1.5;letter-spacing:normal;color:var(--dh-mapped)}
-.dh__sheet .fv-fw-st{justify-content:center;gap:0}
-.dh__sheet .fv-fw-seal{flex:0 0 168px}
-.dh__sheet .fv-fw-seal .in{justify-content:center}
-.dh__note{margin:40px 0 0;padding-top:0;border-top:0;text-align:center;font-family:var(--font-dh-body);font-size:var(--fs-dh-sheet);font-weight:400;line-height:1.5;letter-spacing:normal;color:var(--dh-note-dim)}
+
+/* Side by side from 821px, the same breakpoint as the home page. One unit, --dh-u (one pixel of the 1440px rail frame), sizes the whole
+   group: it is 1px whenever there is room and shrinks smoothly, never past the frame, when the window is narrower or shorter, so the
+   hero, the nav-free band and the type always keep the same proportions. The standard header (fixed, 84px) sits above it. */
+@media (min-width:821px){
+:root{
+--dh-nav:84px;
+--dh-u:clamp(.5px,min(calc(100vw / 1440),calc((100dvh - 84px) / 850)),1px);
+--dh-gut:calc(56 * var(--dh-u));
+--fs-dh-h1:max(34px,calc(76 * var(--dh-u)));
+--fs-dh-eyebrow:max(12px,calc(15 * var(--dh-u)));
+--fs-dh-lede:max(12.5px,calc(17 * var(--dh-u)));
+--fs-dh-btn:max(12.5px,calc(15 * var(--dh-u)));
+--fs-dh-micro:max(11px,calc(13 * var(--dh-u)));
+--fs-dh-sheet:max(11.5px,calc(15 * var(--dh-u)));
+--fs-dh-num:max(11px,calc(15 * var(--dh-u)));
+--r-dh-12:max(8px,calc(12 * var(--dh-u)));
 }
-/* Large desktop (width >1100px and height >820px): one screen, no scroll. Hero fills the space above a black band anchored to the bottom; logos back at their original size, spread across the hero content grid; "Mapped to" stays centred. */
-@media (min-width:1101px) and (min-height:821px){
-html:has(#screen-landing.active),body:has(#screen-landing.active){overflow:hidden}
-.dh.active{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
-.dh__hero{flex:1 1 auto;min-height:0;padding:calc(var(--dh-nav) + 8px) 0 32px}
-.dh__visual{width:min(100%,calc((100vh - var(--dh-nav) - 300px) * 1.2),820px);width:min(100%,calc((100dvh - var(--dh-nav) - 300px) * 1.2),820px)}
-.dh__sheet{flex:0 0 auto;margin-top:calc(-1 * var(--dh-r));padding:40px 0 48px;border-radius:var(--r-dh-24) var(--r-dh-24) 0 0}
-.dh__sheet .fv-fw-st{justify-content:space-between}
-.dh__sheet .fv-fw-seal{flex:0 0 auto;height:86px}
-.dh__sheet .fv-fw-seal .in{justify-content:flex-end}
-}
-/* Laptop and small landscape desktop: the large-desktop layout, scaled as one unit. --dh-u is one 1920x1080 design pixel; type has a small readable floor. Large desktop rules above are untouched. */
-@media (orientation:landscape) and (min-width:1024px) and (max-width:1100px),(orientation:landscape) and (min-width:1024px) and (max-height:820px){
-:root{--dh-u:min(calc(100vw / 1920),calc(100dvh / 870));--dh-nav:max(44px,calc(64 * var(--dh-u)));--dh-r:max(14px,calc(24 * var(--dh-u)));--r-dh-24:max(14px,calc(24 * var(--dh-u)));--r-dh-12:max(8px,calc(12 * var(--dh-u)));--dh-gut:calc(56 * var(--dh-u));--fs-dh-h1:max(34px,calc(76 * var(--dh-u)));--fs-dh-eyebrow:max(12px,calc(15 * var(--dh-u)));--fs-dh-lede:max(13px,calc(17 * var(--dh-u)));--fs-dh-btn:max(12.5px,calc(15 * var(--dh-u)));--fs-dh-micro:max(11.5px,calc(13 * var(--dh-u)));--fs-dh-sheet:max(11.5px,calc(15 * var(--dh-u)));--fs-dh-list:max(11px,calc(15 * var(--dh-u)));--fs-dh-num:max(11px,calc(15 * var(--dh-u)))}
-html:has(#screen-landing.active),body:has(#screen-landing.active){overflow:hidden}
-body:has(#screen-landing.active) .site-nav{max-width:calc(1440 * var(--dh-u))}
-.dh.active{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
-.dh__hero{flex:1 1 auto;min-height:0;padding:calc(var(--dh-nav) + 8 * var(--dh-u)) 0 calc(32 * var(--dh-u))}
-.dh__in{max-width:calc(1440 * var(--dh-u));column-gap:calc(88 * var(--dh-u))}
+.dh.active{min-height:100vh;min-height:100dvh}
+.dh__hero{padding:calc(var(--dh-nav) + 20 * var(--dh-u)) 0 calc(28 * var(--dh-u))}
+.dh__in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center;column-gap:calc(88 * var(--dh-u));width:min(100% - 2 * var(--dh-gut),calc(1328 * var(--dh-u)))}
 .dh__lead{margin-bottom:calc(20 * var(--dh-u))}
-.dh__lede{margin-top:calc(28 * var(--dh-u))}
-.dh__act{margin-top:calc(32 * var(--dh-u));gap:calc(14 * var(--dh-u))}
-.dh__cta{height:max(34px,calc(46 * var(--dh-u)));padding:0 max(16px,calc(24 * var(--dh-u)))}
-.dh__visual{width:100%}
-.dh__sheet{flex:0 0 auto;margin-top:calc(-1 * var(--dh-r));padding:calc(40 * var(--dh-u)) 0 calc(48 * var(--dh-u))}
-.dh__sheet-in{max-width:calc(1440 * var(--dh-u))}
-.dh__sheet h2{margin:0 0 calc(24 * var(--dh-u))}
-.dh__sheet .fv-fw-st{justify-content:space-between}
-.dh__sheet .fv-fw-seal{flex:0 0 auto;height:calc(86 * var(--dh-u))}
-.dh__sheet .fv-fw-seal .in{justify-content:flex-end;gap:calc(12 * var(--dh-u))}
-.dh__sheet .fv-fw-seal .mk{width:calc(var(--wn) * var(--dh-u));height:calc(var(--hn) * var(--dh-u))}
+.dh__lede{display:block;margin-top:calc(28 * var(--dh-u))}
+.dh__act{align-items:flex-start;margin-top:calc(32 * var(--dh-u));gap:calc(14 * var(--dh-u))}
+.dh__cta{width:auto;height:max(36px,calc(46 * var(--dh-u)));padding:0 max(16px,calc(24 * var(--dh-u)))}
+.dh__visual{margin-top:0}
+.dh__frame{--dh-cw:50.9%;--dh-ct:6.8%;--dh-sw:34%;--dh-st:19%;aspect-ratio:6/5}
+.dh__sheet{padding:calc(36 * var(--dh-u)) 0 calc(36 * var(--dh-u))}
+.dh__sheet-in{width:min(100% - 2 * var(--dh-gut),calc(1328 * var(--dh-u)))}
+.dh__sheet h2{margin-bottom:calc(20 * var(--dh-u))}
+.fv-fw-vp{margin:0;overflow:visible;-webkit-mask-image:none;mask-image:none}
+.fv-fw-st{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(16 * var(--dh-u));width:auto;will-change:auto}
+.fv-fw-seal{flex:none;height:calc(100 * var(--dh-u))}
+.fv-fw-seal .mk{top:calc(40 * var(--dh-u));width:calc(var(--wn) * var(--dh-u));height:calc(var(--hn) * var(--dh-u))}
+.fv-fw-seal .nm{bottom:calc(14 * var(--dh-u));font-size:var(--fs-dh-num)}
+.fv-fw-seal[data-dup]{display:none}
 }
-/* Phone and portrait: stacked, natural scroll. Band label centred like desktop. */
-@media (max-width:1023px),(orientation:portrait){
-.dh__sheet h2{text-align:center;font-weight:400;line-height:1.5;letter-spacing:normal;color:var(--dh-mapped)}
+/* Wide screens: above 1440px the site's frame.css centres the page in a 1440px frame with rope rails; the dots follow the frame */
+@media (min-width:1441px){
+.dh__dots{right:calc(50% - 1200px)}
 }
