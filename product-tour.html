@@ -1349,7 +1349,7 @@ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
 <!-- ============ COPY: DOSSIERS ============ -->
 <section class="paper" id="dossiers">
   <div class="w feat feat--flip">
-    <div class="px"><h2 class="px-t">Your AI governance, on record</h2><p class="px-s">Policies, controls and evidence in one signed-off record for your board.</p><a class="px-l" href="#dossiers" data-pop="dossiers" aria-haspopup="dialog">View a sample dossier ›</a></div>
+    <div class="px"><h2 class="px-t">Your AI governance, on record</h2><p class="px-s">Policies, controls and evidence in one signed-off record for your board.</p><a class="px-l" href="#dossiers" data-open-sample aria-haspopup="dialog">Request a sample dossier ›</a></div>
     <div class="feat-m reveal d1">
 <div class="ra-sign-portrait">
 <style>
@@ -1682,6 +1682,29 @@ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
   </div>
 </footer>
 
+<style>
+/* Request a sample popup: the Book a demo modal in a light variant (same structure, light palette) */
+.modal-root.is-sample{
+--dm-bg:#fff;
+--dm-line:rgba(10,14,20,.10);
+--dm-line-2:#D9DCE2;
+--dm-shadow:rgba(10,14,20,.18);
+--dm-text:#0A0E14;
+--dm-text-2:#3D4350;
+--dm-muted:#6A6F7A;
+--dm-field:#fff;
+--dm-close:#F1F1F3;
+--dm-err:#B42318;
+}
+.modal-root.is-sample .modal{box-shadow:0 24px 64px -16px var(--dm-shadow)}
+.modal-root.is-sample .modal__x{color:var(--dm-text)}
+.modal-root.is-sample .fg label .req{color:var(--dm-accent)}
+.modal-root.is-sample .dm-consent label a{color:var(--dm-text-2);text-decoration:underline}
+.modal-root.is-sample .modal__foot #demoCancel{color:var(--dm-text-2)}
+.modal-root.is-sample .modal__foot #demoCancel:hover{color:var(--dm-text);background:var(--dm-close)}
+.modal-root.is-sample .modal-success #demoDone{border-color:var(--dm-line-2);color:var(--dm-text)}
+.modal-root.is-sample .modal-success #demoDone:hover{background:var(--dm-close);color:var(--dm-text)}
+</style>
 <div class="modal-root" id="demoModal" role="dialog" aria-modal="true" aria-labelledby="demoTitle" hidden>
   <div class="modal">
     <div class="modal__head">
@@ -1920,5 +1943,67 @@ var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isInter
 void document.body.offsetHeight;els.forEach(function(e){io.observe(e)})})();
 </script>
 <script src="js/demo-modal.js"></script>
+<script>
+/* Request a sample dossier: reuses the Book a demo modal (#demoModal) as a light variant, one screen, success replaces the form */
+(function(){
+  var modal=document.getElementById('demoModal'),body=document.getElementById('demoBody'),title=document.getElementById('demoTitle');
+  if(!modal||!body||!title)return;
+  var demoHtml=body.innerHTML,demoTitle=title.textContent,demoSub=title.parentNode.querySelector('p'),demoSubText=demoSub?demoSub.textContent:'',opener=null;
+  var html='<form id="demoForm" novalidate>'
+   +'<div class="modal-err" id="demoErr" role="alert"></div>'
+   +'<div class="fg"><label for="d-email">Work email <span class="req">*</span></label><input id="d-email" type="email" autocomplete="email" required></div>'
+   +'<div class="fg-row"><div class="fg"><label for="s-name">Full name <span class="req">*</span></label><input id="s-name" autocomplete="name" required></div>'
+   +'<div class="fg"><label for="d-company">Company <span class="req">*</span></label><input id="d-company" autocomplete="organization" required></div></div>'
+   +'<div class="fg"><label for="s-role">Role</label><input id="s-role" autocomplete="organization-title"></div>'
+   +'<div class="dm-consent"><input type="checkbox" id="s-consent" required><label for="s-consent">I agree to RegAnchor contacting me about this request. See our <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.</label></div>'
+   +'<div class="modal__foot"><button type="button" class="btn btn-secondary" id="demoCancel">Cancel</button><button type="submit" class="btn btn-primary" id="demoSubmit">Request a sample</button></div>'
+   +'</form>';
+  function close(){modal.classList.remove('is-open');modal.hidden=true;document.body.style.overflow='';if(opener&&opener.focus)opener.focus()}
+  function fail(err,msg,el){err.textContent=msg;err.classList.add('is-on');if(el)el.focus()}
+  function bind(){
+    var form=document.getElementById('demoForm');if(!form)return;
+    document.getElementById('demoCancel').onclick=close;
+    var email=document.getElementById('d-email');
+    setTimeout(function(){email.focus({preventScroll:true})},30);
+    form.onsubmit=async function(e){
+      e.preventDefault();
+      var err=document.getElementById('demoErr');err.classList.remove('is-on');
+      var em=email.value.trim(),name=document.getElementById('s-name').value.trim(),company=document.getElementById('d-company').value.trim(),role=document.getElementById('s-role').value.trim(),ok=document.getElementById('s-consent').checked;
+      if(!em||!name||!company)return fail(err,'Please complete the required fields.',!em?email:!name?document.getElementById('s-name'):document.getElementById('d-company'));
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return fail(err,'Please enter a valid work email address.',email);
+      if(!ok)return fail(err,'Please tick the box to agree to RegAnchor contacting you about this request.',document.getElementById('s-consent'));
+      var btn=document.getElementById('demoSubmit');btn.disabled=true;btn.textContent='Sending…';
+      try{
+        var C=window.RA_CONTACT||{};
+        if(typeof C.sendMail!=='function')throw new Error('unavailable');
+        await C.sendMail('demo',{request_type:'Sample dossier request',name:name,email:em,company:company,role:role||undefined,consent:true});
+      }catch(x){btn.disabled=false;btn.textContent='Request a sample';return fail(err,'Sorry, your request could not be sent. Please try again, or email info@reganchor.com.')}
+      var first=name.split(/\s+/)[0].replace(/[<>&"']/g,'');
+      body.innerHTML='<div class="modal-success"><span class="modal-success__tick" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><h4>Thanks, '+first+'</h4><p>We have received your request and will email you a sample dossier.</p><button type="button" class="btn" id="demoDone">Close</button></div>';
+      document.getElementById('demoDone').onclick=close;document.getElementById('demoDone').focus();
+    };
+  }
+  function openSample(e){
+    if(e)e.preventDefault();
+    opener=e&&e.currentTarget;
+    modal.classList.add('is-sample');
+    title.textContent='Request a sample';
+    if(demoSub)demoSub.textContent='We will email you a sample AI governance dossier.';
+    body.innerHTML=html;
+    modal.hidden=false;modal.classList.add('is-open');document.body.style.overflow='hidden';
+    bind();
+  }
+  document.querySelectorAll('[data-open-sample]').forEach(function(el){el.addEventListener('click',openSample)});
+  /* opening Book a demo restores the demo copy and dark styling */
+  document.querySelectorAll('[data-open-demo]').forEach(function(el){el.addEventListener('click',function(){if(modal.classList.contains('is-sample')||document.getElementById('s-name'))body.innerHTML=demoHtml;modal.classList.remove('is-sample');title.textContent=demoTitle;if(demoSub)demoSub.textContent=demoSubText})});
+  document.getElementById('demoClose').addEventListener('click',function(){if(modal.classList.contains('is-sample')&&opener&&opener.focus)setTimeout(function(){opener.focus()},0)});
+  addEventListener('keydown',function(e){
+    if(!modal.classList.contains('is-sample')||modal.hidden)return;
+    if(e.key==='Escape'){setTimeout(function(){if(opener&&opener.focus)opener.focus()},0);return}
+    if(e.key==='Tab'){var f=[].slice.call(modal.querySelectorAll('button,a[href],input,select,textarea')).filter(function(x){return !x.disabled&&x.offsetParent!==null});if(!f.length)return;var a=f[0],z=f[f.length-1];
+      if(e.shiftKey&&(document.activeElement===a||!modal.contains(document.activeElement))){e.preventDefault();z.focus()}else if(!e.shiftKey&&(document.activeElement===z||!modal.contains(document.activeElement))){e.preventDefault();a.focus()}}});
+
+})();
+</script>
 </body>
 </html>
