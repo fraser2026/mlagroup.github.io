@@ -32,3 +32,37 @@ body{position:relative}
 @media (min-width:1441px){
 body.gut-dark [data-gut]:not(.hero){--gut:var(--gut-d)}
 }
+
+/* Laptop and phone frame (opt-in per page with <html class="fr-in">; home only for now).
+   At 1440px and below the same rope frame insets from the viewport edges by --frame-gap: 32px on laptops (821-1440px), 11px on phones (820px and below).
+   One variable drives the rails, the gutter panels, the html backdrop, the dot re-anchoring and the content gutter (--h-gutter = the page's own side padding + the gap),
+   so the content keeps its usual distance from the rope. Widths use % (not vw), so a desktop scrollbar cannot make anything drift. Above 1440px the block above applies unchanged. */
+@media (max-width:1440.98px){
+html.fr-in{--frame-gap:32px;--h-gutter:calc(56px + var(--frame-gap));--gut-l:#EDECE9;--gut-d:#0a0b0c}
+html.fr-in [data-gut]{position:relative}
+html.fr-in [data-gut=light]{--gut:var(--gut-l)}
+html.fr-in [data-gut=dark]{--gut:var(--gut-d)}
+html.fr-in .gt{display:block;position:absolute;inset:0;z-index:1;pointer-events:none}
+html.fr-in .gt::before,html.fr-in .gt::after{content:"";position:absolute;top:0;bottom:0;width:var(--frame-gap);background:var(--gut)}
+html.fr-in .gt::before{left:0}
+html.fr-in .gt::after{right:0}
+html.fr-in .hero .dots,html.fr-in #mission .ms-dots,html.fr-in .site-footer .f-dots{translate:calc(-1*var(--frame-gap)) 0}
+html.fr-in #mission .ms-bg,html.fr-in #mission .ms-bg.ms-full{-webkit-clip-path:none!important;clip-path:none!important}
+html.fr-in{--gut:var(--gut-d);background-color:var(--gut);background-image:linear-gradient(#F7F6F4 50%,transparent 50%),linear-gradient(90deg,transparent var(--frame-gap),#000 0 calc(100% - var(--frame-gap)),transparent 0);background-repeat:no-repeat,repeat-y}
+html.fr-in body{position:relative}
+html.fr-in .rope{--rw:12px;position:absolute;top:0;bottom:0;left:0;right:0;z-index:10;overflow:clip;pointer-events:none;opacity:.14;mix-blend-mode:exclusion}
+html.fr-in .rope::before,html.fr-in .rope::after{content:"";position:absolute;top:0;bottom:0;width:var(--rw);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Crect width='1' height='12' fill='%23fff'/%3E%3Crect x='11' width='1' height='12' fill='%23fff'/%3E%3Cpath d='M1 12L11 0' stroke='%23fff' stroke-width='.75' stroke-opacity='.8' fill='none'/%3E%3C/svg%3E") 0 0/var(--rw) var(--rw) repeat-y}
+html.fr-in .rope::before{left:var(--frame-gap)}
+html.fr-in .rope::after{right:var(--frame-gap)}
+@media (max-resolution:.85dppx){html.fr-in .rope{--rw:16px}}
+@media (max-resolution:.6dppx){html.fr-in .rope{--rw:24px}}
+@media (max-resolution:.4dppx){html.fr-in .rope{--rw:36px}}
+@media (max-resolution:.3dppx){html.fr-in .rope{--rw:48px}}
+}
+@media (max-width:820px){
+html.fr-in{--frame-gap:11px;--h-gutter:calc(16px + var(--frame-gap))}
+/* edge-to-edge rows run rope to rope; the closing headline is sized to the content width between the ropes */
+html.fr-in #mission .ms-sv:not(.is-static),html.fr-in #cl .cl-sv:not(.is-static){margin-left:calc(-1*(var(--h-gutter) - var(--frame-gap)));margin-right:calc(-1*(var(--h-gutter) - var(--frame-gap)))}
+html.fr-in .f-contact__email{font-size:min(17.5px,4.2vw)}
+html.fr-in #cl .cl-st{font-size:calc((100vw - 2*var(--h-gutter))/11.16)}
+}
