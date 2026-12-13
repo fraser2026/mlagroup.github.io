@@ -148,3 +148,14 @@ body:has(#screen-landing.active) .nav-signin:hover,body:has(#screen-landing.acti
 .dh__sheet .fv-fw-seal .in{justify-content:center}
 .dh__note{margin:40px 0 0;padding-top:0;border-top:0;text-align:center;font-family:var(--font-dh-body);font-size:var(--fs-dh-sheet);font-weight:400;line-height:1.5;letter-spacing:normal;color:var(--dh-note-dim)}
 }
+/* Large desktop (width >1100px and height >820px): one screen, no scroll. Hero fills the space above a black band anchored to the bottom; logos back at their original size, spread across the hero content grid; "Mapped to" stays centred. */
+@media (min-width:1101px) and (min-height:821px){
+html:has(#screen-landing.active),body:has(#screen-landing.active){overflow:hidden}
+.dh.active{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+.dh__hero{flex:1 1 auto;min-height:0;padding:calc(var(--dh-nav) + 8px) 0 32px}
+.dh__visual{width:min(100%,calc((100vh - var(--dh-nav) - 300px) * 1.2),820px);width:min(100%,calc((100dvh - var(--dh-nav) - 300px) * 1.2),820px)}
+.dh__sheet{flex:0 0 auto;margin-top:calc(-1 * var(--dh-r));padding:40px 0 48px;border-radius:var(--r-dh-24) var(--r-dh-24) 0 0}
+.dh__sheet .fv-fw-st{justify-content:space-between}
+.dh__sheet .fv-fw-seal{flex:0 0 auto;height:86px}
+.dh__sheet .fv-fw-seal .in{justify-content:flex-end}
+}
