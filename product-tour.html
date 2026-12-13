@@ -739,16 +739,16 @@ button.btn{font-family:inherit;cursor:pointer}
 .pop-root{position:fixed;inset:0;z-index:410;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--pt-scrim);-webkit-backdrop-filter:blur(7px) saturate(1.02);backdrop-filter:blur(7px) saturate(1.02);opacity:0;transition:opacity .24s var(--x-ease)}
 .pop-root[hidden]{display:none}
 .pop-root.is-open{opacity:1}
-.pop{position:relative;width:100%;max-width:560px;max-height:min(86vh,720px);overflow:auto;overscroll-behavior:contain;background:var(--fsc-2);border:1px solid var(--pt-line);border-radius:var(--r-12);box-shadow:0 1px 2px var(--pt-sh1),0 24px 48px -20px var(--pt-sh2);padding:32px;transform:translateY(10px) scale(.985);transition:transform .36s var(--x-ease);outline:none}
+.pop{position:relative;width:100%;max-width:600px;max-height:min(86vh,760px);overflow:auto;overscroll-behavior:contain;background:var(--fsc-2);border:1px solid var(--fsc-22);border-radius:var(--r-12);box-shadow:0 1px 2px var(--pt-sh1),0 32px 64px -24px var(--pt-sh2);padding:40px;transform:translateY(10px) scale(.985);transition:transform .36s var(--x-ease);outline:none}
 .pop-root.is-open .pop{transform:none}
-.pop__t{margin:0 48px 0 0;font-family:var(--font-body);font-size:var(--fs-p14);line-height:1.4;font-weight:400;letter-spacing:-.01em;color:var(--fsc-68)}
-.pop__p{margin:16px 0 0;font-family:var(--font-body);font-size:var(--fs-16);line-height:1.55;color:var(--fsc-71);text-wrap:pretty}
-.pop__l{list-style:none;margin:24px 0 0;padding:0}
-.pop__l li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--pt-line-2);font-family:var(--font-body);font-size:var(--fs-15);line-height:1.45;color:var(--fsc-68)}
+.pop__t{margin:0 52px 0 0;font-family:var(--font-body);font-size:var(--fs-dm-title,24px);line-height:1.25;font-weight:400;letter-spacing:-.015em;color:var(--fsc-74)}
+.pop__p{margin:14px 0 0;font-family:var(--font-body);font-size:var(--fs-16);line-height:1.6;color:var(--fsc-67);text-wrap:pretty}
+.pop__l{list-style:none;margin:28px 0 0;padding:0}
+.pop__l li{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--pt-line-2);font-family:var(--font-body);font-size:var(--fs-16);line-height:1.45;color:var(--fsc-68)}
 .pop__l li:last-child{border-bottom:1px solid var(--pt-line-2)}
-.pop__l svg{flex:none;width:14px;height:14px;margin-top:3px;color:var(--fsc-71)}
-.pop__f{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}
-.pop__x{position:absolute;top:24px;right:24px;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:var(--r-6);background:var(--fsc-3);color:var(--fsc-74);cursor:pointer;transition:background-color .2s}
+.pop__l svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--fsc-18)}
+.pop__f{display:flex;gap:8px;flex-wrap:wrap;margin-top:32px}
+.pop__x{position:absolute;top:32px;right:32px;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:var(--r-6);background:var(--fsc-3);color:var(--fsc-74);cursor:pointer;transition:background-color .2s}
 .pop__x:hover,.pop__x:focus-visible{background:var(--pt-close-h)}
 .pop__x svg{width:14px;height:14px}
 @media (max-width:600px){.pop-root{align-items:flex-end;padding:0}
@@ -1682,29 +1682,6 @@ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
   </div>
 </footer>
 
-<style>
-/* Request a sample popup: the Book a demo modal in a light variant (same structure, light palette) */
-.modal-root.is-sample{
---dm-bg:#fff;
---dm-line:rgba(10,14,20,.10);
---dm-line-2:#D9DCE2;
---dm-shadow:rgba(10,14,20,.18);
---dm-text:#0A0E14;
---dm-text-2:#3D4350;
---dm-muted:#6A6F7A;
---dm-field:#fff;
---dm-close:#F1F1F3;
---dm-err:#B42318;
-}
-.modal-root.is-sample .modal{box-shadow:0 24px 64px -16px var(--dm-shadow)}
-.modal-root.is-sample .modal__x{color:var(--dm-text)}
-.modal-root.is-sample .fg label .req{color:var(--dm-accent)}
-.modal-root.is-sample .dm-consent label a{color:var(--dm-text-2);text-decoration:underline}
-.modal-root.is-sample .modal__foot #demoCancel{color:var(--dm-text-2)}
-.modal-root.is-sample .modal__foot #demoCancel:hover{color:var(--dm-text);background:var(--dm-close)}
-.modal-root.is-sample .modal-success #demoDone{border-color:var(--dm-line-2);color:var(--dm-text)}
-.modal-root.is-sample .modal-success #demoDone:hover{background:var(--dm-close);color:var(--dm-text)}
-</style>
 <div class="modal-root" id="demoModal" role="dialog" aria-modal="true" aria-labelledby="demoTitle" hidden>
   <div class="modal">
     <div class="modal__head">
@@ -1788,8 +1765,8 @@ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
     modal.hidden = true;
     document.body.style.overflow = '';
   }
-  document.querySelectorAll('[data-open-demo]').forEach(function (el) {
-    el.addEventListener('click', openDemo);
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('[data-open-demo]')) openDemo(e);
   });
   document.getElementById('demoClose').addEventListener('click', closeDemo);
   modal.addEventListener('click', function (e) { if (e.target === modal) closeDemo(); });
@@ -1986,7 +1963,7 @@ void document.body.offsetHeight;els.forEach(function(e){io.observe(e)})})();
   function openSample(e){
     if(e)e.preventDefault();
     opener=e&&e.currentTarget;
-    modal.classList.add('is-sample');
+    modal.dataset.mode='sample';modal.classList.add('is-light');
     title.textContent='Request a sample';
     if(demoSub)demoSub.textContent='We will email you a sample AI governance dossier.';
     body.innerHTML=html;
@@ -1995,10 +1972,9 @@ void document.body.offsetHeight;els.forEach(function(e){io.observe(e)})})();
   }
   document.querySelectorAll('[data-open-sample]').forEach(function(el){el.addEventListener('click',openSample)});
   /* opening Book a demo restores the demo copy and dark styling */
-  document.querySelectorAll('[data-open-demo]').forEach(function(el){el.addEventListener('click',function(){if(modal.classList.contains('is-sample')||document.getElementById('s-name'))body.innerHTML=demoHtml;modal.classList.remove('is-sample');title.textContent=demoTitle;if(demoSub)demoSub.textContent=demoSubText})});
-  document.getElementById('demoClose').addEventListener('click',function(){if(modal.classList.contains('is-sample')&&opener&&opener.focus)setTimeout(function(){opener.focus()},0)});
+  document.getElementById('demoClose').addEventListener('click',function(){if(modal.dataset.mode==='sample'&&opener&&opener.focus)setTimeout(function(){opener.focus()},0)});
   addEventListener('keydown',function(e){
-    if(!modal.classList.contains('is-sample')||modal.hidden)return;
+    if(modal.dataset.mode!=='sample'||modal.hidden)return;
     if(e.key==='Escape'){setTimeout(function(){if(opener&&opener.focus)opener.focus()},0);return}
     if(e.key==='Tab'){var f=[].slice.call(modal.querySelectorAll('button,a[href],input,select,textarea')).filter(function(x){return !x.disabled&&x.offsetParent!==null});if(!f.length)return;var a=f[0],z=f[f.length-1];
       if(e.shiftKey&&(document.activeElement===a||!modal.contains(document.activeElement))){e.preventDefault();z.focus()}else if(!e.shiftKey&&(document.activeElement===z||!modal.contains(document.activeElement))){e.preventDefault();a.focus()}}});
