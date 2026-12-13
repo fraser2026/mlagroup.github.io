@@ -32,7 +32,7 @@
 --fs-dh-micro:13px;
 --fs-dh-list:15px;
 --fs-dh-num:13px;
---fs-dh-sheet:13px;
+--fs-dh-sheet:15px;
 --r-dh-6:6px;
 --r-dh-8:8px;
 --r-dh-12:12px;
@@ -139,3 +139,12 @@ body:has(#screen-landing.active) .nav-signin:hover,body:has(#screen-landing.acti
 .fv-fw-frame.fv-fw-static .fv-fw-seal[data-dup]{display:none}
 }
 @media (prefers-reduced-motion:reduce){.dh__cta{transition:none}}
+/* Diagnostic "Mapped to" sheet, large desktop: centred label, centred logo cluster with even gaps, centred note. Label matches Home's "Mapped to" (.ms-sl: Inter 400 15px/1.5, rgba(247,246,244,.42)); note uses the same style one shade dimmer. */
+@media (min-width:901px){
+.dh__sheet{--dh-mapped:rgba(247,246,244,.42);--dh-note-dim:rgba(247,246,244,.30)}
+.dh__sheet h2{margin:0 0 24px;text-align:center;font-family:var(--font-dh-body);font-size:var(--fs-dh-sheet);font-weight:400;line-height:1.5;letter-spacing:normal;color:var(--dh-mapped)}
+.dh__sheet .fv-fw-st{justify-content:center;gap:0}
+.dh__sheet .fv-fw-seal{flex:0 0 168px}
+.dh__sheet .fv-fw-seal .in{justify-content:center}
+.dh__note{margin:40px 0 0;padding-top:0;border-top:0;text-align:center;font-family:var(--font-dh-body);font-size:var(--fs-dh-sheet);font-weight:400;line-height:1.5;letter-spacing:normal;color:var(--dh-note-dim)}
+}
