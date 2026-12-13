@@ -425,6 +425,7 @@ button.btn{font-family:inherit;cursor:pointer}
 .ns-cta:hover,.ns-cta:active{background:var(--purple-d)}}
 @media (prefers-reduced-motion:reduce){.nav-pop,.pp,.nav-t svg,.nav-sheet,.ns-p,.ns-g,.ns-foot,.ns-t svg,.nav-scrim{transition:none!important}}</style>
 
+<link rel="stylesheet" href="css/demo-modal.css">
 </head>
 <body>
 
@@ -1711,8 +1712,8 @@ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
         </div>
         <div class="fg"><label for="d-note">What should we focus on?</label><textarea id="d-note"></textarea></div>
         <div class="modal__foot">
-          <button type="button" class="btn btn-secondary" id="demoCancel" style="padding:10px 16px;font-size:0.84rem;">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="demoSubmit" style="padding:10px 18px;font-size:0.84rem;">Submit</button>
+          <button type="button" class="btn btn-secondary" id="demoCancel" style="padding:10px 16px;">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="demoSubmit" style="padding:10px 18px;">Submit</button>
         </div>
       </form>
     </div>
@@ -1803,7 +1804,7 @@ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
         '<div class="modal-success"><h4>Request received</h4>' +
         '<p>Thank you, ' + first.replace(/[<>]/g, '') +
         '. We will be in touch shortly.</p>' +
-        '<button type="button" class="btn btn-primary" id="demoDone" style="padding:10px 18px;font-size:0.84rem;">Back to platform</button></div>';
+        '<button type="button" class="btn btn-primary" id="demoDone" style="padding:10px 18px;">Back to platform</button></div>';
       document.getElementById('demoDone').onclick = closeDemo;
     };
   }
@@ -1913,5 +1914,6 @@ var L=[['.px-t,.stm .st-t',0,1],['.px-s',160,0],['.px-l,.cta .btns .btn',320,0]]
 var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){var t=x.target.closest('section');[].forEach.call(t.querySelectorAll('.si-el:not(.si-in)'),function(e){var r=e.getBoundingClientRect();if(r.top<innerHeight)e.classList.add('si-in'),io.unobserve(e)})}})},{threshold:.18});
 void document.body.offsetHeight;els.forEach(function(e){io.observe(e)})})();
 </script>
+<script src="js/demo-modal.js"><\/script>
 </body>
 </html>

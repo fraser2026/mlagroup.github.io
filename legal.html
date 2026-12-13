@@ -930,6 +930,7 @@ h2{font-size:var(--fs-p5)}
 
 </style>
 <link rel="stylesheet" href="css/frame.css">
+<link rel="stylesheet" href="css/demo-modal.css">
 </head>
 <body class="gut-dark">
 <div class="rope" aria-hidden="true"></div>
@@ -1367,8 +1368,8 @@ void document.body.offsetHeight;els.forEach(function(e){io.observe(e)})})();</sc
         </div>
         <div class="fg"><label for="d-note">What should we focus on?</label><textarea id="d-note"></textarea></div>
         <div class="modal__foot">
-          <button type="button" class="btn btn-secondary" id="demoCancel" style="padding:10px 16px;font-size:var(--fs-p34)">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="demoSubmit" style="padding:10px 18px;font-size:var(--fs-p34)">Submit</button>
+          <button type="button" class="btn btn-secondary" id="demoCancel" style="padding:10px 16px;">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="demoSubmit" style="padding:10px 18px;">Submit</button>
         </div>
       </form>
     </div>
@@ -1459,7 +1460,7 @@ void document.body.offsetHeight;els.forEach(function(e){io.observe(e)})})();</sc
         '<div class="modal-success"><h4>Request received</h4>' +
         '<p>Thank you, ' + first.replace(/[<>]/g, '') +
         '. We will be in touch shortly.</p>' +
-        '<button type="button" class="btn btn-primary" id="demoDone" style="padding:10px 18px;font-size:var(--fs-p34)">Back to platform</button></div>';
+        '<button type="button" class="btn btn-primary" id="demoDone" style="padding:10px 18px;">Back to platform</button></div>';
       document.getElementById('demoDone').onclick = closeDemo;
     };
   }
@@ -1938,5 +1939,6 @@ if(demo){new MutationObserver(function(){if(demo.hidden&&demo.getAttribute('data
 addEventListener('keydown',function(e){if(root.hidden)return;if(e.key==='Escape'){e.preventDefault();close();return}if(e.key==='Tab'){var f=[].slice.call(card.querySelectorAll('button,[href]')).filter(function(x){return x.offsetParent!==null});if(!f.length)return;var i=f.indexOf(document.activeElement);if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&(i===f.length-1||i===-1)){e.preventDefault();f[0].focus()}}});
 })();
 </script>
+<script src="js/demo-modal.js"><\/script>
 </body>
 </html>
