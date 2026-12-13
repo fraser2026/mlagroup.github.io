@@ -87,9 +87,11 @@
         </div>
         <div class="dh__visual" role="img" aria-label="Preview of the diagnostic report: the cover, the executive summary with the risk score, and the priority findings.">
           <div class="dh__frame">
-            <img class="dh__pg dh__pg--cover" src="assets/images-page/diagnostic/report-cover.webp" alt="" width="1100" height="1558" decoding="async" fetchpriority="low">
-            <img class="dh__pg dh__pg--find" src="assets/images-page/diagnostic/report-findings.webp" alt="" width="1100" height="1558" decoding="async" fetchpriority="low">
-            <img class="dh__pg dh__pg--score" src="assets/images-page/diagnostic/report-score.webp" alt="" width="1100" height="1558" decoding="async" fetchpriority="high">
+            <div class="dh__pgs">
+              <img class="dh__pg dh__pg--cover" src="assets/images-page/diagnostic/report-cover.webp" alt="" width="1100" height="1558" decoding="async" fetchpriority="low">
+              <img class="dh__pg dh__pg--find" src="assets/images-page/diagnostic/report-findings.webp" alt="" width="1100" height="1558" decoding="async" fetchpriority="low">
+              <img class="dh__pg dh__pg--score" src="assets/images-page/diagnostic/report-score.webp" alt="" width="1100" height="1558" decoding="async" fetchpriority="high">
+            </div>
           </div>
         </div>
       </div>
@@ -1203,6 +1205,6 @@ function tick(t){raf=0;if(!on)return;var dt=last?Math.min(64,t-last):16;last=t;v
 function show(){var mob=innerWidth<=640,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;on=mob&&!reduce;frame.classList.toggle('fv-fw-static',mob&&reduce);if(on){last=0;if(!raf)raf=requestAnimationFrame(tick)}else{if(raf)cancelAnimationFrame(raf);raf=0;st.style.transform=''}}
 addEventListener('resize',show);show();
 })();
-<\/script>
+</script>
 </body>
 </html>

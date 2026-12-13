@@ -32,6 +32,8 @@
 --fs-dh-micro:13px;
 --fs-dh-list:15px;
 --fs-dh-num:13px;
+--fs-dh-12:12px;
+--dh-fa-l:rgba(86,54,247,.42);
 --fs-dh-lede-l:16px;
 --fs-dh-sheet:15px;
 --r-dh-6:6px;
@@ -77,10 +79,11 @@ body:has(#screen-landing.active) .nav-signin:hover,body:has(#screen-landing.acti
 /* Report preview: product-tour frame (gradient, no crop of the artwork), pages fade out at the bottom */
 .dh__visual{min-width:0;justify-self:end;width:min(100%,calc((100vh - var(--dh-nav) - var(--dh-peek) - var(--dh-vgap)) * 1.2),820px);width:min(100%,calc((100svh - var(--dh-nav) - var(--dh-peek) - var(--dh-vgap)) * 1.2),820px)}
 .dh__frame{position:relative;width:100%;aspect-ratio:6/5;container-type:inline-size;overflow:hidden;isolation:isolate;border-radius:var(--r-dh-12);background:radial-gradient(120% 95% at 0% 100%,var(--dh-fa) 0%,var(--dh-fb) 62%),linear-gradient(95deg,var(--dh-g1) 0%,var(--dh-g2) 48%,var(--dh-g3) 100%)}
-.dh__pg{position:absolute;display:block;height:auto;max-width:none;background:var(--dh-white);border-radius:var(--r-dh-pg) var(--r-dh-pg) 0 0;box-shadow:0 1.4cqw 4.4cqw var(--dh-sh1),0 .2cqw .6cqw var(--dh-sh2);-webkit-mask-image:linear-gradient(to bottom,#000 58%,transparent 92%);mask-image:linear-gradient(to bottom,#000 58%,transparent 92%)}
-.dh__pg--cover{left:3%;top:19%;width:34%;z-index:1}
-.dh__pg--score{left:30.5%;top:6%;width:46%;z-index:3}
-.dh__pg--find{left:62%;top:19%;width:35%;z-index:2}
+.dh__pg{position:absolute;display:block;height:auto;max-width:none;background:var(--dh-white);border-radius:var(--r-dh-pg) var(--r-dh-pg) 0 0;box-shadow:0 1.4cqw 4.4cqw var(--dh-sh1),0 .2cqw .6cqw var(--dh-sh2);}
+.dh__pgs{position:absolute;inset:0;-webkit-mask-image:linear-gradient(to bottom,#000 var(--dh-m1,68%),transparent var(--dh-m2,100%));mask-image:linear-gradient(to bottom,#000 var(--dh-m1,68%),transparent var(--dh-m2,100%))}
+.dh__pg--cover{left:7%;top:6%;width:46%;z-index:3}
+.dh__pg--score{left:37%;top:13%;width:44%;z-index:2}
+.dh__pg--find{left:63%;top:20%;width:34%;z-index:1}
 
 /* Black sheet: the seven control areas and the report price, kept simple for now */
 .dh__sheet{position:relative;z-index:2;box-sizing:border-box;margin-top:calc(-1 * var(--dh-r));padding:56px 0 72px;border-radius:var(--r-dh-24) var(--r-dh-24) 0 0;background:var(--dh-black);color:var(--dh-on-dark)}
@@ -100,18 +103,30 @@ body:has(#screen-landing.active) .nav-signin:hover,body:has(#screen-landing.acti
 .dh__visual{width:min(100%,calc((100vh - var(--dh-nav) - var(--dh-peek) - var(--dh-vgap)) * 1.2),820px);width:min(100%,calc((100svh - var(--dh-nav) - var(--dh-peek) - var(--dh-vgap)) * 1.2),820px)}
 }
 /* Tablet and phone: copy first, report preview stacked underneath */
-@media (max-width:900px){
+@media (max-width:1023px),(orientation:portrait) and (max-width:1100px){
 .dh__hero{display:block;min-height:0;padding:calc(var(--dh-nav) + 20px) 0 56px}
 .dh__in{display:block}
 .dh__h1{font-size:var(--fs-dh-h1)}
 .dh__lede{max-width:28em}
-.dh__visual{width:100%;margin-top:36px}
-.dh__frame{aspect-ratio:1/1}
-.dh__pg--cover{display:none}
-.dh__pg--score{left:7%;top:9%;width:60%}
-.dh__pg--find{left:52%;top:19%;width:42%}
+.dh__visual{width:100%;max-width:720px;margin-top:36px}
+.dh__frame{aspect-ratio:1/1;background:radial-gradient(120% 95% at 0% 60%,var(--dh-fa-l) 0%,var(--dh-fb) 60%),linear-gradient(95deg,var(--dh-g1) 0%,var(--dh-g2) 48%,var(--dh-g3) 100%)}
+.dh__pg--cover{left:8%;top:8%;width:50%}
+.dh__pg--score{left:42%;top:15%;width:46%}
+.dh__pg--find{display:none}
 .dh__sheet{padding:44px 0 56px}
 }
+/* Phone: calmer hero (no long lede), taller frame so the cover reads, one-line meta */
+@media (max-width:640px){
+.dh__hero{padding:calc(var(--dh-nav) + 24px) 0 48px}
+.dh__lede{display:none}
+.dh__lead{margin-bottom:14px}
+.dh__act{margin-top:28px}
+.dh__visual{margin-top:40px}
+.dh__frame{aspect-ratio:5/6;--dh-m1:70%}
+.dh__pg--cover{left:7%;top:7%;width:66%}
+.dh__pg--score{left:42%;top:16%;width:50%}
+}
+@media (max-width:400px){.dh__micro{font-size:var(--fs-dh-12)}}
 @media (max-width:520px){
 .dh__act{align-items:stretch;gap:12px}
 .dh__cta{width:100%}
@@ -168,13 +183,20 @@ html:has(#screen-landing.active),body:has(#screen-landing.active){overflow:hidde
 body:has(#screen-landing.active) .site-nav{height:clamp(48px,8vh,64px)}
 body:has(#screen-landing.active) .logo img{height:clamp(24px,4.2vh,30px)}
 .dh.active{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
-.dh__hero{flex:1 1 auto;min-height:0;padding:calc(clamp(48px,8vh,64px) + clamp(4px,1vh,8px)) 0 clamp(16px,4vh,32px)}
+.dh__hero{flex:1 1 auto;min-height:0;padding:calc(clamp(48px,8vh,64px) + clamp(4px,1vh,8px)) 0 calc(var(--dh-r) + clamp(18px,4vh,30px))}
 .dh__lead{margin-bottom:clamp(6px,1.4vh,14px)}
 .dh__h1{font-size:var(--fs-dh-h1-l)}
 .dh__lede{margin-top:clamp(10px,2.2vh,22px);font-size:var(--fs-dh-lede-l)}
 .dh__act{margin-top:clamp(12px,2.6vh,26px);gap:clamp(8px,1.6vh,14px)}
 .dh__cta{height:clamp(38px,5.6vh,46px)}
-.dh__visual{width:min(100%,calc((100vh - clamp(48px,8vh,64px) - clamp(150px,25vh,240px)) * 1.2),820px);width:min(100%,calc((100dvh - clamp(48px,8vh,64px) - clamp(150px,25vh,240px)) * 1.2),820px)}
+.dh__in{grid-template-columns:minmax(0,1fr) auto;column-gap:clamp(24px,3vw,56px)}
+.dh__visual{width:min(calc(100vw - 2 * var(--dh-gut) - 360px),calc((100vh - 28vh - 57px) * 1.5),820px);width:min(calc(100vw - 2 * var(--dh-gut) - 360px),calc((100dvh - 28dvh - 57px) * 1.5),820px)}
+.dh__frame{--dh-m1:64%;aspect-ratio:3/2;background:radial-gradient(120% 95% at 0% 60%,var(--dh-fa-l) 0%,var(--dh-fb) 60%),linear-gradient(95deg,var(--dh-g1) 0%,var(--dh-g2) 48%,var(--dh-g3) 100%)}
+.dh__pg--cover{left:6%;top:7%;width:40%}
+.dh__pg--score{left:33%;top:13%;width:36%}
+.dh__pg--find{left:62%;top:20%;width:33%}
+.dh__sheet .fv-fw-st{justify-content:space-between;gap:0}
+.dh__sheet .fv-fw-seal{flex:0 0 auto}
 .dh__sheet{flex:0 0 auto;margin-top:calc(-1 * var(--dh-r));padding:clamp(18px,3.4vh,40px) 0 clamp(20px,4vh,48px)}
 .dh__sheet h2{margin:0 0 clamp(10px,2vh,24px);text-align:center;font-weight:400;line-height:1.5;letter-spacing:normal;color:var(--dh-mapped)}
 .dh__sheet .fv-fw-seal{height:clamp(64px,10.5vh,86px)}
