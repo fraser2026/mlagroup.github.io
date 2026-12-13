@@ -164,6 +164,7 @@ h2{font-size:var(--fs-p5)}
 .fv-shot .fv-fw{display:none;width:min(100%,calc(max(220px,100vh - 400px)*1.5))}
 .fv-shot.fv-isfw .fv-fw{display:block}
 .fv-shot.fv-isfw #fvImg{display:none}
+/* Short desktop screens (laptops, e.g. 1366x625 / 1280x600): scale the media frame with viewport height and tighten vertical spacing so every feature view fits without scrolling. Tall screens (>=900px) unchanged. Desktop only. */
 .fv-fw-frame{position:relative;width:100%;aspect-ratio:3/2;box-sizing:border-box;border:1px solid var(--fsc-79);border-radius:var(--r-12);background:var(--fsc-1);overflow:hidden;display:flex;align-items:center}
 .fv-fw-vp{width:100%;overflow:hidden}
 .fv-fw-st{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin:0;padding:0 16px;list-style:none}
@@ -182,6 +183,7 @@ h2{font-size:var(--fs-p5)}
 .fv-shot .fv-reg{display:none;width:min(100%,calc(max(220px,100vh - 400px)*1.5))}
 .fv-shot.fv-isreg .fv-reg{display:block}
 .fv-shot.fv-isreg #fvImg{display:none}
+@media (min-width:641px) and (max-height:899px){.fv-shot{padding-top:16px}.fv-body{padding-top:20px;padding-bottom:24px}.fv-f{margin-top:18px}.fv-sub{margin-top:12px}.fv-shot #fvImg{max-height:max(150px,calc(100vh - 400px))}.fv-shot .fv-reg,.fv-shot .fv-mon{width:min(100%,calc(max(150px,100vh - 400px)*1.5))}.fv-shot .fv-fw{width:min(100%,750px)}.fv-fw-frame{aspect-ratio:auto;height:max(150px,calc(100vh - 450px))}}
 /* Keep the desktop 3:2 composition on phones: the demo's own max-width:600px phone layout is undone by overrides appended to its stylesheet when it is mounted (see mountReg), so the whole stage scales as one block. */
 </style>
 <style>:root{--paper:#F7F6F4;--f-ra-ink:#1F1F1F;--pill:#EEEEF1;--glass-rest:rgba(238,238,241,.94);--glass:rgba(246,246,248,.64);--ink:#0A0E14;--ink-2:#3D4350;--ink-3:#6A6F7A;--on-dark:#F7F6F4;--on-dark-2:rgba(247,246,243,.72);--display:"Inter Tight",Inter,system-ui,sans-serif;--x-max:1136px;--x-gutter:32px;--h-max:1328px;--h-gutter:56px;--x-ease:cubic-bezier(.23,1,.32,1);--icon-arrow:16px;--icon-gap:4px;--icon-nudge:2px;--load-ease:cubic-bezier(.16,1,.3,1);--load-dur:1050ms;--load-rise:18px;--load-step:160ms;--load-blur:6px;--fs-14:14px;--font-body:Inter,system-ui,-apple-system,sans-serif;--fs-12:12px;--fs-13:13px;--fs-15:15px;--fs-16:16px;--fs-18:18px;--fs-32:32px;--fs-64:64px;--r-6:6px;--ph-0:#07042A;--ph-1:#0A0640;--ph-2:#120A66;--ph-3:#1C1090;--on-ph:#F7F6F4;--on-ph-2:rgba(247,246,244,.80);--on-ph-3:rgba(255,255,255,.58);--ph-nav:rgba(18,11,78,.70);--ph-nav-rule:rgba(247,246,244,.12);--ph-btn2:rgba(255,255,255,.10);--ph-btn2-hover:rgba(255,255,255,.16);--ph-btn2-rule:rgba(255,255,255,.14);--ph-btn1-hover:#FFFFFF;--on-ph-h:rgba(247,246,244,.42);--on-ph-mk:rgba(247,246,244,.62);--on-ph-lb:rgba(247,246,244,.70);--menu-sheet:#F7F7F9;--ms-lit:rgba(255,255,255,.7);--r-7:7px}
