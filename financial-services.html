@@ -132,7 +132,86 @@ h2{font-size:var(--fs-p5)}
 .cta-box{padding:48px 20px}
 .lb{padding:12px}
 .shot .zoom{display:none}}
-@media (max-width:359px){.hero .hwrap h1{font-size:var(--fs-p18)}}</style>
+@media (max-width:359px){.hero .hwrap h1{font-size:var(--fs-p18)}}/* Financial services feature views (same as Legal): in-page dialogs for the Registry and Risk assessments links (no-JS keeps the product tour href) */
+.fv-root{--fv-close:var(--fv-close);--fv-line:var(--fv-line);--fv-text-2:var(--fv-text-2);--fv-scrim:var(--fv-scrim);position:fixed;inset:0;z-index:390;display:none;align-items:center;justify-content:center;padding:24px;background:var(--fv-scrim);-webkit-backdrop-filter:blur(7px) saturate(1.02);backdrop-filter:blur(7px) saturate(1.02)}
+.fv-root.is-open{display:flex}
+.fv{position:relative;width:100%;max-width:880px;max-height:calc(100vh - 48px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;background:var(--fsc-1);border:1px solid var(--fv-line);border-radius:var(--r-12);box-shadow:0 24px 64px -16px var(--fsc-7);color:var(--fsc-72);outline:none}
+.fv-shot{padding:20px 20px 0;display:flex;justify-content:center}
+.fv-shot #fvImg{display:block;width:auto;max-width:100%;height:auto;max-height:max(220px,calc(100vh - 400px));border-radius:var(--r-8);border:1px solid var(--fv-line)}
+.fv-body{padding:28px 32px 32px}
+.fv-k{margin:0 0 10px;font-family:var(--font-body);font-size:var(--fs-13);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fsc-15)}
+.fv-t{margin:0 0 16px;font-family:var(--font-body);font-size:var(--fs-p17);font-weight:400;line-height:1.25;letter-spacing:-.015em;color:var(--fsc-72)}
+.fv-l{list-style:none;margin:0;padding:0}
+.fv-l li{position:relative;padding:10px 0 10px 18px;border-top:1px solid var(--fv-line);font-family:var(--font-body);font-size:var(--fs-15);line-height:1.5;color:var(--fv-text-2)}
+.fv-l li:before{content:"";position:absolute;left:0;top:18px;width:6px;height:6px;border-radius:50%;background:var(--fsc-15)}
+.fv-f{margin-top:24px}
+.fv-x{position:absolute;top:32px;right:32px;z-index:2;display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--fv-line);border-radius:var(--r-full);background:var(--fv-close);color:var(--fsc-2);cursor:pointer}
+.fv-x svg{width:14px;height:14px}
+@media (max-width:640px){.fv-root{align-items:flex-end;padding:0}.fv{max-width:none;max-height:92vh;border-radius:var(--r-12) var(--r-12) 0 0;border-bottom:0}.fv-shot{padding:12px 12px 0}.fv-body{padding:22px 20px calc(24px + env(safe-area-inset-bottom))}.fv-x{top:20px;right:20px}.fv-f .btn{width:100%;justify-content:space-between}}
+/* Phone feature views (<=640px, bottom sheet): purple Start assessment link and white Book a demo (closing CTA styles), equal widths on one row */
+@media (max-width:640px){.fv-f{display:flex;gap:8px}.fv-f #fvDemo{-webkit-appearance:none;appearance:none;flex:1 1 0;min-width:0;width:auto;justify-content:center;gap:8px;height:40px;padding:0 16px;border:1px solid var(--purple);border-radius:var(--r-6);background:var(--fsc-2);border-color:var(--fsc-2);color:var(--fsc-1);font-family:var(--font-body);font-size:var(--fs-14);font-weight:500;line-height:1;letter-spacing:-.005em}}
+.fv-f .fv-assess{display:none}
+@media (max-width:640px){.fv-f .fv-assess{display:inline-flex;flex:1 1 0;min-width:0;align-items:center;justify-content:center;box-sizing:border-box;height:40px;padding:0 16px;border-radius:var(--r-6);background:var(--purple);color:var(--fsc-2);font-family:var(--font-body);font-size:var(--fs-14);font-weight:500;line-height:1;letter-spacing:-.005em;text-decoration:none;white-space:nowrap}}
+/* Legal Monitoring feature view: product tour monitoring animation (.ra-dd-demo, copied from product-tour.html), in the same frame size as the other views */
+.fv-shot .fv-mon{display:none;width:min(100%,calc(max(220px,100vh - 400px)*1.5))}
+.fv-shot.fv-ismon .fv-mon{display:block}
+.fv-shot.fv-ismon #fvImg{display:none}
+/* Legal Frameworks feature view: Home's "Mapped to" framework marks in a dark hairline frame (same size as the other views); static row on desktop, slow drift with edge fades on the phone sheet */
+.fv-shot .fv-fw{display:none;width:min(100%,calc(max(220px,100vh - 400px)*1.5))}
+.fv-shot.fv-isfw .fv-fw{display:block}
+@media (min-width:641px){.fv-shot.fv-isfw{padding:36px 72px}.fv-shot .fv-fw{width:100%}}
+.fv-shot.fv-isfw #fvImg{display:none}
+.fv-fw-frame{position:relative;width:100%;box-sizing:border-box;overflow:hidden;display:flex;align-items:center}
+.fv-fw-vp{width:100%;overflow:hidden}
+.fv-fw-st{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin:0;padding:0 16px;list-style:none}
+.fv-fw-seal{position:relative;height:100px;list-style:none}
+.fv-fw-seal .in{position:absolute;inset:0;display:block}
+.fv-fw-seal .mk{position:absolute;left:50%;top:36px;width:var(--w);height:var(--h);transform:translate(-50%,-50%);color:var(--on-dark);opacity:.62;overflow:visible}
+.fv-fw-seal .nm{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-family:var(--font-body);font-weight:400;font-size:var(--fs-15);line-height:1;letter-spacing:-.004em;color:var(--on-dark);opacity:.70;white-space:nowrap}
+.fv-fw-seal[data-dup]{display:none}
+@media (max-width:640px){.fv-fw-vp{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}.fv-fw-st{display:flex;gap:8px;width:max-content;padding:0;will-change:transform}.fv-fw-seal{flex:0 0 136px}.fv-fw-seal[data-dup]{display:block}.fv-fw-seal .mk{top:44px;width:var(--mw);height:var(--mh)}.fv-fw-seal .nm{font-size:var(--fs-13)}.fv-fw-frame.fv-fw-static .fv-fw-vp{overflow-x:auto;-webkit-mask-image:none;mask-image:none}.fv-fw-frame.fv-fw-static .fv-fw-st{transform:none!important}.fv-fw-frame.fv-fw-static .fv-fw-seal[data-dup]{display:none}}
+/* Feature views: no focus ring on the trigger when focus returns after a pointer/touch open */
+.fv-noreturn:focus{outline:none}
+/* Legal Registry feature view: product tour registry animation (.ra-reg-demo, copied from product-tour.html), sized to the screenshot frame */
+.fv-shot .fv-reg{display:none;width:min(100%,calc(max(220px,100vh - 400px)*1.5))}
+.fv-shot.fv-isreg .fv-reg{display:block}
+.fv-shot.fv-isreg #fvImg{display:none}
+/* Feature views, desktop (>640px): fluid sheet. The sheet is a flex column capped at the viewport height minus its margins; copy, bullets and buttons keep their natural size and the media area takes (and gives back) the remaining space, so every view fits any screen height without an internal scroll. */
+@media (min-width:641px){
+.fv{display:flex;flex-direction:column;max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px)}
+.fv-body{flex:none}
+.fv-shot{flex:0 1 auto;min-height:0;align-items:center}
+.fv-shot #fvImg{max-height:max(220px,calc(100vh - 400px));max-height:min(100%,max(220px,calc(100vh - 400px)))}
+.fv-shot .fv-reg,.fv-shot .fv-mon{width:min(100%,calc(max(220px,100vh - 400px)*1.5))}
+}
+/* Short, wide desktop screens (width >900px, height <800px, e.g. laptops): Registry, Assessments and Monitoring switch to a side-by-side layout, media left (~56% of the sheet, 3:2, vertically centred), copy and button right, so the media stays large without scrolling. Frameworks, tall screens and phones unchanged. */
+@media (min-width:901px) and (max-height:799px){
+.fv:not(.fv-fwview){flex-direction:row;align-items:stretch;max-width:1120px}
+.fv:not(.fv-fwview) .fv-shot{flex:0 0 59%;box-sizing:border-box;min-width:0;padding:24px 12px 24px 24px;align-items:center}
+.fv:not(.fv-fwview) .fv-body{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:56px 40px 32px 28px}
+.fv:not(.fv-fwview) .fv-shot .fv-reg,.fv:not(.fv-fwview) .fv-shot .fv-mon{width:100%}
+.fv:not(.fv-fwview) .fv-shot #fvImg{width:100%;max-height:none}
+}
+/* Frameworks feature view buttons: Submit a framework (purple, same mailto as before) beside the white Book a demo, on phone and desktop; Start assessment is not shown on this view. Other views unchanged. */
+.fv-f .fv-fwbtn{display:none}
+.fv.fv-fwview .fv-f .fv-assess{display:none}
+@media (min-width:641px){.fv.fv-fwview .fv-f{display:flex;gap:10px}.fv.fv-fwview .fv-f .fv-fwbtn{display:inline-flex;align-items:center;justify-content:center;background:var(--purple);border-color:var(--purple);color:var(--fsc-2);text-decoration:none}.fv.fv-fwview .fv-f .fv-fwbtn:hover{background:var(--purple-d);border-color:var(--purple-d)}}
+@media (max-width:640px){.fv.fv-fwview .fv-f .fv-fwbtn{display:inline-flex;flex:1 1 0;min-width:0;align-items:center;justify-content:center;box-sizing:border-box;height:40px;padding:0 12px;border-radius:var(--r-6);background:var(--purple);color:var(--fsc-2);font-family:var(--font-body);font-size:var(--fs-14);font-weight:500;line-height:1;letter-spacing:-.005em;text-decoration:none;white-space:nowrap}.fv-shot.fv-isfw{padding-top:56px;padding-bottom:8px}.fv-fw-seal{height:92px}.fv-fw-seal .mk{top:32px}.fv-fw-seal .nm{bottom:8px}}
+/* Frameworks view, desktop (>640px): everything on one grid. The sheet is 740px wide; the logo row spans exactly the copy column (same 32px insets as the text and dividers), with the first and last logo units flush to those edges; the row sits below the close button, with balanced space above and below. Phone unchanged. */
+@media (min-width:641px){
+.fv.fv-fwview{max-width:740px}
+.fv-shot.fv-isfw{padding:72px 32px 0}
+.fv.fv-fwview .fv-body{padding-top:60px;padding-bottom:20px}
+.fv.fv-fwview .fv-f{margin-top:16px}
+.fv-shot.fv-isfw{flex-shrink:0}
+.fv-fw-st{display:flex;justify-content:space-between;gap:0;padding:0}
+.fv-fw-seal{width:auto;height:86px}
+.fv-fw-seal .in{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;height:100%}
+.fv-fw-seal .mk{position:static;transform:none;margin:auto 0}
+.fv-fw-seal .nm{position:static}
+}
+/* Keep the desktop 3:2 composition on phones: the demo's own max-width:600px phone layout is undone by overrides appended to its stylesheet when it is mounted (see mountReg), so the whole stage scales as one block. */
+</style>
 <style>:root{--paper:#F7F6F4;--f-ra-ink:#1F1F1F;--pill:#EEEEF1;--glass-rest:rgba(238,238,241,.94);--glass:rgba(246,246,248,.64);--ink:#0A0E14;--ink-2:#3D4350;--ink-3:#6A6F7A;--on-dark:#F7F6F4;--on-dark-2:rgba(247,246,243,.72);--display:"Inter Tight",Inter,system-ui,sans-serif;--x-max:1136px;--x-gutter:32px;--h-max:1328px;--h-gutter:56px;--x-ease:cubic-bezier(.23,1,.32,1);--icon-arrow:16px;--icon-gap:4px;--icon-nudge:2px;--load-ease:cubic-bezier(.16,1,.3,1);--load-dur:1050ms;--load-rise:18px;--load-step:160ms;--load-blur:6px;--fs-14:14px;--font-body:Inter,system-ui,-apple-system,sans-serif;--fs-12:12px;--fs-13:13px;--fs-15:15px;--fs-16:16px;--fs-18:18px;--fs-32:32px;--fs-64:64px;--r-6:6px;--ph-0:#07042A;--ph-1:#0A0640;--ph-2:#120A66;--ph-3:#1C1090;--on-ph:#F7F6F4;--on-ph-2:rgba(247,246,244,.80);--on-ph-3:rgba(255,255,255,.58);--ph-nav:rgba(18,11,78,.70);--ph-nav-rule:rgba(247,246,244,.12);--ph-btn2:rgba(255,255,255,.10);--ph-btn2-hover:rgba(255,255,255,.16);--ph-btn2-rule:rgba(255,255,255,.14);--ph-btn1-hover:#FFFFFF;--on-ph-h:rgba(247,246,244,.42);--on-ph-mk:rgba(247,246,244,.62);--on-ph-lb:rgba(247,246,244,.70);--menu-sheet:#F7F7F9;--ms-lit:rgba(255,255,255,.7);--r-7:7px}
 .nav{position:fixed;inset:32px 0 auto;z-index:20;pointer-events:none}
 .nav .bar{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;width:min(100% - 2*var(--h-gutter),var(--h-max));margin:0 auto;padding:6px;border-radius:var(--r-8);background:var(--glass-rest);border:1px solid var(--fsc-89);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);transition:background-color .4s var(--x-ease),box-shadow .4s var(--x-ease),border-color .4s var(--x-ease)}
@@ -1003,12 +1082,12 @@ document.addEventListener('visibilitychange',go);if(document.fonts)document.font
 </div><i class="gt" aria-hidden="true"></i></section>
 
 <section class="band" id="s-asset" data-nav-dark data-gut="dark"><div class="w feat">
- <div class="fx"><h2 class="fx-t">Discover every AI system across your firm</h2><p class="fx-s">Inventory models and agents your firm builds or buys and assign ownership roles.</p><a class="fx-l" href="product-tour.html#registry">Explore the registry ›</a></div>
+ <div class="fx"><h2 class="fx-t">Discover every AI system across your firm</h2><p class="fx-s">Inventory models and agents your firm builds or buys and assign ownership roles.</p><a class="fx-l" href="product-tour.html#registry" data-fv="registry">Explore the registry ›</a></div>
  <div class="feat-m"> <div class="rc" id="rc" role="region" aria-roledescription="carousel" aria-label="AI asset records" tabindex="0"><div class="rc-t"><div class="rs" aria-hidden="true"><picture><img src="assets/financial/credit-scoring-engine.webp" alt="" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs" aria-hidden="true"><picture><img src="assets/financial/payment-fraud-protection.webp" alt="" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs" aria-hidden="true"><picture><img src="assets/financial/aml-transaction-monitoring.webp" alt="" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs" aria-hidden="true"><picture><img src="assets/financial/loan-application-assistant.webp" alt="" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs" aria-hidden="true"><picture><img src="assets/financial/customer-risk-profiler.webp" alt="" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs" aria-hidden="true"><picture><img src="assets/financial/client-onboarding-suitability-assistant.webp" alt="" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs" aria-hidden="true"><picture><img src="assets/financial/document-intelligence-engine.webp" alt="" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs" aria-hidden="true"><picture><img src="assets/financial/financial-process-agent.webp" alt="" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs"><picture><img src="assets/financial/credit-scoring-engine.webp" alt="Credit Scoring Engine asset record in RegAnchor" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs"><picture><img src="assets/financial/payment-fraud-protection.webp" alt="Payment Fraud Protection asset record in RegAnchor" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs"><picture><img src="assets/financial/aml-transaction-monitoring.webp" alt="AML Transaction Monitoring asset record in RegAnchor" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs"><picture><img src="assets/financial/loan-application-assistant.webp" alt="Loan Application Assistant asset record in RegAnchor" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs"><picture><img src="assets/financial/customer-risk-profiler.webp" alt="Customer Risk Profiler asset record in RegAnchor" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs"><picture><img src="assets/financial/client-onboarding-suitability-assistant.webp" alt="Client Onboarding &amp; Suitability Assistant asset record in RegAnchor" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs"><picture><img src="assets/financial/document-intelligence-engine.webp" alt="Document Intelligence Engine asset record in RegAnchor" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs"><picture><img src="assets/financial/financial-process-agent.webp" alt="Financial Process Agent asset record in RegAnchor" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs" aria-hidden="true"><picture><img src="assets/financial/credit-scoring-engine.webp" alt="" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs" aria-hidden="true"><picture><img src="assets/financial/payment-fraud-protection.webp" alt="" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs" aria-hidden="true"><picture><img src="assets/financial/aml-transaction-monitoring.webp" alt="" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs" aria-hidden="true"><picture><img src="assets/financial/loan-application-assistant.webp" alt="" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs" aria-hidden="true"><picture><img src="assets/financial/customer-risk-profiler.webp" alt="" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs" aria-hidden="true"><picture><img src="assets/financial/client-onboarding-suitability-assistant.webp" alt="" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs" aria-hidden="true"><picture><img src="assets/financial/document-intelligence-engine.webp" alt="" width="2036" height="1208" loading="lazy" decoding="async"></picture></div><div class="rs" aria-hidden="true"><picture><img src="assets/financial/financial-process-agent.webp" alt="" width="2036" height="1208" loading="lazy" decoding="async"></picture></div></div></div><div class="ac-c"><button class="ac-a" data-d="-1" aria-label="Previous"><span style="display:flex;transform:scaleX(-1)"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 2.8 10.8 8 6 13.2"/></svg></span></button><div class="dots"><button class="dot on" aria-label="Show Credit Scoring Engine"></button><button class="dot" aria-label="Show Payment Fraud Protection"></button><button class="dot" aria-label="Show AML Transaction Monitoring"></button><button class="dot" aria-label="Show Loan Application Assistant"></button><button class="dot" aria-label="Show Customer Risk Profiler"></button><button class="dot" aria-label="Show Client Onboarding &amp; Suitability Assistant"></button><button class="dot" aria-label="Show Document Intelligence Engine"></button><button class="dot" aria-label="Show Financial Process Agent"></button></div><button class="ac-a" data-d="1" aria-label="Next"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 2.8 10.8 8 6 13.2"/></svg></button></div></div>
 </div><i class="gt" aria-hidden="true"></i></section>
 
 <section class="paper" id="s-map" data-gut="light"><div class="w feat feat--flip">
- <div class="fx"><h2 class="fx-t">Controls mapped to regulation</h2><p class="fx-s">Map and automate controls against FCA expectations, UK GDPR and AI frameworks.</p><a class="fx-l" href="product-tour.html#assessments">See framework mapping ›</a></div>
+ <div class="fx"><h2 class="fx-t">Controls mapped to regulation</h2><p class="fx-s">Map and automate controls against FCA expectations, UK GDPR and AI frameworks.</p><a class="fx-l" href="product-tour.html#assessments" data-fv="frameworks">See framework mapping ›</a></div>
  <div class="feat-m"> <div class="mp"><div class="tb"><i style="background:var(--fsc-76)"></i><i style="background:var(--fsc-77)"></i><i style="background:var(--fsc-78)"></i></div>
  <div class="in"><h3>Payment Fraud Protection</h3><span class="pl lim">Limited</span><span class="lc" style="color:var(--ink-3)">Production</span>
   <div class="tabs"><span>Overview</span><span>Assessment</span><span>Controls</span><span class="on">Frameworks</span><span>Connection</span><span>Audit log</span></div>
@@ -1030,7 +1109,7 @@ document.addEventListener('visibilitychange',go);if(document.fonts)document.font
 </div><i class="gt" aria-hidden="true"></i></section>
 
 <section class="band" id="s-how" data-nav-dark data-gut="dark"><div class="w feat">
- <div class="fx"><h2 class="fx-t">Run risk assessments for each AI system</h2><p class="fx-s">Score them across key governance domains and find the gaps.</p><a class="fx-l" href="product-tour.html#assessments">See risk assessment ›</a></div>
+ <div class="fx"><h2 class="fx-t">Run risk assessments for each AI system</h2><p class="fx-s">Score them across key governance domains and find the gaps.</p><a class="fx-l" href="product-tour.html#assessments" data-fv="assessments">See risk assessment ›</a></div>
  <div class="feat-m"> <div class="app"><div class="tb"><i style="background:var(--fsc-76)"></i><i style="background:var(--fsc-77)"></i><i style="background:var(--fsc-78)"></i></div>
  <div class="main anim" id="as" style="padding:36px 48px 44px">
   <div class="crumb crumb-in">Registry › Payment Fraud Protection › <b>Assessment</b></div>
@@ -1052,7 +1131,7 @@ document.addEventListener('visibilitychange',go);if(document.fonts)document.font
 </div><i class="gt" aria-hidden="true"></i></section>
 
 <section class="band" id="s-mon" data-nav-dark data-gut="dark"><div class="w feat feat--flip">
- <div class="fx"><h2 class="fx-t">Monitor every AI request in real time</h2><p class="fx-s">Flag or block sensitive data and risky prompts, with usage and cost tracked.</p><a class="fx-l" href="product-tour.html#dark">See monitoring ›</a></div>
+ <div class="fx"><h2 class="fx-t">Monitor every AI request in real time</h2><p class="fx-s">Flag or block sensitive data and risky prompts, with usage and cost tracked.</p><a class="fx-l" href="product-tour.html#dark" data-fv="monitoring">See monitoring ›</a></div>
  <div class="feat-m"> <div class="mon"><img src="assets/financial/monitoring-payment-fraud.webp" loading="lazy" alt="Payment Fraud Protection connection and usage in RegAnchor"></div><script>(function(){var m=document.querySelector('.mon'),im=m&&m.querySelector('img');if(!im||matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
 var W=2200,H=1040,X=[1070, 671, 1480, 864],BS=[[1073, 784, 1085, 861], [1087, 800, 1099, 861], [1127, 772, 1139, 861], [1141, 757, 1153, 862], [1154, 804, 1166, 861], [1168, 831, 1180, 862], [1195, 778, 1207, 861], [1222, 825, 1233, 861], [1235, 812, 1247, 862], [1249, 791, 1261, 862], [1262, 822, 1274, 862], [1289, 763, 1301, 861], [1303, 741, 1315, 861], [1330, 842, 1342, 861], [1343, 834, 1355, 862], [1370, 769, 1382, 861], [1384, 673, 1396, 861], [1397, 695, 1409, 862], [1424, 803, 1436, 862], [1438, 750, 1450, 862], [1465, 775, 1477, 861]],P=function(v,t){return (v/t*100).toFixed(4)+'%'};
 function box(e,a){e.style.left=P(a[0],W);e.style.top=P(a[1],H);e.style.width=P(a[2]-a[0],W);e.style.height=P(a[3]-a[1],H)}
@@ -1352,6 +1431,423 @@ groups.forEach(function(g){g.querySelector('.ns-t').addEventListener('click',fun
 sheet.addEventListener('click',function(e){if(e.target.closest('a'))setMenu(false)});
 addEventListener('keydown',function(e){if(e.key!=='Escape')return;if(cur)hide(nav.contains(document.activeElement));if(nav.classList.contains('menu-open')){setMenu(false);burger.focus()}});
 desk.addEventListener('change',function(){hide();setMenu(false)});
+})();
+</script>
+<template id="fvMonTpl"><div class="fv-mon-frame"><div class="ra-dd-demo" aria-label="RegAnchor Connection tab: provider usage chart filling in with 1.84B tokens and $48,920 estimated spend, plus gateway input, output and event totals.">
+<script type="text/ra-css">
+.ra-dd-demo{max-width:1100px;margin:0 auto}
+.ra-dd-demo{--r-p2:14px}
+.ra-dd-demo .card{position:relative;width:100%;aspect-ratio:1100/520;container-type:inline-size;overflow:hidden;border-radius:var(--r-p2)}
+.ra-dd-demo .fr{position:absolute;left:0;top:0;width:1100px;height:520px;transform-origin:0 0;transform:scale(calc(100cqw / 1100px))}
+.ra-dd-demo .fr>img{position:absolute;inset:0;width:1100px;height:520px;display:block}
+.ra-dd-demo .fin{opacity:0}
+.ra-dd-demo .stage{position:absolute;left:0;top:0;width:1440px;height:900px;transform-origin:0 0;transform:translate(36px,79px) scale(.746)}
+.ra-dd-demo .chart{position:absolute;left:670px;top:345px;width:273px;height:126px}
+.ra-dd-demo .chart i{position:absolute;top:0;width:9px;height:126px;background:url(assets/images-page/dev-dark/dd-bars-v1.webp) no-repeat;background-size:273px 126px;clip-path:inset(100% 0 0 0);transition:clip-path 560ms cubic-bezier(.32,.72,0,1)}
+.ra-dd-demo .chart.on i{clip-path:inset(0)}
+.ra-dd-demo .n{position:absolute;background:#000;color:#fff;font-family:Inter,system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em}
+.ra-dd-demo .t{height:30px;font-size:20px;font-weight:500;line-height:30px}
+.ra-dd-demo .g{height:24px;font-size:17.5px;font-weight:600;line-height:24px}
+.ra-dd-demo .fade{display:none}
+.ra-dd-demo.done .fin{opacity:1}.ra-dd-demo.done .stage{display:none}
+.ra-dd-demo .mb{display:none;position:relative;width:100%;aspect-ratio:1050/750;border-radius:12px;overflow:hidden;container-type:inline-size}
+.ra-dd-demo .ms{position:absolute;left:0;top:0;width:1050px;height:732px;transform-origin:0 0;clip-path:inset(45px 0 0 44px round 26px);transform:translate(5cqw,5cqw) scale(calc(90cqw / 1006px)) translate(-44px,-45px)}
+.ra-dd-demo .ms>img{position:absolute;inset:0;width:1050px;height:732px;display:block}
+.ra-dd-demo .mc{position:absolute;left:85px;top:330px;width:500px;height:250px}
+.ra-dd-demo .mc i{position:absolute;top:0;height:250px;background:url(assets/images-page/dev-dark/dd-m3-bars-v1.webp) no-repeat;background-size:500px 250px;clip-path:inset(100% 0 0 0);transition:clip-path 560ms cubic-bezier(.32,.72,0,1)}
+.ra-dd-demo .mc.on i{clip-path:inset(0)}
+.ra-dd-demo .ms .t{height:50px;font-size:34.4px;font-weight:500;line-height:50px}.ra-dd-demo .ms .g{height:46px;font-size:33px;font-weight:600;line-height:46px}
+.ra-dd-demo .mb .fade{height:40px}
+@media (max-width:640px){.ra-dd-demo .mb{display:none}}
+@media (prefers-reduced-motion:reduce){.ra-dd-demo .fin{opacity:1}.ra-dd-demo .stage{display:none}.ra-dd-demo .mc i{clip-path:inset(0)}}
+</script>
+<div class="card"><div class="fr"><img src="assets/images-page/dev-dark/dd-base-v2.webp" alt="" width="1100" height="520"><img class="fin" src="assets/images-page/dev-dark/dd-final-v2.webp" alt="" width="1100" height="520"><div class="stage"><div class="chart"><i style="left:1.00px;background-position:-1.00px 0;transition-delay:0ms"></i><i style="left:10.12px;background-position:-10.12px 0;transition-delay:28ms"></i><i style="left:19.23px;background-position:-19.23px 0;transition-delay:56ms"></i><i style="left:28.35px;background-position:-28.35px 0;transition-delay:84ms"></i><i style="left:37.46px;background-position:-37.46px 0;transition-delay:112ms"></i><i style="left:46.58px;background-position:-46.58px 0;transition-delay:140ms"></i><i style="left:55.69px;background-position:-55.69px 0;transition-delay:168ms"></i><i style="left:64.80px;background-position:-64.80px 0;transition-delay:196ms"></i><i style="left:73.92px;background-position:-73.92px 0;transition-delay:224ms"></i><i style="left:83.03px;background-position:-83.03px 0;transition-delay:252ms"></i><i style="left:92.15px;background-position:-92.15px 0;transition-delay:280ms"></i><i style="left:101.26px;background-position:-101.26px 0;transition-delay:308ms"></i><i style="left:110.38px;background-position:-110.38px 0;transition-delay:336ms"></i><i style="left:119.50px;background-position:-119.50px 0;transition-delay:364ms"></i><i style="left:128.61px;background-position:-128.61px 0;transition-delay:392ms"></i><i style="left:137.73px;background-position:-137.73px 0;transition-delay:420ms"></i><i style="left:146.84px;background-position:-146.84px 0;transition-delay:448ms"></i><i style="left:155.96px;background-position:-155.96px 0;transition-delay:476ms"></i><i style="left:165.07px;background-position:-165.07px 0;transition-delay:504ms"></i><i style="left:174.18px;background-position:-174.18px 0;transition-delay:532ms"></i><i style="left:183.30px;background-position:-183.30px 0;transition-delay:560ms"></i><i style="left:192.41px;background-position:-192.41px 0;transition-delay:588ms"></i><i style="left:201.53px;background-position:-201.53px 0;transition-delay:616ms"></i><i style="left:210.64px;background-position:-210.64px 0;transition-delay:644ms"></i><i style="left:219.76px;background-position:-219.76px 0;transition-delay:672ms"></i><i style="left:228.88px;background-position:-228.88px 0;transition-delay:700ms"></i><i style="left:237.99px;background-position:-237.99px 0;transition-delay:728ms"></i><i style="left:247.11px;background-position:-247.11px 0;transition-delay:756ms"></i><i style="left:256.22px;background-position:-256.22px 0;transition-delay:784ms"></i><i style="left:265.34px;background-position:-265.34px 0;transition-delay:812ms"></i></div>
+<div class="n t" style="left:670px;top:304px;width:80px">1.10B</div><div class="n t" style="left:842px;top:304px;width:110px">$29,352</div><div class="n g" style="left:1056px;top:455px;width:60px">247M</div><div class="n g" style="left:1170px;top:455px;width:50px">58M</div><div class="n g" style="left:1285px;top:455px;width:80px">110,952</div></div></div><i class="fade"></i></div>
+<div class="mb"><div class="ms"><img src="assets/images-page/dev-dark/dd-m3-base-v2.webp?v=3" alt="" width="1050" height="732" loading="lazy"><div class="mc"><i style="left:7px;width:15px;background-position:-7px 0;transition-delay:13ms"></i><i style="left:23px;width:15px;background-position:-23px 0;transition-delay:39ms"></i><i style="left:72px;width:15px;background-position:-72px 0;transition-delay:120ms"></i><i style="left:88px;width:15px;background-position:-88px 0;transition-delay:146ms"></i><i style="left:104px;width:15px;background-position:-104px 0;transition-delay:173ms"></i><i style="left:120px;width:15px;background-position:-120px 0;transition-delay:199ms"></i><i style="left:152px;width:16px;background-position:-152px 0;transition-delay:252ms"></i><i style="left:185px;width:15px;background-position:-185px 0;transition-delay:306ms"></i><i style="left:201px;width:15px;background-position:-201px 0;transition-delay:333ms"></i><i style="left:217px;width:15px;background-position:-217px 0;transition-delay:359ms"></i><i style="left:233px;width:15px;background-position:-233px 0;transition-delay:386ms"></i><i style="left:266px;width:15px;background-position:-266px 0;transition-delay:440ms"></i><i style="left:282px;width:15px;background-position:-282px 0;transition-delay:466ms"></i><i style="left:314px;width:15px;background-position:-314px 0;transition-delay:519ms"></i><i style="left:330px;width:15px;background-position:-330px 0;transition-delay:546ms"></i><i style="left:362px;width:16px;background-position:-362px 0;transition-delay:598ms"></i><i style="left:379px;width:15px;background-position:-379px 0;transition-delay:627ms"></i><i style="left:395px;width:15px;background-position:-395px 0;transition-delay:653ms"></i><i style="left:427px;width:15px;background-position:-427px 0;transition-delay:706ms"></i><i style="left:443px;width:15px;background-position:-443px 0;transition-delay:732ms"></i><i style="left:476px;width:15px;background-position:-476px 0;transition-delay:787ms"></i></div>
+<div class="n t" style="left:90px;top:273px;width:150px">1.10B</div><div class="n t" style="left:401px;top:273px;width:200px">$29,352</div><div class="n g" style="left:793px;top:547px;width:120px">247M</div><div class="n g" style="left:999px;top:547px;width:60px">58M</div><div class="n g" style="left:1100px;top:547px;width:60px">110,952</div></div><i class="fade"></i></div>
+<script>
+(function(){var root=document.currentScript.parentNode,ch=root.querySelector('.chart'),N=root.querySelectorAll('.n'),L='en-GB';
+var F=[function(k){return (1.84*k).toFixed(2)+'B'},function(k){return '$'+Math.round(48920*k).toLocaleString(L)},function(k){return Math.round(412*k)+'M'},function(k){return Math.round(96*k)+'M'},function(k){return Math.round(184920*k).toLocaleString(L)}];
+function set(k){for(var i=0;i<5;i++)N[i].textContent=F[i](k)}
+function done(){root.classList.add('done')}
+var MOB=false;if(MOB){N=root.querySelectorAll('.ms .n');ch=root.querySelector('.mc')}else{N=root.querySelectorAll('.stage .n')}
+if(matchMedia('(prefers-reduced-motion:reduce)').matches||!('IntersectionObserver' in window)){done();set(1);return}
+function cnt(D,cb){var t0=performance.now();(function f(t){var k=Math.min(1,(t-t0)/D);set(.6+.4*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f);else if(cb)cb()})(t0)}
+function mrun(){ch.classList.add('on');cnt(1300)}
+function run(){ch.classList.add('on');var t0=performance.now();(function f(t){var k=Math.min(1,(t-t0)/1300);set(.6+.4*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f);else setTimeout(done,600)})(t0)}
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&e.intersectionRatio>=.4){io.unobserve(root);io.disconnect();MOB?mrun():run()}})},{threshold:[.4]});io.observe(root);
+})();
+</script></div></div></template>
+<template id="fvRegTpl">
+<div class="ra-reg-demo" role="img" aria-label="Registering Credit Risk Scoring Model in RegAnchor. The new asset lands in the registry as Untested, an evaluation is run and passes, and only then is its lifecycle moved from Planned to Production.">
+<script type="text/ra-css">
+@font-face{font-family:'RA Inter';src:url(assets/images-page/mla/inter-ra.woff2) format('woff2');font-weight:100 900;font-display:block}
+.ra-reg-demo{--ez:cubic-bezier(.32,.72,0,1);--cam:cubic-bezier(.65,0,.35,1);--eo:cubic-bezier(.2,.8,.2,1);position:relative;display:block;width:100%}
+.ra-reg-demo .card{position:relative;width:100%;aspect-ratio:3/2;container-type:inline-size;border-radius:12px;overflow:hidden;isolation:isolate;background:radial-gradient(120% 95% at 0% 100%,#5636f7 0%,rgba(86,54,247,0) 62%),linear-gradient(95deg,#a9c5ff 0%,#9d8df2 48%,#eaa7ca 100%)}
+.ra-reg-demo .win{position:absolute;left:5cqw;top:5cqw;right:5cqw;bottom:5cqw;background:#fff;border-radius:1.1cqw;overflow:hidden;box-shadow:0 1.2cqw 4cqw rgba(30,16,90,.22),0 .2cqw .6cqw rgba(30,16,90,.08)}
+.ra-reg-demo .tb{position:absolute;left:0;right:0;top:0;height:3.7cqw;background:#F5F6F8;border-bottom:1px solid #E4E7EC}
+.ra-reg-demo .tb i{position:absolute;top:50%;width:.95cqw;height:.95cqw;margin-top:-.475cqw;border-radius:50%}
+.ra-reg-demo .tb i:nth-child(1){left:1.2cqw;background:#FF5F57}.ra-reg-demo .tb i:nth-child(2){left:2.75cqw;background:#FEBC2E}.ra-reg-demo .tb i:nth-child(3){left:4.3cqw;background:#28C840}
+.ra-reg-demo .tb span{position:absolute;left:50%;top:50%;width:21.5cqw;height:1.9cqw;transform:translate(-50%,-50%);border-radius:.5cqw;background:#E9EBEF;color:#8792A2;font:400 .95cqw/1.9cqw Inter,system-ui,sans-serif;text-align:center}
+.ra-reg-demo .screen{position:absolute;left:0;right:0;top:3.7cqw;bottom:0;overflow:hidden;background:#F5F9FC}
+.ra-reg-demo .stage{position:absolute;left:0;top:0;width:1440px;height:900px;transform-origin:0 0;transition:transform 900ms var(--cam);will-change:transform;font-family:'RA Inter',Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.ra-reg-demo .stage img{position:absolute;display:block;max-width:none}
+.ra-reg-demo .shell{left:0;top:0;width:1440px;height:900px}
+.ra-reg-demo .mn{position:absolute;left:249px;top:61px;width:1176px;height:830px;overflow:hidden;background:#fff}
+.ra-reg-demo .sc{position:absolute;left:0;top:0;width:1176px;height:1531px}
+.ra-reg-demo .sc>div{position:absolute;left:0;width:1176px;overflow:hidden}
+.ra-reg-demo .sc img{left:0;width:1176px;height:1728px}
+.ra-reg-demo .t0,.ra-reg-demo .t1{top:0;height:178.5px}
+.ra-reg-demo .t0 img{left:-249px;top:-61px;width:1440px;height:900px}
+.ra-reg-demo .t1{opacity:0;transition:opacity 320ms ease}
+.ra-reg-demo .nr{top:178.5px;height:64.75px;opacity:0;transition:opacity 420ms ease 160ms}
+.ra-reg-demo .nr img{top:-178.5px}
+.ra-reg-demo .rs{top:243.25px;height:1287.75px;transform:translateY(-64.75px);transition:transform 620ms cubic-bezier(.22,1,.36,1)}
+.ra-reg-demo .rs img{top:-243.25px}
+.ra-reg-demo.ins .t1,.ra-reg-demo.ins .nr{opacity:1}
+.ra-reg-demo.ins .rs{transform:none}
+/* new row: asset name + description set in the app's own type (RegistryPage .assetName / .assetDesc) */
+.ra-reg-demo .nm{position:absolute;left:30px;top:8px;width:360px;height:49px;background:#fff}
+.ra-reg-demo .nm b,.ra-reg-demo .nm span{position:absolute;left:7px;white-space:nowrap;line-height:1.35}
+.ra-reg-demo .nm b{top:7px;font-size:13px;font-weight:500;letter-spacing:-.01em;color:#000}
+.ra-reg-demo .nm span{top:26px;width:334px;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:500;letter-spacing:-.012em;color:#697386}
+/* Evals cell: Untested (capture) -> Running (StatusLabel badge, neutral) -> Passed (cut from the row below in the same capture) */
+.ra-reg-demo .pl{position:absolute;left:660px;top:17.5px;width:96px;height:30px;background:#fff}
+.ra-reg-demo .pl>div{position:absolute;left:0;top:0;width:74px;height:30px;overflow:hidden;transition:opacity 200ms cubic-bezier(.2,.8,.2,1)}
+.ra-reg-demo .pl img{left:-660px;width:1176px;height:1728px}
+.ra-reg-demo .pl .pu img{top:-196px}
+.ra-reg-demo .pl .pp img{top:-260.75px}
+.ra-reg-demo .pl .pp,.ra-reg-demo .pl .rn{opacity:0}
+.ra-reg-demo .pl .rn{position:absolute;left:4px;top:4px;display:inline-flex;align-items:center;gap:5px;box-sizing:border-box;height:22px;padding:3px 8px;border:1px solid #cfd7e3;border-radius:4px;background:#f6f9fc;color:#425466;font-size:11px;font-weight:600;letter-spacing:-.01em;line-height:1.25;white-space:nowrap;transition:opacity 200ms cubic-bezier(.2,.8,.2,1)}
+.ra-reg-demo .pl .rn svg{width:9px;height:9px;flex:none;animation:rarg-spin 1s linear infinite}
+.ra-reg-demo .pl.run .pu{opacity:0}.ra-reg-demo .pl.run .rn{opacity:1;transition-delay:60ms}
+.ra-reg-demo .pl.ok .pu,.ra-reg-demo .pl.ok .rn{opacity:0}.ra-reg-demo .pl.ok .pp{opacity:1;transition-delay:60ms}
+@keyframes rarg-spin{to{transform:rotate(360deg)}}
+.ra-reg-demo .m2{opacity:0;transition:opacity 200ms ease}
+.ra-reg-demo .m2.on{opacity:1}
+.ra-reg-demo .m2 img{clip-path:path('M786 190H884V234H786Z')}
+/* backdrop + drawer */
+.ra-reg-demo .bd{left:0;top:0;width:1440px;height:900px;opacity:0;transition:opacity 480ms var(--ez)}
+.ra-reg-demo .dr{position:absolute;left:946px;top:8px;width:480px;height:884px;border-radius:6px;overflow:hidden;box-shadow:-12px 0 40px rgba(15,10,45,.12);transform:translateX(110%);transition:transform 520ms var(--ez)}
+.ra-reg-demo.open .bd{opacity:1}.ra-reg-demo.open .dr{transform:none}
+.ra-reg-demo .dr>img{left:0;top:0;width:480px;height:884px}
+/* captured menu frames: clipped to the region that changes; open with a short fade + settle, hover swaps in one paint */
+.ra-reg-demo .f{opacity:0;transition:none}
+.ra-reg-demo .f.on{opacity:1}
+.ra-reg-demo .f.in{transition:opacity 140ms var(--eo),transform 160ms var(--eo)}
+.ra-reg-demo .f.pre{transform:scale(.97) translateY(-3px)}
+.ra-reg-demo .f.out{transition:opacity 110ms ease}
+.ra-reg-demo .cp-p{clip-path:path('M8 412H248V768H8Z');transform-origin:128px 470px}
+.ra-reg-demo .cp-m{clip-path:path('M232 412H472V748H232Z');transform-origin:352px 470px}
+.ra-reg-demo .cp-s{clip-path:path('M8 412H472V480H8Z')}
+.ra-reg-demo .cp-b{clip-path:path('M444 8H496V50H444Z')}
+.ra-reg-demo .mz{position:absolute;left:908px;top:243px;width:496px;height:486px}
+.ra-reg-demo .mz img{left:0;top:0;width:496px;height:486px}
+/* row menu + Set lifecycle flyout, rebuilt in the app's menu styles (RegistryPage .bulkMenu/.bulkItem, .flyout/.ownerOption) */
+.ra-reg-demo .rm,.ra-reg-demo .fy{position:absolute;box-sizing:border-box;border:1px solid #cfd7e3;border-radius:4px;background:#fff;box-shadow:0 8px 24px rgba(10,14,20,.1);padding:4px;line-height:1.5;opacity:0;transform:translateY(-2px);transition:opacity 120ms ease-out,transform 120ms ease-out}
+.ra-reg-demo .rm{left:280px;top:45px;width:200px;transform-origin:100% 0}
+.ra-reg-demo .fy{left:36px;top:156.5px;width:240px;transform-origin:100% 0}
+.ra-reg-demo .rm.on,.ra-reg-demo .fy.on{opacity:1;transform:none;transition:opacity 180ms cubic-bezier(.2,.8,.2,1),transform 180ms cubic-bezier(.2,.8,.2,1)}
+.ra-reg-demo .rm>i,.ra-reg-demo .fy>i{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:4px;font-style:normal;font-size:13px;font-weight:500;letter-spacing:-.01em;color:#425466;white-space:nowrap}
+.ra-reg-demo .fy>i{justify-content:flex-start}
+.ra-reg-demo .rm svg,.ra-reg-demo .fy svg{flex-shrink:0;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ra-reg-demo .rm svg{color:#697386}
+.ra-reg-demo .rm>i.h,.ra-reg-demo .fy>i.h{background:rgba(10,14,20,.04);color:#000}
+.ra-reg-demo .rm>i.h svg{color:#000}
+.ra-reg-demo .rm>i.dg{color:#c8102e}
+/* Add asset form fields, rebuilt in the app's input styles (RegistryForm .input/.textarea) */
+.ra-reg-demo .fx{position:absolute;z-index:5;left:23px;width:434px;border-radius:4px}
+.ra-reg-demo .fx .pa{position:absolute;left:1px;right:1px;top:1px;background:#fff;border-radius:3px}
+.ra-reg-demo .fx .fl{position:absolute;inset:1px;border-radius:3px;background:rgba(83,58,253,.04);opacity:0;transition:opacity 120ms}
+.ra-reg-demo .fx .rg{position:absolute;inset:0;border-radius:4px;box-shadow:inset 0 0 0 1px #533afd,0 0 0 3px rgba(83,58,253,.12);opacity:0;transition:opacity 120ms}
+.ra-reg-demo .fx.fo .fl,.ra-reg-demo .fx.fo .rg{opacity:1}
+.ra-reg-demo .fx .v,.ra-reg-demo .fx .ph{position:absolute;left:13px;font-size:13px;font-weight:400;letter-spacing:-.01em;color:#000}
+.ra-reg-demo .fx .ph{color:#697386;opacity:.85}
+.ra-reg-demo .fx.has .ph{display:none}
+.ra-reg-demo .fx.n1{top:161px;height:40px}.ra-reg-demo .fx.n1 .pa{height:38px}
+.ra-reg-demo .fx.n1 .v,.ra-reg-demo .fx.n1 .ph{top:11.5px;line-height:1.35;white-space:nowrap}
+.ra-reg-demo .fx.n2{top:241px;height:80px}.ra-reg-demo .fx.n2 .pa{height:60px}
+.ra-reg-demo .fx.n2 .v,.ra-reg-demo .fx.n2 .ph{top:10.5px;width:408px;line-height:1.4;white-space:normal}
+.ra-reg-demo .fx u{display:inline-block;width:1px;height:15px;margin:0 -1px 0 .5px;vertical-align:-2.5px;background:#000;text-decoration:none;opacity:0}
+.ra-reg-demo .fx.fo u{opacity:1;animation:rarg-blink 1s steps(1) infinite}
+.ra-reg-demo .fx.typing u{animation:none}
+
+/* drawer body scrolls under a fixed header (0-82) and footer (830-884), as RegistryForm's drawer does */
+.ra-reg-demo .dbd{position:absolute;left:1px;top:82px;width:478px;height:748px;overflow:hidden;background:#fff}
+.ra-reg-demo .dsc{position:absolute;left:-1px;top:-82px;width:480px;height:1400px;transition:transform 950ms var(--cam)}
+.ra-reg-demo .dsc.dn{transform:translateY(-510px)}
+.ra-reg-demo .dsc>img{left:0;top:0;width:480px;height:884px}
+.ra-reg-demo .dsc>.sb{left:0;top:0;width:480px;height:884px;clip-path:inset(0 0 52px 0)}
+/* Governance owners, rebuilt in the app's form styles (labels 12/500 muted, selects 38px, inputs 40px) */
+.ra-reg-demo .gv{position:absolute;left:0;top:832px;width:480px;height:520px;background:#fff}
+.ra-reg-demo .gv>*{position:absolute}
+.ra-reg-demo .gv .gl,.ra-reg-demo .gv .gd{left:22.8px;margin-top:-832px;font-size:12px;line-height:16px;font-weight:500;letter-spacing:-.005em;color:#697386;white-space:nowrap}
+.ra-reg-demo .gv .gd{font-weight:400;letter-spacing:-.013em;color:#425466}
+.ra-reg-demo .gv .gl em{font-style:normal;color:#c8102e;margin-left:2px}
+.ra-reg-demo .gs{left:23px;width:434px;height:38px;margin-top:-832px;box-sizing:border-box;border:1px solid #bbc2cd;border-radius:4px;background:#fff;transition:border-color 120ms var(--eo),background 120ms var(--eo),box-shadow 120ms var(--eo)}
+.ra-reg-demo .gs span{position:absolute;left:13px;top:0;line-height:36px;font-size:13px;font-weight:400;letter-spacing:-.01em;color:#000;white-space:nowrap;transition:color 120ms var(--eo)}
+.ra-reg-demo .gs.has .ph{display:none}
+.ra-reg-demo .gs svg{position:absolute;right:12px;top:10px;width:16px;height:16px;fill:none;stroke:#697386;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ra-reg-demo .gs.fo{border-color:#533fd6;background:#f1eeff;box-shadow:0 0 0 3px rgba(83,58,253,.12)}
+.ra-reg-demo .gs.fo span{color:#4f3fc4}
+.ra-reg-demo .gv .gt{left:23px;width:434px;height:80px;margin-top:-832px;box-sizing:border-box;border:1px solid #bbc2cd;border-radius:4px;background:#fff}
+.ra-reg-demo .gv .gt span{position:absolute;left:12px;top:10px;font-size:13px;line-height:1.4;letter-spacing:-.01em;color:#697386;opacity:.85}
+.ra-reg-demo .gv .gt svg{position:absolute;right:2px;bottom:2px;width:8px;height:8px;fill:none;stroke:#8792a2;stroke-width:1}
+.ra-reg-demo .fx.n3{top:1130.5px;height:40px;box-shadow:inset 0 0 0 1px #bbc2cd}.ra-reg-demo .fx.n3 .pa{height:38px}
+.ra-reg-demo .fx.n3 .v,.ra-reg-demo .fx.n3 .ph{top:11.5px;line-height:1.35;white-space:nowrap}
+/* team member listbox (same pattern as the app's owner picker): search, initials avatar, name + email */
+.ra-reg-demo .gp{position:absolute;z-index:30;left:23px;width:434px;box-sizing:border-box;padding:4px;border:1px solid #d1d8e0;border-radius:4px;background:#fff;box-shadow:0 8px 24px rgba(10,14,20,.1);opacity:0;transform:translateY(-2px);transition:opacity 120ms ease-out,transform 120ms ease-out}
+.ra-reg-demo .gp.up{transform:translateY(2px)}
+.ra-reg-demo .gp.on{opacity:1;transform:none;transition:opacity 180ms cubic-bezier(.2,.8,.2,1),transform 180ms cubic-bezier(.2,.8,.2,1)}
+.ra-reg-demo .gp .gq{position:relative;box-sizing:border-box;height:32px;margin:4.5px 4.5px 6px;padding-left:33px;border:1px solid #cfd6df;border-radius:4px;font-size:13px;line-height:30px;letter-spacing:-.01em;color:#697386}
+.ra-reg-demo .gp .gq svg{position:absolute;left:9px;top:7px;width:16px;height:16px;fill:none;stroke:#697386;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ra-reg-demo .gp>i{display:flex;align-items:center;gap:8px;height:48px;padding:0 10.5px;border-radius:4px;font-style:normal}
+.ra-reg-demo .gp>i>b{flex:none;width:22px;height:22px;border-radius:50%;background:#dadbfd;color:#5446b8;font-size:9px;font-weight:600;letter-spacing:.02em;line-height:22px;text-align:center}
+.ra-reg-demo .gp>i>span{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:500;letter-spacing:-.01em;line-height:16px;color:#425466;white-space:nowrap}
+.ra-reg-demo .gp small{font-size:11px;font-weight:400;line-height:14px;letter-spacing:0;color:#697386}
+.ra-reg-demo .gp>i.h{background:#f6f6f6}.ra-reg-demo .gp>i.h>span{color:#5340cc}
+/* primary buttons (Button .primary): hover/active #4434e0, active nudges .5px */
+.ra-reg-demo .bt{position:absolute;z-index:8;height:27px;border-radius:4px;background:#533afd;color:#fff;font-size:12px;font-weight:500;letter-spacing:-.01em;line-height:1;opacity:0;transition:opacity 120ms var(--eo),background 120ms var(--eo),transform 120ms var(--eo)}
+.ra-reg-demo .bt b{position:absolute;top:var(--ty);left:var(--tx);font-weight:500;white-space:nowrap}
+.ra-reg-demo .bt.hv{opacity:1;background:#4434e0}
+.ra-reg-demo .bt.ac{transform:translateY(.5px)}
+/* off-app toast (same card as the page's other demos) */
+.ra-reg-demo .note{position:absolute;z-index:5;right:2.4cqw;bottom:2.4cqw;display:flex;gap:1.2cqw;align-items:center;background:#fff;border:1px solid #E6EBF1;border-radius:1.2cqw;padding:1.3cqw 2.2cqw 1.3cqw 1.4cqw;box-shadow:0 .8cqw 2.4cqw rgba(6,27,49,.10),0 .2cqw .6cqw rgba(6,27,49,.06);font-family:'RA Inter',Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;opacity:0;transform:translateY(1cqw);transition:opacity 220ms cubic-bezier(.2,.8,.2,1),transform 220ms cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.ra-reg-demo .note.on{opacity:1;transform:none}
+.ra-reg-demo .note.off{opacity:0;transform:none;transition:opacity 180ms ease-out}
+.ra-reg-demo .note .ic{flex:none;width:3.2cqw;height:3.2cqw;border-radius:50%;background:#12B76A;display:grid;place-items:center}
+.ra-reg-demo .note .ic svg{width:56%}
+.ra-reg-demo .note .tx{display:flex;flex-direction:column;gap:.35cqw}
+.ra-reg-demo .note b{font-weight:600;font-size:1.5cqw;color:#061B31;line-height:1.2;white-space:nowrap}
+.ra-reg-demo .note .tx span{font-size:1.3cqw;color:#425466;line-height:1.2;white-space:nowrap}
+@keyframes rarg-blink{0%{opacity:1}50%{opacity:0}}
+/* desktop: toast at the same on-screen size as the dossier eSign 'Dossier signed' toast (14px title, 12.1px detail, 29.8px tick at 1440) */
+@media (min-width:601px){
+.ra-reg-demo .note{right:3.6cqw;bottom:3.6cqw;gap:1.8cqw;border-radius:1.8cqw;padding:2.1cqw 3cqw 2.1cqw 2.1cqw;box-shadow:0 1.2cqw 3.6cqw rgba(6,27,49,.10),0 .3cqw .9cqw rgba(6,27,49,.06)}
+.ra-reg-demo .note .ic{width:4.8cqw;height:4.8cqw}
+.ra-reg-demo .note .tx{gap:.525cqw}
+.ra-reg-demo .note b{font-size:2.25cqw}.ra-reg-demo .note .tx span{font-size:1.95cqw}
+}
+@media (max-width:600px){
+.ra-reg-demo .card{aspect-ratio:1150/1582}
+.ra-reg-demo .win{left:5cqw;top:5cqw;right:5cqw;bottom:5cqw;border-radius:2.4cqw}
+.ra-reg-demo .tb{height:7cqw}
+.ra-reg-demo .tb i{width:2cqw;height:2cqw;margin-top:-1cqw}
+.ra-reg-demo .tb i:nth-child(1){left:2.6cqw}.ra-reg-demo .tb i:nth-child(2){left:5.8cqw}.ra-reg-demo .tb i:nth-child(3){left:9cqw}
+.ra-reg-demo .tb span{width:38cqw;height:3.8cqw;border-radius:1cqw;font-size:1.9cqw;line-height:3.8cqw}
+.ra-reg-demo .screen{top:7cqw}
+/* iOS Safari: keep the drawer on its own layer. When its slide-in ends (transform -> none) WebKit drops the layer and repaints it into the scaled stage, which left the drawer blank on phones until the next repaint. */
+.ra-reg-demo .dr{will-change:transform}
+.ra-reg-demo .mn{height:1300px}
+.ra-reg-demo .note{right:4.6cqw;bottom:4.6cqw;gap:2.4cqw;border-radius:2.6cqw;padding:2.8cqw 4.3cqw 2.8cqw 2.8cqw}
+.ra-reg-demo .note .ic{width:6.6cqw;height:6.6cqw}
+.ra-reg-demo .note .tx{gap:.75cqw}
+.ra-reg-demo .note b{font-size:3.3cqw}.ra-reg-demo .note .tx span{font-size:2.85cqw}
+}
+@media (prefers-reduced-motion:reduce){.ra-reg-demo *{transition:none!important;animation:none!important}}
+</script>
+<div class="card"><div class="win"><div class="tb"><i></i><i></i><i></i><span>app.reganchor.com</span></div>
+<div class="screen"><div class="stage">
+<img class="shell" src="assets/images-page/registry-demo/shell.webp?v=2" alt="">
+<div class="mn"><div class="sc">
+<div class="t0"><img src="assets/images-page/registry-demo/shell.webp?v=2" alt=""></div>
+<div class="t1"><img src="assets/images-page/registry-demo/main1.webp?v=2" alt=""></div>
+<div class="nr"><img src="assets/images-page/registry-demo/main1.webp?v=2" alt=""><div class="nm"><b>Credit Risk Scoring Model</b><span>Scores retail credit applications for default risk using bureau and account data.</span></div><div class="pl"><div class="pu"><img src="assets/images-page/registry-demo/main1.webp?v=2" alt=""></div><span class="rn"><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4.1" fill="none" stroke="#6E62E6" stroke-opacity=".22" stroke-width="1.5"/><path d="M5 .9A4.1 4.1 0 0 1 9.1 5" fill="none" stroke="#6E62E6" stroke-width="1.5" stroke-linecap="round"/></svg>Running</span><div class="pp"><img src="assets/images-page/registry-demo/main1.webp?v=2" alt=""></div></div></div>
+<div class="rs"><img src="assets/images-page/registry-demo/main1.webp?v=2" alt=""></div>
+<div class="m2" style="top:0;height:1531px"><img src="assets/images-page/registry-demo/main2.webp?v=2" alt=""></div>
+</div></div>
+<div class="mz">
+<img class="f cp-b" data-k="b" src="assets/images-page/registry-demo/r0.webp?v=2" alt="">
+<div class="rm"><i>Export CSV</i><i>Request assessment</i><i class="re">Run evaluation</i><i class="sl">Set lifecycle<svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></i><i>Mark retired<svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></i><i class="dg">Delete asset</i></div>
+<div class="fy"><i class="h">Planned<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></i><i>Development</i><i>Pilot</i><i class="pd">Production</i></div>
+</div>
+<div class="bt ba" style="left:1323px;top:85.5px;width:78px;--tx:11px;--ty:7px"><b>Add asset</b></div>
+<img class="bd" src="assets/images-page/registry-demo/backdrop.webp?v=2" alt="">
+<div class="dr">
+<img src="assets/images-page/registry-demo/s0.webp?v=2" alt="">
+<div class="dbd"><div class="dsc">
+<img class="sb" src="assets/images-page/registry-demo/s0.webp?v=2" alt="">
+<img class="f cp-s" data-k="s2" src="assets/images-page/registry-demo/s2.webp?v=2" alt="">
+<img class="f cp-s" data-k="s3" src="assets/images-page/registry-demo/s3.webp?v=2" alt="">
+<img class="f cp-p" data-k="p0" src="assets/images-page/registry-demo/p0.webp?v=2" alt="">
+<img class="f cp-p" data-k="p2" src="assets/images-page/registry-demo/p2.webp?v=2" alt="">
+<img class="f cp-m" data-k="m0" src="assets/images-page/registry-demo/m0.webp?v=2" alt="">
+<img class="f cp-m" data-k="m3" src="assets/images-page/registry-demo/m3.webp?v=3" alt="">
+<div class="fx n1" data-t="Credit Risk Scoring Model"><i class="pa"></i><i class="fl"></i><span class="ph">e.g. Customer support agent</span><span class="v"></span><i class="rg"></i></div>
+<div class="fx n2" data-t="Scores retail credit applications for default risk using bureau and account data."><i class="pa"></i><i class="fl"></i><span class="ph">What does this asset do?</span><span class="v"></span><i class="rg"></i></div>
+<div class="gv"><span class="gd" style="top:841.85px">Identify the people accountable for this AI asset.</span><span class="gl" style="top:873.35px">Business owner<em>*</em></span><div class="gs o1" style="top:896.5px"><span class="ph">Select person</span><span class="v"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div><span class="gl" style="top:951.35px">Compliance / risk owner</span><div class="gs o2" style="top:974.5px"><span class="ph">Select person</span><span class="v"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div><span class="gl" style="top:1029.35px">Technical / model owner</span><div class="gs o3" style="top:1052.5px"><span class="ph">Select person</span><span class="v"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div><span class="gl" style="top:1107.85px">Department</span><span class="gl" style="top:1187.15px">Notes</span><div class="gt" style="top:1210px"><span>Any additional context</span><svg viewBox="0 0 8 8"><path d="M7 1 1 7M7 4.5 4.5 7"/></svg></div></div>
+<div class="fx n3" data-t="Credit Risk"><i class="pa"></i><i class="fl"></i><span class="ph">Asset department, e.g. Operations, Risk</span><span class="v"></span><i class="rg"></i></div>
+</div></div>
+<div class="gp d1" style="top:430.5px"><div class="gq"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Find member...</div><i><b>PS</b><span>Priya Shah<small>priya.shah@acme-advisory.com</small></span></i><i><b>TW</b><span>Tom Whitaker<small>tom.whitaker@acme-advisory.com</small></span></i><i><b>HO</b><span>Hannah Okafor<small>hannah.okafor@acme-advisory.com</small></span></i><i><b>DR</b><span>Daniel Reeves<small>daniel.reeves@acme-advisory.com</small></span></i></div><div class="gp d2" style="top:508.5px"><div class="gq"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Find member...</div><i><b>PS</b><span>Priya Shah<small>priya.shah@acme-advisory.com</small></span></i><i><b>TW</b><span>Tom Whitaker<small>tom.whitaker@acme-advisory.com</small></span></i><i><b>HO</b><span>Hannah Okafor<small>hannah.okafor@acme-advisory.com</small></span></i><i><b>DR</b><span>Daniel Reeves<small>daniel.reeves@acme-advisory.com</small></span></i></div><div class="gp d3" style="top:586.5px"><div class="gq"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Find member...</div><i><b>PS</b><span>Priya Shah<small>priya.shah@acme-advisory.com</small></span></i><i><b>TW</b><span>Tom Whitaker<small>tom.whitaker@acme-advisory.com</small></span></i><i><b>HO</b><span>Hannah Okafor<small>hannah.okafor@acme-advisory.com</small></span></i><i><b>DR</b><span>Daniel Reeves<small>daniel.reeves@acme-advisory.com</small></span></i></div>
+<div class="bt bg" style="left:355.5px;top:841.5px;width:101px;--tx:11px;--ty:7.5px"><b>Register asset</b></div>
+</div>
+</div></div></div><div class="note" aria-hidden="true"><span class="ic"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.2 4.7-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tx"><b></b><span></span></span></div></div>
+<script>(function(){
+var root=document.currentScript.parentNode,st=root.querySelector('.stage'),sc=root.querySelector('.screen'),NT=root.querySelector('.note');
+var M2=root.querySelector('.m2'),PL=root.querySelector('.pl'),FX=[].slice.call(root.querySelectorAll('.fx')),BA=root.querySelector('.ba'),BG=root.querySelector('.bg');
+var DSC=root.querySelector('.dsc'),OS=[].slice.call(root.querySelectorAll('.gs')),OD=[].slice.call(root.querySelectorAll('.gp'));
+var RM=root.querySelector('.rm'),FY=root.querySelector('.fy'),IRE=RM.querySelector('.re'),ISL=RM.querySelector('.sl'),IPD=FY.querySelector('.pd');
+var mob=matchMedia('(max-width:600px)'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// camera rects [x, y, width] in 1440x900 app px. ev/work/end keep the asset name in frame.
+var CAM={d:{list:[0,0,760],add:[680,0,760],dtop:[900,0,540],dmid:[850,400,590],dlow:[566,360,874],ev:[258,150,980],wk:[740,198,700],end:[258,150,920]},
+         m:{list:[262,0,620],add:[880,0,560],dtop:[946,0,480],dmid:[946,200,480],dlow:[946,276,480],ev:[258,0,760],wk:[870,150,550],end:[258,0,870]}};
+var shot='list';
+// phones show a taller slice of the page (the table continues below the 900px desktop fold)
+function cam(n,instant,ms,ez){shot=n;var r=CAM[mob.matches?'m':'d'][n],W=sc.clientWidth,H=sc.clientHeight,s=W/r[2],y=Math.max(0,Math.min(r[1],(mob.matches?1361:900)-H/s));
+ st.style.transition=instant?'none':ms?'transform '+ms+'ms '+(ez||'var(--cam)'):'';
+ st.style.transform='scale('+s+') translate('+(-r[0])+'px,'+(-y)+'px)';
+ if(instant){st.offsetWidth;st.style.transition=''}}
+addEventListener('resize',function(){cam(shot,true)});
+function snap(el,fn){el.style.transition='none';fn();el.offsetWidth;el.style.transition=''}
+// frame decks (drawer selects): hover swaps in one paint; opening fades + settles; closing fades out
+function deck(box,sel,z0){var F={},cur=null;
+ [].slice.call(box.querySelectorAll(sel)).forEach(function(i){F[i.getAttribute('data-k')]=i;i.style.zIndex=z0});
+ function show(k,mode){var n=k?F[k]:null,p=cur;cur=n;
+  if(n){n.classList.remove('out');if(mode==='in'){n.classList.remove('in');n.classList.add('pre');n.offsetWidth;n.classList.add('in','on');n.classList.remove('pre')}else{n.classList.remove('in');n.classList.add('on')}}
+  if(p&&p!==n){p.classList.remove('in');if(mode==='out'||(!n&&mode!=='cut')){p.classList.add('out')}p.classList.remove('on')}}
+ show.clear=function(){for(var k in F){F[k].classList.remove('on','in','out','pre')}cur=null};return show}
+var dr=root.querySelector('.dr'),mz=root.querySelector('.mz');
+var D=deck(dr,'.cp-p,.cp-m',20),S=deck(dr,'.cp-s',10),ZB=deck(mz,'.cp-b',3);
+var T=[];function at(ms,fn){T.push(setTimeout(fn,ms))}
+function btn(el,t0){at(t0,function(){el.classList.add('hv')});at(t0+200,function(){el.classList.add('ac')});at(t0+330,function(){el.classList.remove('ac')});}
+function type(i,t0,step){var el=FX[i],s=el.getAttribute('data-t'),v=el.querySelector('.v');
+ at(t0,function(){el.classList.add('fo')});
+ for(var j=0;j<=s.length;j++)(function(j){at(t0+220+j*step+Math.floor(j/7)*18,function(){
+  if(j===0){el.classList.add('typing')}
+  if(j>0)el.classList.add('has');v.textContent=s.slice(0,j);v.appendChild(document.createElement('u'))})})(j);
+ var end=t0+220+s.length*step+Math.floor(s.length/7)*18+60;at(end,function(){el.classList.remove('typing')});return end}
+// one toast at a time, bottom-right of the card (the key row sits at the top of every shot)
+function note(t,sub,life){var n=NT.cloneNode(true);n.querySelector('b').textContent=t;n.querySelector('.tx span').textContent=sub;NT.parentNode.appendChild(n);
+ n.offsetWidth;n.classList.add('on');at(life,function(){n.classList.add('off');n.classList.remove('on');at(260,function(){n.remove()})})}
+// owner select: open listbox, rest on the person a moment, pick (a touch slower than provider/model: a person is being chosen)
+function pick(i,k,t0){var r=OD[i].querySelectorAll('i')[k];
+ at(t0,function(){OS[i].classList.add('fo');OD[i].classList.add('on')});
+ at(t0+220,function(){r.classList.add('h')});
+ at(t0+600,function(){OD[i].classList.remove('on');OS[i].classList.remove('fo');OS[i].classList.add('has');OS[i].querySelector('.v').textContent=r.querySelector('span').firstChild.nodeValue});
+ at(t0+740,function(){r.classList.remove('h')})}
+function menu(on){if(on){ZB('b','cut');RM.classList.add('on')}else{RM.classList.remove('on');FY.classList.remove('on');ZB(null,'cut')}}
+function reset(){root.classList.remove('open','ins');D.clear();S.clear();ZB.clear();
+ [RM,FY,M2].forEach(function(e){snap(e,function(){e.classList.remove('on')})});
+ [].slice.call(root.querySelectorAll('.rm>i,.fy>i')).forEach(function(i){i.classList.remove('h')});FY.firstChild.classList.add('h');
+ [].slice.call(PL.children).forEach(function(e){snap(e,function(){PL.classList.remove('run','ok')})});
+ FX.forEach(function(e){e.classList.remove('fo','has','typing');e.querySelector('.v').textContent=''});
+ snap(DSC,function(){DSC.classList.remove('dn')});OS.forEach(function(e){snap(e,function(){e.classList.remove('fo','has')});e.querySelector('.v').textContent=''});
+ OD.forEach(function(e){snap(e,function(){e.classList.remove('on')});[].slice.call(e.querySelectorAll('i')).forEach(function(i){i.classList.remove('h')})});
+ [BA,BG].forEach(function(b){snap(b,function(){b.classList.remove('hv','ac')})});
+ [].slice.call(root.querySelectorAll('.note')).forEach(function(n){if(n!==NT)n.remove()})}
+function run(){T.forEach(clearTimeout);T=[];reset();cam('list',true);
+ // 1. register: Add asset -> type name + description -> provider -> model -> Register asset
+ at(150,function(){cam('add',false,750)});
+ btn(BA,760);
+ at(1100,function(){BA.classList.remove('hv');root.classList.add('open');cam('dtop',false,800)});
+ var t=type(0,1400,20);
+ at(t+120,function(){FX[0].classList.remove('fo')});
+ t=type(1,t+140,5);
+ at(t+60,function(){FX[1].classList.remove('fo');cam('dmid',false,700)});
+ // provider and model at the same human pace as the owners: a beat after the camera lands, rest on the choice, pick, settle
+ t+=760+280;at(t,function(){D('p0','in')});at(t+220,function(){D('p2')});at(t+600,function(){S('s2');D(null,'out')});
+ t+=880;at(t,function(){D('m0','in')});at(t+220,function(){D('m3')});at(t+600,function(){S('s3');D(null,'out')});
+ // one smooth scroll past the classification fields to Governance owners -> Register asset
+ t+=880;at(t,function(){DSC.classList.add('dn');cam('dlow',false,950)});
+ // a beat after the scroll lands, then each pick settles before the next field
+ t+=950+280;pick(0,1,t);
+ t+=880;pick(1,0,t);
+ t+=880;pick(2,3,t);
+ t=type(2,t+880,20);
+ t+=100;at(t,function(){FX[2].classList.remove('fo')});btn(BG,t);
+ // 2. drawer closes, row lands Untested
+ at(t+340,function(){BG.classList.remove('hv');root.classList.remove('open');cam('ev',false,900)});
+ at(t+1080,function(){root.classList.add('ins')});
+ // the camera holds still while the toast is up (2.3s); the zoom starts as it begins to leave
+ at(t+1300,function(){note('Asset registered','Credit Risk Scoring Model',2300)});
+ // 3. one zoom onto the row; everything below happens in this single static frame
+ t+=1300+2300;at(t,function(){cam('wk',false,850)});
+ // Run evaluation -> Running -> Passed
+ t+=800;at(t,function(){menu(true)});
+ at(t+330,function(){IRE.classList.add('h')});
+ at(t+560,function(){menu(false)});
+ at(t+660,function(){IRE.classList.remove('h');PL.classList.add('run')});
+ t+=660+1200;at(t,function(){PL.classList.add('ok')});
+ at(t+200,function(){note('Evaluation passed','12 of 12 checks passed',1250)});
+ // 4. only then: Set lifecycle -> Production
+ t+=1550;at(t,function(){menu(true)});
+ // rest on Set lifecycle before the submenu opens, then on Production before the pick
+ at(t+330,function(){ISL.classList.add('h')});
+ at(t+680,function(){FY.classList.add('on')});
+ at(t+930,function(){FY.firstChild.classList.remove('h');IPD.classList.add('h')});
+ at(t+1310,function(){menu(false);M2.classList.add('on')});
+ at(t+1410,function(){ISL.classList.remove('h');IPD.classList.remove('h');FY.firstChild.classList.add('h')});
+ at(t+1510,function(){note('Moved to Production','Credit Risk Scoring Model',1550)});
+ // 5. hold, then one gentle pull back to the opening frame while the row slides out; rest there before the next loop
+ // the pull-back starts once the toast has gone
+ t+=3280;at(t,function(){cam('list',false,1600,'cubic-bezier(.3,0,.1,1)')});
+ at(t+200,function(){root.classList.remove('ins');M2.classList.remove('on')});
+ // lands at +1600, then ~1.5s of stillness on the opening frame (run() makes its first move 150ms in)
+ at(t+1600+1350,run)}
+function still(){reset();cam('end',true);root.classList.add('ins');PL.classList.add('ok');M2.classList.add('on')}
+function go(){var im=[].slice.call(root.querySelectorAll('img'));Promise.all(im.map(function(i){return i.decode?i.decode().catch(function(){}):0})).then(function(){return document.fonts?Promise.all([document.fonts.load('400 13px "RA Inter"'),document.fonts.load('500 13px "RA Inter"'),document.fonts.load('600 11px "RA Inter"')]).catch(function(){}):0}).then(function(){requestAnimationFrame(reduce?still:run)})}
+cam('list',true);
+if(!('IntersectionObserver' in window)){go();return}
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&e.intersectionRatio>=.4){io.disconnect();go()}})},{threshold:[.4],rootMargin:'0px 0px -8% 0px'});io.observe(root);
+})();</script>
+</template>
+<div class="fv-root" id="fvRoot" hidden>
+ <div class="fv" role="dialog" aria-modal="true" aria-labelledby="fvT" tabindex="-1">
+  <button type="button" class="fv-x" id="fvX" aria-label="Close"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button>
+  <div class="fv-shot" id="fvShot"><div class="fv-reg" id="fvReg"></div><div class="fv-mon" id="fvMon"></div><div class="fv-fw" id="fvFw"><div class="fv-fw-frame" role="img" aria-label="Frameworks RegAnchor maps to: EU AI Act, ISO/IEC 42001, NIST AI RMF, FCA DP5/22 and ICO"><div class="fv-fw-vp"><ul class="fv-fw-st"><li class="fv-fw-seal"><span class="in"><svg class="mk" viewBox="-235 -235 470 470" style="--w:56.0px;--h:56.0px;--mw:38.0px;--mh:38.0px" aria-hidden="true" focusable="false"><g fill="currentColor"><path transform="rotate(0) rotate(0 0 200)" d="M0,162.5 22.041947,230.338137 -35.664619,188.411863H35.664619L-22.041947,230.338137z"/><path transform="rotate(30) rotate(-30 0 200)" d="M0,162.5 22.041947,230.338137 -35.664619,188.411863H35.664619L-22.041947,230.338137z"/><path transform="rotate(60) rotate(-60 0 200)" d="M0,162.5 22.041947,230.338137 -35.664619,188.411863H35.664619L-22.041947,230.338137z"/><path transform="rotate(90) rotate(-90 0 200)" d="M0,162.5 22.041947,230.338137 -35.664619,188.411863H35.664619L-22.041947,230.338137z"/><path transform="rotate(120) rotate(-120 0 200)" d="M0,162.5 22.041947,230.338137 -35.664619,188.411863H35.664619L-22.041947,230.338137z"/><path transform="rotate(150) rotate(-150 0 200)" d="M0,162.5 22.041947,230.338137 -35.664619,188.411863H35.664619L-22.041947,230.338137z"/><path transform="rotate(180) rotate(-180 0 200)" d="M0,162.5 22.041947,230.338137 -35.664619,188.411863H35.664619L-22.041947,230.338137z"/><path transform="rotate(210) rotate(-210 0 200)" d="M0,162.5 22.041947,230.338137 -35.664619,188.411863H35.664619L-22.041947,230.338137z"/><path transform="rotate(240) rotate(-240 0 200)" d="M0,162.5 22.041947,230.338137 -35.664619,188.411863H35.664619L-22.041947,230.338137z"/><path transform="rotate(270) rotate(-270 0 200)" d="M0,162.5 22.041947,230.338137 -35.664619,188.411863H35.664619L-22.041947,230.338137z"/><path transform="rotate(300) rotate(-300 0 200)" d="M0,162.5 22.041947,230.338137 -35.664619,188.411863H35.664619L-22.041947,230.338137z"/><path transform="rotate(330) rotate(-330 0 200)" d="M0,162.5 22.041947,230.338137 -35.664619,188.411863H35.664619L-22.041947,230.338137z"/></g></svg><span class="nm">EU AI Act</span></span></li><li class="fv-fw-seal"><span class="in"><svg class="mk" viewBox="0 0 1181 1087" style="--w:51.1px;--h:47.0px;--mw:33.6px;--mh:30.9px" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="m0 543.5v543.5h590.5 590.5v-543.5-543.5h-590.5-590.5v543.5zm612.5-418.1c28.2 1 61.8 6.5 91.8 15.1 92.2 26.4 171.2 83.7 228 165.1 3.1 4.5 5.7 8.7 5.7 9.3 0 0.8-4.5 1.1-14.4 1.1h-14.4l-4.6-6.5c-12.7-17.6-37.5-45.2-53.8-59.7l-7-6.2-17.1 4.3c-30.6 7.5-64.3 13.6-97.9 17.7-7.6 1-13.8 2.1-13.8 2.4 0 0.4 1.4 5.2 3.1 10.6 3.9 12.9 9.9 34.5 9.9 36.1 0 1-3.1 1.3-12.5 1.3h-12.4l-1.7-5.8c-0.8-3.1-2.5-8.9-3.5-12.7-3.2-11-8.1-25.9-8.9-26.8-0.4-0.5-7-0.4-14.6 0.2-7.5 0.6-28.8 1.6-47.2 2.3-35.3 1.2-85 0.1-118.2-2.7-8.5-0.7-15.8-1-16.2-0.6-0.8 0.8-8 23.3-11.4 36l-2.7 10.1h-12.3c-11.3 0-12.4-0.2-12.4-1.8 0-2.2 5.7-23.4 10-37.1 1.7-5.2 2.7-9.8 2.2-10.2-0.4-0.3-5.4-1.2-11.2-1.8-27.3-3.1-66.9-10.4-97.2-17.8l-18.7-4.6-5.3 4.5c-16.1 13.8-42 42.2-55.3 60.5l-6 8.3h-14.7c-8.2 0-14.8-0.3-14.8-0.6 0-1.3 16-23.5 25-34.9 38.4-48.1 85.4-85.9 141-113.4 42.4-21 83.8-33.3 132.5-39.6 12.3-1.6 44.9-3.3 52.5-2.8 1.9 0.1 10.3 0.5 18.5 0.7zm-47 228.7c15.6 1.9 24.4 2.3 66.3 2.6l48.2 0.4v54 53.9h-43-42.9l-0.3-11.7-0.3-11.8-6-2.4c-17.2-6.8-40.3-10.5-66-10.6-25.3 0-36.7 2.2-47.6 9.5-11.2 7.3-12.8 22.2-3.5 31.4 9.7 9.8 21.6 12.9 74.6 19.5 45.8 5.8 63.5 9.5 85.7 18.2 10.7 4.2 24.2 12.1 32.6 19.2 12.4 10.3 22.6 27.3 27.3 45.3 3.5 13.4 4.5 39.2 2 52.9-4.3 23.4-13.1 40.2-29.2 55.5-17.4 16.6-39.8 27.5-70.7 34.4-34.1 7.7-82.4 8.9-130.8 3.4-16.6-1.8-26.2-2.2-66.1-2.5l-46.8-0.4v-53.5-53.4h43 43v11 11l3.9 2c12.7 6.4 38.8 11.1 66.3 11.7 47.4 1.2 68.7-7.2 68.8-27.2 0-7.8-2.2-12-8.8-16.6-9.6-6.8-23.1-9.9-66.2-15.4-51.8-6.7-72.3-11.4-94.8-22-35.9-17-53.6-42.9-57.2-83.7-2-21.6 1.5-41.8 10-59.4 19.1-39.5 62.8-62.2 130.5-67.8 13.6-1.1 60.6 0.4 78 2.5zm378.5-0.6c44.6 6.7 80.1 23.5 107.6 50.9 33.5 33.5 49.7 76.5 49.6 131.6 0 26.4-2.9 46.2-9.8 67-23.5 70.6-84.4 112.8-170.1 117.9-44.9 2.6-90.6-6.3-123.3-24.1-22.1-12-45.6-33.1-58.3-52.3-15.4-23.4-24.9-50.2-28.7-81.5-1.5-12.5-1.2-44.1 0.5-57.2 8.2-62 41.4-109 94.8-134.3 22.3-10.5 46.4-16.8 76.2-19.9 10-1 50.5 0.2 61.5 1.9zm-621 49v44.5h-29-29v90 90h29 29v44.5 44.5l-115.2-0.2-115.3-0.3-0.3-44.3-0.2-44.2h29 29v-90-90l-28.7-0.2-28.8-0.3-0.3-44.3-0.2-44.2h115.5 115.5v44.5zm-47 360.2c12.7 18 40.5 48.9 56.2 62.5l5.7 4.9 16.3-4c31.3-7.7 62.3-13.4 94.3-17.3 9.9-1.2 18.1-2.3 18.3-2.4s-1.1-4.6-2.8-10.1c-4.1-12.9-10-34.3-10-36.5 0-1.6 1.2-1.8 12.4-1.8h12.3l2.7 9.7c1.5 5.4 4.6 15.8 6.8 23.2l4.2 13.3 5.6-0.6c32.3-3.3 116.5-4.2 156-1.6 12.4 0.8 25.4 1.5 28.9 1.5h6.5l3.4-10.5c1.9-5.8 4.9-15.9 6.7-22.5l3.3-12 12.6-0.3c8.4-0.2 12.6 0.1 12.6 0.8 0 1.7-8.7 32.9-11.4 40.7l-2.5 7.2 3.2 0.5c1.8 0.3 8.8 1.3 15.7 2.1 29.3 3.7 65.7 10.6 93.3 17.6 14.3 3.7 16 3.9 18 2.6 4.8-3.2 26.4-24.7 36.8-36.4 6-6.9 14.8-17.6 19.5-23.9l8.7-11.4h14.3c7.9 0 14.4 0.4 14.4 0.8 0 1.3-13.2 20.3-20.9 30.2-69 88.9-170.9 145.7-283.6 158.2-18.6 2-72.4 1.7-90-0.5-91.5-11.8-168.6-47.8-235.5-110-23-21.4-51.8-56-64.4-77.5-0.6-0.9 2.5-1.2 14.2-1.2h14.9l3.3 4.7z"/><path d="m576.9 150.3c-23.1 7.9-45.1 32.9-65.3 74.2-4.6 9.3-8.6 17.8-8.9 18.7-0.5 1.4 0.3 1.8 4.6 2.3 24.8 2.7 89.8 4.1 125.2 2.6 42.5-1.8 46.5-2.1 46.5-4 0-2.5-15-32.6-21.4-42.8-13-21-25.9-35.6-39.1-44.3-13.9-9-28-11.3-41.6-6.7z"/><path d="m521 154.2c-53.6 11.3-97.4 29.4-143.2 59.4-11.2 7.3-14.8 10.4-12 10.4 0.4 0 6.8 1.4 14.2 3 24.2 5.5 74.7 13.8 92.3 15.2l3.8 0.3 4.2-10c12.2-28.5 31.2-59.6 46.6-75.8 3.4-3.6 3.4-3.7 1.1-3.6-1.4 0.1-4.5 0.5-7 1.1z"/><path d="m655.5 157.2c6.9 8 18.3 23.7 24.1 33 7.1 11.5 17.8 32.5 22.4 44.2l3.5 8.7 6.5-0.6c31.5-3.1 106-16.2 106-18.7 0-0.5-6.4-5.1-14.2-10.2-42.6-28.1-89.8-48.1-136.7-58-16.1-3.4-16-3.4-11.6 1.6z"/><path d="m892.1 436.1c-33.3 5.1-52.7 28.8-58.7 71.6-2.3 16.7-1.5 52.6 1.5 66.6 9.5 43.8 34 64.3 74.5 62.4 21.1-1 32.6-5.6 45.1-18.2 17.4-17.3 24.4-41.2 24.5-82.5 0-33.9-4.9-55.4-16.7-73.2-8.2-12.5-21.5-21.7-36.3-25.3-8.3-1.9-25.6-2.7-33.9-1.4z"/><path d="m548 825.6c-27 1.5-45.5 2.6-45.8 2.9-0.8 0.8 11.8 26.7 18.4 38.1 14.2 24.4 28.2 40.8 42.6 50.2 9.4 6.1 15.1 8.1 24.4 8.9 9.1 0.7 15.7-0.8 25.9-6 11.5-5.9 28.1-22.6 39.4-39.7 7.5-11.3 26.1-46.8 26.1-49.8 0-1.6-2.1-1.9-21.5-3.2-16.4-1.1-96.3-2.1-109.5-1.4z"/><path d="m465.5 831.7c-1.6 0.2-11.2 1.5-21.3 2.9-24 3.3-42.8 6.5-63.9 11-13.4 2.9-17 4-16.2 5 1.8 2.2 28.1 19.1 41.3 26.4 34.2 19.1 71.4 33.2 108.6 41 7.7 1.7 14.5 3 15.1 3s-1.3-2.8-4.3-6.3c-16.2-18.5-31.5-43.7-43.9-72.2l-4.8-11-3.8-0.1c-2.1-0.1-5.1 0-6.8 0.3z"/><path d="m703.1 837.3c-3.7 9.4-16.1 34-22.6 44.7-7 11.6-15.5 23.4-22.9 31.9-3.1 3.6-5.4 6.6-5.2 6.9 1.1 1.1 35.1-7.1 53.3-12.9 32.7-10.4 73.9-30.8 103.7-51.3l8.8-6.1-5.3-1.2c-26.8-6.2-58.9-12-84.4-15.3-8.8-1.1-17.6-2.2-19.5-2.5l-5.9 5.8z"/></g></svg><span class="nm">ISO/IEC 42001</span></span></li><li class="fv-fw-seal"><span class="in"><svg class="mk" viewBox="0 -0.4 645.3 170.5" style="--w:106.6px;--h:28.2px;--mw:70.1px;--mh:18.5px" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M45 0C20 0 0 20 0 45v125h40V45c0-4 5-6 8.5-3.5l104.9 115.1c29 29 77 8 77-31V-.4h-40v126c0 4-5 6-8.3 3.5L77.6 14.1c-10-10-18-14-32.5-14M250.2 0v125a45 45 0 0 0 45 45H463a52.5 52.5 0 0 0 0-105H357.8a12.5 12.5 0 0 1 0-25h177.5v130h40V40h70V0H357.8a52.5 52.5 0 0 0 0 105h105a12.5 12.5 0 0 1 0 25H295.3a5 5 0 0 1-5-5V0z"/></g></svg><span class="nm">NIST AI RMF</span></span></li><li class="fv-fw-seal"><span class="in"><svg class="mk" viewBox="0 0 139.8 80.4" style="--w:72.2px;--h:41.5px;--mw:47.5px;--mh:27.3px" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M 48.04492,0 17.19336,80.42968 H 80.95703 L 111.80859,0 Z m 64.65234,16.81054 -19.58203,51.17188 h 7.74805 l 5.29492,-14.26758 h 20.16797 l 5.29492,14.26758 h 8.20703 L 119.77734,16.81054 Z M 34.11719,16.81254 0,16.82054 V 67.99633 H 7.36523 V 45.58984 h 15.71485 l 2.5039,-6.52344 H 7.36523 V 23.41015 h 24.22852 z m 29.76367,0.33985 c 2.54133,0 4.8226,0.3135 6.83594,0.9375 2.016,0.62266 3.78034,1.40189 5.29101,2.33789 1.51067,0.936 2.80805,1.95459 3.88672,3.05859 1.08,1.104 1.95495,2.15802 2.62695,3.16602 l -4.89453,4.17578 c -0.576,-0.81467 -1.25949,-1.66864 -2.04883,-2.55664 -0.792,-0.88667 -1.74108,-1.69016 -2.84375,-2.41016 -1.104,-0.72 -2.3764,-1.31883 -3.8164,-1.79883 -1.43734,-0.48 -3.09418,-0.7207 -4.96485,-0.7207 -2.63866,0 -5.00184,0.50505 -7.08984,1.51172 -2.08667,1.008 -3.86217,2.37356 -5.32617,4.10156 -1.46134,1.728 -2.57904,3.74226 -3.34571,6.04492 -0.76666,2.304 -1.15039,4.75247 -1.15039,7.3418 0,2.592 0.3955,5.02736 1.1875,7.30469 0.792,2.28 1.90837,4.26017 3.34571,5.9375 1.44,1.68 3.1899,2.99836 5.2539,3.95703 2.06267,0.96133 4.36554,1.43945 6.90821,1.43945 2.16,0 4.01946,-0.27479 5.57812,-0.82812 1.56,-0.55067 2.87899,-1.20918 3.95899,-1.97852 1.07866,-0.76666 1.96611,-1.54589 2.66211,-2.33789 0.69466,-0.79066 1.28305,-1.45051 1.76171,-1.97851 l 4.82422,4.02929 c -0.528,0.86267 -1.3446,1.84851 -2.44726,2.95118 -1.104,1.10266 -2.44663,2.14686 -4.0293,3.13086 -1.584,0.98266 -3.40804,1.81042 -5.4707,2.48242 -2.06267,0.672 -4.34323,1.00781 -6.83789,1.00781 -3.55067,0 -6.78951,-0.62576 -9.71485,-1.87109 -2.92666,-1.248 -5.44464,-2.98613 -7.55664,-5.2168 -2.11066,-2.232 -3.75369,-4.86997 -4.92968,-7.91797 -1.17734,-3.04671 -1.76368,-6.37013 -1.76368,-9.9688 0,-3.50133 0.58634,-6.78675 1.76368,-9.85742 1.17599,-3.07067 2.81902,-5.75788 4.92968,-8.06055 2.112,-2.30266 4.64247,-4.11554 7.5918,-5.43554 2.95067,-1.31867 6.22555,-1.97852 9.82422,-1.97852 z m 52.3457,7.86719 7.875,22.48046 h -15.79492 z"/></g></svg><span class="nm">FCA DP5/22</span></span></li><li class="fv-fw-seal"><span class="in"><svg class="mk" viewBox="0 0 153 71.3" style="--w:74.0px;--h:34.5px;--mw:48.7px;--mh:22.7px" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M5.8,7.7C5.8,3.5,9.3,0,13.7,0c4.4,0,7.8,3.5,7.8,7.7c0,4.3-3.5,7.6-7.8,7.6C9.3,15.3,5.8,12,5.8,7.7 M0.4,63.2 h3.8c1.2,0,2.4-1.4,2.4-2.5V30.8c0-1.1-1.2-2.7-2.4-2.7H0v-8.7h18.7c1.6,0,2.4,1.6,2.4,5.5v35.7c0,1.2,1.3,2.5,2.5,2.5h3.8v8.2H0.4 V63.2z"/><path d="M30.7,45.6c0-16.7,11.9-26.9,27.6-26.9c8.1,0,12.8,1.9,15.9,3.6V33h-5.5c-2.1-2-5.7-3.8-10.4-3.8 c-7.5,0-13,5.5-13,16.4c0,11.2,5.2,15.9,12.6,15.9c6.1,0,9.4-2.1,11.6-4.2h5v9.9c-3.2,2.1-8.8,4.8-16.8,4.8 C40.7,72.1,30.7,62.2,30.7,45.6"/><path d="M118,45.7c0-11.3-4.9-16.8-11.9-16.8c-7,0-11.9,5.5-11.9,16.8c0,11.2,4.9,16,11.9,16 C113.2,61.8,118,56.9,118,45.7 M79.6,45.7c0-16.7,11.9-27,26.5-27c14.7,0,26.5,10.3,26.5,27c0,16.6-11.9,26.4-26.5,26.4 C91.5,72.1,79.6,62.3,79.6,45.7"/><path d="M136.8,64.1c0-4.5,3.6-8,8.1-8c4.5,0,8.1,3.6,8.1,8c0,4.5-3.7,7.9-8.1,7.9C140.3,72,136.8,68.5,136.8,64.1"/></g></svg><span class="nm">ICO</span></span></li></ul></div></div></div><img id="fvImg" src="assets/images-page/registry-light-1200.png" srcset="assets/images-page/registry-light-1200.png 1x, assets/images-page/registry-light@2x.png 2x" width="1200" height="800" alt="" decoding="async"></div>
+  <div class="fv-body">
+   <p class="fv-k" id="fvK"></p>
+   <h2 class="fv-t" id="fvT"></h2>
+   <ul class="fv-l" id="fvL"></ul>
+   <div class="fv-f"><a class="btn fv-assess" href="diagnostic.html">Start assessment ›</a><a class="btn fv-fwbtn" id="fvFwBtn" href="mailto:support@reganchor.com?subject=Framework%20request" hidden>Submit a framework ›</a><button type="button" class="btn bw" id="fvDemo">Book a demo ›</button></div>
+  </div>
+ </div>
+</div>
+<script>
+(function(){
+var FV={registry:{k:"Registry",t:"Every AI system in the firm, on one register",l:["Each AI system is registered with its business, compliance and technical owners.","Lifecycle status shows whether a tool is planned, in pilot or in production.","Connection status shows which registered tools are linked to RegAnchor."],img:"assets/images-page/registry-light-1200.png",img2:"assets/images-page/registry-light@2x.png",alt:"RegAnchor registry listing the organisation's AI assets with risk, lifecycle and connection status"},
+assessments:{k:"Risk assessments",t:"A scored assessment for each AI system",l:["Each assessment scores governance domains, including human oversight and data governance.","Results record who submitted the assessment, its review state and when controls were issued.","Risk and compliance teams see where a system is weakest before it is relied on."],img:"assets/images-page/assessment-1200.png",img2:"assets/images-page/assessment@2x.png",alt:"RegAnchor risk assessment result with governance domain scores, submitted by, review state and controls issued"}};
+FV.frameworks={k:"Frameworks",t:"Mapped to the frameworks your firm answers to",l:["Assessments map to the EU AI Act, ISO/IEC 42001, NIST AI RMF and ICO guidance.","Controls and evidence link to the framework requirements they support.","Missing a framework? Submit it and we'll add it to our workflow."],sub:true};
+FV.monitoring={k:"Monitoring",t:"Guardrails on every AI request",l:["One gateway across providers.","Track spend and enforce policy per request.","Flag or block sensitive data."]};
+var root=document.getElementById('fvRoot');if(!root)return;
+var shot=document.getElementById('fvShot'),regHost=document.getElementById('fvReg'),regTpl=document.getElementById('fvRegTpl');function mountReg(){regHost.innerHTML='';var f=regTpl.content.cloneNode(true);var ss=[].slice.call(f.querySelectorAll('script'));ss.forEach(function(s){s.remove()});regHost.appendChild(f);ss.forEach(function(s){if(s.type==='text/ra-css'){var c=document.createElement('style');c.textContent=s.textContent+'\n'+"@media (max-width:600px){.fv-reg .ra-reg-demo .card{aspect-ratio:3/2}.fv-reg .ra-reg-demo .win{left:5cqw;top:5cqw;right:5cqw;bottom:5cqw;border-radius:1.1cqw}.fv-reg .ra-reg-demo .tb{height:3.7cqw}.fv-reg .ra-reg-demo .tb i{width:.95cqw;height:.95cqw;margin-top:-.475cqw}.fv-reg .ra-reg-demo .tb i:nth-child(1){left:1.2cqw}.fv-reg .ra-reg-demo .tb i:nth-child(2){left:2.75cqw}.fv-reg .ra-reg-demo .tb i:nth-child(3){left:4.3cqw}.fv-reg .ra-reg-demo .tb span{width:21.5cqw;height:1.9cqw;border-radius:.5cqw;font-size:.95cqw;line-height:1.9cqw}.fv-reg .ra-reg-demo .screen{top:3.7cqw}.fv-reg .ra-reg-demo .mn{height:auto}.fv-reg .ra-reg-demo .note{right:3.6cqw;bottom:3.6cqw;gap:1.8cqw;border-radius:1.8cqw;padding:2.1cqw 3cqw 2.1cqw 2.1cqw;box-shadow:0 1.2cqw 3.6cqw rgba(6,27,49,.10),0 .3cqw .9cqw rgba(6,27,49,.06)}.fv-reg .ra-reg-demo .note .ic{width:4.8cqw;height:4.8cqw}.fv-reg .ra-reg-demo .note .tx{gap:.525cqw}.fv-reg .ra-reg-demo .note b{font-size:2.25cqw}.fv-reg .ra-reg-demo .note .tx span{font-size:1.95cqw}}";regHost.insertBefore(c,regHost.firstChild);return}var n=document.createElement('script');n.textContent=s.textContent.replace("matchMedia('(max-width:600px)')","matchMedia('(max-width:0px)')");regHost.querySelector('.ra-reg-demo').appendChild(n)})}function unmountReg(){regHost.innerHTML=''}
+var monHost=document.getElementById('fvMon'),monTpl=document.getElementById('fvMonTpl');function mountMon(){monHost.innerHTML='';var f=monTpl.content.cloneNode(true);var ss=[].slice.call(f.querySelectorAll('script'));ss.forEach(function(s){s.remove()});monHost.appendChild(f);var pend=[];ss.forEach(function(s){if(s.type==='text/ra-css'){var c=document.createElement('style');c.textContent=s.textContent+"\n/* Same 3:2 gradient frame as the registry animation, monitoring window scaled up so its top-left sits at the registry window inset (5%) and its own backdrop is clipped by the frame; right and bottom run off */\n.fv-mon-frame{position:relative;width:100%;aspect-ratio:3/2;border-radius:12px;overflow:hidden;isolation:isolate;background:radial-gradient(120% 95% at 0% 100%,#5636f7 0%,rgba(86,54,247,0) 62%),linear-gradient(95deg,#a9c5ff 0%,#9d8df2 48%,#eaa7ca 100%)}\n.fv-mon-frame .ra-dd-demo{position:absolute;left:0;top:0;width:152.78%;right:auto;transform:none;max-width:none;margin:0}\n.fv-mon-frame .ra-dd-demo .card{border-radius:0;box-shadow:none}";monHost.insertBefore(c,monHost.firstChild);return}pend.push(s)});monWait(pend)}function unmountMon(){monHost.innerHTML='';monSeq++}
+var monSeq=0,monImgs=['assets/images-page/dev-dark/dd-base-v2.webp','assets/images-page/dev-dark/dd-final-v2.webp','assets/images-page/dev-dark/dd-bars-v1.webp'],monPre=[];
+function preloadMon(){if(monPre.length)return;monImgs.forEach(function(u){var i=new Image();i.decoding='async';i.src=u;monPre.push(i);if(i.decode)i.decode().catch(function(){})})}
+if(document.readyState==='complete'){setTimeout(preloadMon,800)}else{addEventListener('load',function(){setTimeout(preloadMon,800)})}
+[].slice.call(document.querySelectorAll('[data-fv=monitoring]')).forEach(function(a){['pointerenter','touchstart','focus'].forEach(function(ev){a.addEventListener(ev,preloadMon,{passive:true})})});
+function monWait(pend){var host=monHost,seq=monSeq,frame=host.querySelector('.fv-mon-frame');if(frame)frame.style.visibility='hidden';
+var im=[].slice.call(host.querySelectorAll('.fr>img'));
+var ready=Promise.all(im.map(function(i){return i.decode?i.decode().catch(function(){}):(i.complete?0:new Promise(function(r){i.onload=i.onerror=r}))}));
+var to=new Promise(function(r){setTimeout(r,2500)});
+Promise.race([ready,to]).then(function(){if(seq!==monSeq)return;pend.forEach(function(s){var n=document.createElement('script');n.textContent=s.textContent;host.querySelector('.ra-dd-demo').appendChild(n)});if(frame)frame.style.visibility=''})}
+
+var ptrOpen=false,noRing=null;function refocus(){if(!(last&&last.focus))return;if(ptrOpen){if(noRing&&noRing!==last)noRing.classList.remove('fv-noreturn');noRing=last;last.classList.add('fv-noreturn')}last.focus({preventScroll:true})}
+addEventListener('keydown',function(){if(noRing){noRing.classList.remove('fv-noreturn');noRing=null}},true);
+var FWB=document.getElementById('fvFwBtn');
+/* Frameworks view: phone drift (same speed as Home's Mapped to row, 16px/s), only while the view is open */
+var fwFrame=document.querySelector('#fvFw .fv-fw-frame'),fwSt=document.querySelector('#fvFw .fv-fw-st'),fwRaf=0,fwX=0,fwLast=0,fwOn=false;
+(function(){if(!fwSt)return;[].slice.call(fwSt.children).forEach(function(t){var c=t.cloneNode(true);c.setAttribute('data-dup','');c.setAttribute('aria-hidden','true');fwSt.appendChild(c)})})();
+function fwTick(t){fwRaf=0;if(!fwOn)return;var dt=fwLast?Math.min(64,t-fwLast):16;fwLast=t;var W=fwSt.scrollWidth/2+4;fwX=(fwX+dt*.016)%W;fwSt.style.transform='translate3d('+(-fwX).toFixed(2)+'px,0,0)';fwRaf=requestAnimationFrame(fwTick)}
+function fwShow(on){var mob=innerWidth<=640,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;fwOn=on&&mob&&!reduce;if(fwFrame)fwFrame.classList.toggle('fv-fw-static',mob&&reduce);if(fwOn){fwLast=0;if(!fwRaf)fwRaf=requestAnimationFrame(fwTick)}else{if(fwRaf)cancelAnimationFrame(fwRaf);fwRaf=0;if(!mob&&fwSt)fwSt.style.transform=''}}
+addEventListener('resize',function(){if(!root.hidden&&shot.classList.contains('fv-isfw'))fwShow(true)});
+/* Desktop: fit the screen-demo media (registry, assessments, monitoring) into the space the flex sheet leaves, keeping the 3:2 ratio and never cropping. */
+var card=root.querySelector('.fv'),img=document.getElementById('fvImg'),K=document.getElementById('fvK'),T=document.getElementById('fvT'),Ls=document.getElementById('fvL'),X=document.getElementById('fvX'),D=document.getElementById('fvDemo'),demo=document.getElementById('demoModal'),last=null;
+var fitEls=[img,document.getElementById('fvReg'),document.getElementById('fvMon')];
+function fitMedia(){fitEls.forEach(function(e){e.style.width='';e.style.maxHeight=''});if(innerWidth<=640||root.hidden||shot.classList.contains('fv-isfw'))return;var cs=getComputedStyle(shot),avail=shot.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);if(!(avail>0))return;var el=fitEls.filter(function(e){return e.offsetParent!==null||e===img&&!shot.classList.contains('fv-isreg')&&!shot.classList.contains('fv-ismon')})[0];if(!el)return;var h=el.getBoundingClientRect().height;if(h>avail-6){avail=Math.max(40,avail-6);if(el===img){el.style.maxHeight=avail+'px'}else{el.style.width=(avail*1.5)+'px'}}}
+addEventListener('resize',fitMedia);
+/* Desktop: hide a hairline scrollbar caused by subpixel rounding (overflow of up to 3px); larger, genuine overflow still scrolls. */
+function sbGuard(){card.style.overflowY='';if(innerWidth<=640||root.hidden)return;var d=card.scrollHeight-card.clientHeight;if(d<=0){card.scrollTop=99;d=card.scrollTop;card.scrollTop=0}if(d>0&&d<=3)card.style.overflowY='hidden'}
+addEventListener('resize',function(){setTimeout(sbGuard,0)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sbGuard);
+function open(k,from){var c=FV[k];if(!c)return;last=from;K.textContent=c.k;T.textContent=c.t;Ls.innerHTML='';FWB.hidden=!c.sub;card.classList.toggle('fv-fwview',!!c.sub);c.l.forEach(function(s){var li=document.createElement('li');li.textContent=s;Ls.appendChild(li)});shot.classList.toggle('fv-isreg',k==='registry');shot.classList.toggle('fv-ismon',k==='monitoring');shot.classList.toggle('fv-isfw',k==='frameworks');fwShow(k==='frameworks');if(k==='registry'){mountReg();unmountMon()}else if(k==='monitoring'){mountMon();unmountReg()}else if(k==='frameworks'){unmountReg();unmountMon()}else{img.src=c.img;img.srcset=c.img+' 1x, '+c.img2+' 2x';img.alt=c.alt;unmountReg();unmountMon()}root.hidden=false;root.classList.add('is-open');fitMedia();sbGuard();card.scrollTop=0;document.body.style.overflow='hidden';card.focus({preventScroll:true})}
+function close(toDemo){if(root.hidden)return;root.classList.remove('is-open');root.hidden=true;unmountReg();unmountMon();fwShow(false);if(!toDemo){document.body.style.overflow='';refocus()}}
+document.querySelectorAll('[data-fv]').forEach(function(a){a.addEventListener('click',function(e){if(e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;e.preventDefault();ptrOpen=e.detail!==0;open(a.getAttribute('data-fv'),a)})});
+X.addEventListener('click',function(){close()});
+root.addEventListener('click',function(e){if(e.target===root)close()});
+D.addEventListener('click',function(){close(true);var t=document.querySelector('[data-open-demo]');if(t)t.click();if(last)demo.setAttribute('data-fv-return','1')});
+if(demo){new MutationObserver(function(){if(demo.hidden&&demo.getAttribute('data-fv-return')){demo.removeAttribute('data-fv-return');if(last&&last.focus)setTimeout(refocus,0)}}).observe(demo,{attributes:true,attributeFilter:['hidden','class']})}
+addEventListener('keydown',function(e){if(root.hidden)return;if(e.key==='Escape'){e.preventDefault();close();return}if(e.key==='Tab'){var f=[].slice.call(card.querySelectorAll('button,[href]')).filter(function(x){return x.offsetParent!==null});if(!f.length)return;var i=f.indexOf(document.activeElement);if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&(i===f.length-1||i===-1)){e.preventDefault();f[0].focus()}}});
 })();
 </script>
 <script src="js/demo-modal.js"></script>
