@@ -1711,6 +1711,7 @@ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
           </select>
         </div>
         <div class="fg"><label for="d-note">What should we focus on?</label><textarea id="d-note"></textarea></div>
+        <div class="dm-consent"><input type="checkbox" id="d-consent" name="sms_consent"><label for="d-consent">By checking the box, you agree to receive automated informational and marketing calls and texts via the phone number you provided above. Signing up is not a condition of purchase. You certify that you are at least 18 years of age.</label></div>
         <div class="modal__foot">
           <button type="button" class="btn btn-secondary" id="demoCancel" style="padding:10px 16px;">Cancel</button>
           <button type="submit" class="btn btn-primary" id="demoSubmit" style="padding:10px 18px;">Submit</button>
@@ -1796,7 +1797,8 @@ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
             phone: phone || undefined,
             company: company,
             industry: industry || undefined,
-            message: message || undefined
+            message: message || undefined,
+            sms_consent: !!(document.getElementById('d-consent') || {}).checked
           });
         }
       } catch (x) { console.warn(x); }

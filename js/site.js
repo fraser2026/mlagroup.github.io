@@ -140,7 +140,7 @@
       var C = window.RA_CONTACT || {};
       try {
         if (typeof C.sendMail === 'function') {
-          await C.sendMail('demo', { first: first, last: last, email: email, phone: v('d-phone') || undefined, company: company, industry: v('d-industry') || undefined, message: v('d-note') || undefined });
+          await C.sendMail('demo', { first: first, last: last, email: email, phone: v('d-phone') || undefined, company: company, industry: v('d-industry') || undefined, message: v('d-note') || undefined, sms_consent: !!(document.getElementById('d-consent') || {}).checked });
         }
       } catch (x) { console.warn(x); }
       demoBody.innerHTML = '<div class="modal-success"><h4>Request received</h4><p>Thank you, ' + first.replace(/[<>]/g, '') + '. We will be in touch shortly.</p><button type="button" class="btn btn-primary" id="demoDone" style="padding:10px 18px;font-size:0.84rem;">Back to site</button></div>';
