@@ -136,6 +136,22 @@ h2{font-size:var(--fs-p5)}
 @media (min-width:1024px){.fs #s-asset>.feat,.fs #s-mon>.feat{grid-template-columns:minmax(0,460px) minmax(0,460px);justify-content:center}
 .fs #s-mon .mon-list{margin-left:0}
 .fs #s-asset>.feat>.fx,.fs #s-mon>.feat>.fx{width:auto;max-width:460px}}
+/* Legal feature views: in-page dialogs for the Registry and Risk assessments links (no-JS keeps the product tour href) */
+.fv-root{position:fixed;inset:0;z-index:390;display:none;align-items:center;justify-content:center;padding:24px;background:var(--fsc-94);-webkit-backdrop-filter:blur(7px) saturate(1.02);backdrop-filter:blur(7px) saturate(1.02)}
+.fv-root.is-open{display:flex}
+.fv{position:relative;width:100%;max-width:880px;max-height:calc(100vh - 48px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;background:var(--fsc-1);border:1px solid var(--fsc-79);border-radius:var(--r-12);box-shadow:0 24px 64px -16px var(--fsc-7);color:var(--fsc-72);outline:none}
+.fv-shot{padding:20px 20px 0}
+.fv-shot img{display:block;width:100%;height:auto;border-radius:var(--r-8);border:1px solid var(--fsc-79)}
+.fv-body{padding:28px 32px 32px}
+.fv-k{margin:0 0 10px;font-family:var(--font-body);font-size:var(--fs-13);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fsc-15)}
+.fv-t{margin:0 0 16px;font-family:var(--font-body);font-size:var(--fs-p17);font-weight:400;line-height:1.25;letter-spacing:-.015em;color:var(--fsc-72)}
+.fv-l{list-style:none;margin:0;padding:0}
+.fv-l li{position:relative;padding:10px 0 10px 18px;border-top:1px solid var(--fsc-79);font-family:var(--font-body);font-size:var(--fs-15);line-height:1.5;color:var(--fsc-81)}
+.fv-l li:before{content:"";position:absolute;left:0;top:18px;width:6px;height:6px;border-radius:50%;background:var(--fsc-15)}
+.fv-f{margin-top:24px}
+.fv-x{position:absolute;top:32px;right:32px;z-index:2;display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--fsc-79);border-radius:var(--r-full);background:var(--fsc-76);color:var(--fsc-2);cursor:pointer}
+.fv-x svg{width:14px;height:14px}
+@media (max-width:640px){.fv-root{align-items:flex-end;padding:0}.fv{max-width:none;max-height:92vh;border-radius:var(--r-12) var(--r-12) 0 0;border-bottom:0}.fv-shot{padding:12px 12px 0}.fv-body{padding:22px 20px calc(24px + env(safe-area-inset-bottom))}.fv-x{top:20px;right:20px}.fv-f .btn{width:100%;justify-content:space-between}}
 </style>
 <style>:root{--paper:#F7F6F4;--f-ra-ink:#1F1F1F;--pill:#EEEEF1;--glass-rest:rgba(238,238,241,.94);--glass:rgba(246,246,248,.64);--ink:#0A0E14;--ink-2:#3D4350;--ink-3:#6A6F7A;--on-dark:#F7F6F4;--on-dark-2:rgba(247,246,243,.72);--display:"Inter Tight",Inter,system-ui,sans-serif;--x-max:1136px;--x-gutter:32px;--h-max:1328px;--h-gutter:56px;--x-ease:cubic-bezier(.23,1,.32,1);--icon-arrow:16px;--icon-gap:4px;--icon-nudge:2px;--load-ease:cubic-bezier(.16,1,.3,1);--load-dur:1050ms;--load-rise:18px;--load-step:160ms;--load-blur:6px;--fs-14:14px;--font-body:Inter,system-ui,-apple-system,sans-serif;--fs-12:12px;--fs-13:13px;--fs-15:15px;--fs-16:16px;--fs-18:18px;--fs-32:32px;--fs-64:64px;--r-6:6px;--ph-0:#07042A;--ph-1:#0A0640;--ph-2:#120A66;--ph-3:#1C1090;--on-ph:#F7F6F4;--on-ph-2:rgba(247,246,244,.80);--on-ph-3:rgba(255,255,255,.58);--ph-nav:rgba(18,11,78,.70);--ph-nav-rule:rgba(247,246,244,.12);--ph-btn2:rgba(255,255,255,.10);--ph-btn2-hover:rgba(255,255,255,.16);--ph-btn2-rule:rgba(255,255,255,.14);--ph-btn1-hover:#FFFFFF;--on-ph-h:rgba(247,246,244,.42);--on-ph-mk:rgba(247,246,244,.62);--on-ph-lb:rgba(247,246,244,.70);--menu-sheet:#F7F7F9;--ms-lit:rgba(255,255,255,.7);--r-7:7px}
 .nav{position:fixed;inset:32px 0 auto;z-index:20;pointer-events:none}
@@ -1033,7 +1049,7 @@ document.addEventListener('visibilitychange',go);if(document.fonts)document.font
 </div><i class="gt" aria-hidden="true"></i></section>
 
 <section class="band" id="s-asset" data-nav-dark data-gut="dark"><div class="w feat">
- <div class="fx"><h2 class="fx-t">Find every AI tool your fee earners use</h2><p class="fx-s">Detect shadow AI, assign owners and track each system from pilot to live.</p><a class="fx-l" href="product-tour.html#registry">Explore the registry ›</a></div>
+ <div class="fx"><h2 class="fx-t">Find every AI tool your fee earners use</h2><p class="fx-s">Detect shadow AI, assign owners and track each system from pilot to live.</p><a class="fx-l" href="product-tour.html#registry" data-fv="registry">Explore the registry ›</a></div>
  <div class="feat-m"><div class="inv" role="list">
   <article role="listitem"><h3>Drafting &amp; review</h3><p>Contract and drafting tools, each with a named supervising partner.</p></article>
   <article role="listitem"><h3>Research &amp; knowledge</h3><p>Research tools with data handling recorded for every system.</p></article>
@@ -1064,7 +1080,7 @@ document.addEventListener('visibilitychange',go);if(document.fonts)document.font
 </div><i class="gt" aria-hidden="true"></i></section>
 
 <section class="band" id="s-how" data-nav-dark data-gut="dark"><div class="w feat">
- <div class="fx"><h2 class="fx-t">Assess AI before it reaches client work</h2><p class="fx-s">Score each system across governance domains and map gaps to your duties.</p><a class="fx-l" href="product-tour.html#assessments">See risk assessments ›</a></div>
+ <div class="fx"><h2 class="fx-t">Assess AI before it reaches client work</h2><p class="fx-s">Score each system across governance domains and map gaps to your duties.</p><a class="fx-l" href="product-tour.html#assessments" data-fv="assessments">See risk assessments ›</a></div>
  <div class="feat-m"> <div class="app"><div class="tb"><i style="background:var(--fsc-82)"></i><i style="background:var(--fsc-83)"></i><i style="background:var(--fsc-84)"></i></div>
  <div class="main anim" id="as" style="padding:36px 48px 44px">
   <div class="crumb crumb-in">Registry › Contract Review Assistant › <b>Assessment</b></div>
@@ -1440,6 +1456,34 @@ groups.forEach(function(g){g.querySelector('.ns-t').addEventListener('click',fun
 sheet.addEventListener('click',function(e){if(e.target.closest('a'))setMenu(false)});
 addEventListener('keydown',function(e){if(e.key!=='Escape')return;if(cur)hide(nav.contains(document.activeElement));if(nav.classList.contains('menu-open')){setMenu(false);burger.focus()}});
 desk.addEventListener('change',function(){hide();setMenu(false)});
+})();
+</script>
+<div class="fv-root" id="fvRoot" hidden>
+ <div class="fv" role="dialog" aria-modal="true" aria-labelledby="fvT" tabindex="-1">
+  <button type="button" class="fv-x" id="fvX" aria-label="Close"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button>
+  <div class="fv-shot"><img id="fvImg" src="assets/images-page/registry-light-1200.png" srcset="assets/images-page/registry-light-1200.png 1x, assets/images-page/registry-light@2x.png 2x" width="1200" height="800" alt="" decoding="async"></div>
+  <div class="fv-body">
+   <p class="fv-k" id="fvK"></p>
+   <h2 class="fv-t" id="fvT"></h2>
+   <ul class="fv-l" id="fvL"></ul>
+   <div class="fv-f"><button type="button" class="btn bw" id="fvDemo">Book a demo ›</button></div>
+  </div>
+ </div>
+</div>
+<script>
+(function(){
+var FV={registry:{k:"Registry",t:"Every AI tool in the firm, on one register",l:["Each AI tool is registered with its business, compliance and technical owners.","Lifecycle status shows whether a tool is planned, in pilot or in production.","Connection status shows which registered tools are linked to RegAnchor."],img:"assets/images-page/registry-light-1200.png",img2:"assets/images-page/registry-light@2x.png",alt:"RegAnchor registry listing the organisation's AI assets with risk, lifecycle and connection status"},
+assessments:{k:"Risk assessments",t:"A scored assessment for each AI system",l:["Each assessment scores governance domains, including human oversight and data governance.","Results record who submitted the assessment, its review state and when controls were issued.","Supervising partners see where a tool is weakest before matters rely on it."],img:"assets/images-page/assessment-1200.png",img2:"assets/images-page/assessment@2x.png",alt:"RegAnchor risk assessment result with governance domain scores, submitted by, review state and controls issued"}};
+var root=document.getElementById('fvRoot');if(!root)return;
+var card=root.querySelector('.fv'),img=document.getElementById('fvImg'),K=document.getElementById('fvK'),T=document.getElementById('fvT'),Ls=document.getElementById('fvL'),X=document.getElementById('fvX'),D=document.getElementById('fvDemo'),demo=document.getElementById('demoModal'),last=null;
+function open(k,from){var c=FV[k];if(!c)return;last=from;K.textContent=c.k;T.textContent=c.t;Ls.innerHTML='';c.l.forEach(function(s){var li=document.createElement('li');li.textContent=s;Ls.appendChild(li)});img.src=c.img;img.srcset=c.img+' 1x, '+c.img2+' 2x';img.alt=c.alt;root.hidden=false;root.classList.add('is-open');card.scrollTop=0;document.body.style.overflow='hidden';card.focus({preventScroll:true})}
+function close(toDemo){if(root.hidden)return;root.classList.remove('is-open');root.hidden=true;if(!toDemo){document.body.style.overflow='';if(last&&last.focus)last.focus({preventScroll:true})}}
+document.querySelectorAll('[data-fv]').forEach(function(a){a.addEventListener('click',function(e){if(e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;e.preventDefault();open(a.getAttribute('data-fv'),a)})});
+X.addEventListener('click',function(){close()});
+root.addEventListener('click',function(e){if(e.target===root)close()});
+D.addEventListener('click',function(){close(true);var t=document.querySelector('[data-open-demo]');if(t)t.click();if(last)demo.setAttribute('data-fv-return','1')});
+if(demo){new MutationObserver(function(){if(demo.hidden&&demo.getAttribute('data-fv-return')){demo.removeAttribute('data-fv-return');if(last&&last.focus)setTimeout(function(){last.focus({preventScroll:true})},0)}}).observe(demo,{attributes:true,attributeFilter:['hidden','class']})}
+addEventListener('keydown',function(e){if(root.hidden)return;if(e.key==='Escape'){e.preventDefault();close();return}if(e.key==='Tab'){var f=[].slice.call(card.querySelectorAll('button,[href]')).filter(function(x){return x.offsetParent!==null});if(!f.length)return;var i=f.indexOf(document.activeElement);if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&(i===f.length-1||i===-1)){e.preventDefault();f[0].focus()}}});
 })();
 </script>
 </body>
