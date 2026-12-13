@@ -143,7 +143,9 @@
           await C.sendMail('demo', { first: first, last: last, email: email, phone: v('d-phone') || undefined, company: company, industry: v('d-industry') || undefined, message: v('d-note') || undefined, sms_consent: !!(document.getElementById('d-consent') || {}).checked });
         }
       } catch (x) { console.warn(x); }
-      demoBody.innerHTML = '<div class="modal-success"><h4>Request received</h4><p>Thank you, ' + first.replace(/[<>]/g, '') + '. We will be in touch shortly.</p><button type="button" class="btn btn-primary" id="demoDone" style="padding:10px 18px;font-size:0.84rem;">Back to site</button></div>';
+      demoBody.innerHTML = '<div class="modal-success"><span class="modal-success__tick" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><h4>' + (first ? 'Thanks, ' + first.replace(/[<>&"']/g, '') + '.' : 'Thanks.') + '</h4>' +
+        '<p>We\'ll be in touch shortly.</p>' +
+        '<button type="button" class="btn" id="demoDone">Close</button></div>';
       document.getElementById('demoDone').onclick = closeDemo;
     };
   }
