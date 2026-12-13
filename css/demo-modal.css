@@ -81,3 +81,17 @@ padding:24px;
 .modal-root .modal__foot .btn{flex:1 1 0;min-width:0;height:44px;padding:0 12px!important}
 .modal-root .modal__foot #demoCancel{border-color:var(--dm-line-2);color:var(--dm-text)}
 }
+/* Short wide desktop screens (laptops): wider sheet, fields paired two per row, shorter note, tighter gaps */
+@media (min-width:901px) and (max-height:819px){
+.modal-root .modal{max-width:740px}
+.modal-root .modal__head{padding-top:20px}
+.modal-root .modal__body{padding-top:12px;padding-bottom:18px}
+.modal-root #demoForm{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+.modal-root #demoForm>.modal-err,.modal-root #demoForm>.fg-row,.modal-root #demoForm>.fg:has(#d-note),.modal-root #demoForm>.modal__foot{grid-column:1 / -1}
+.modal-root .fg-row{column-gap:16px}
+.modal-root .fg{margin-bottom:10px}
+.modal-root .fg label{margin-bottom:5px}
+.modal-root .fg input,.modal-root .fg select,.modal-root .fg textarea{min-height:46px;padding-top:9px;padding-bottom:9px}
+.modal-root .fg textarea{min-height:64px}
+.modal-root .modal__foot{margin-top:6px}
+}
