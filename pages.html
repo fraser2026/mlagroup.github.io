@@ -634,8 +634,8 @@ button.btn{font-family:inherit;cursor:pointer}
 @media (min-width:821px) and (hover:hover) and (pointer:fine){
 #mission .ms-dg:not(.ms-m) .ms-card .hd i{display:none}
 #mission .ms-dg:not(.ms-m) .ms-card::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;z-index:3;box-shadow:inset 0 0 0 1px var(--ms-fg),0 0 14px rgba(247,246,244,.16);opacity:0;transition:opacity .26s ease}
-#mission .ms-dg:not(.ms-m) .ms-card.ms-lit::after{opacity:1;transition-duration:.2s}
-#mission .ms-dg:not(.ms-m).ms-hov .ms-card:hover::after{opacity:1}
+#mission .ms-dg:not(.ms-m) .ms-card.ms-lit::after{opacity:.55;transition-duration:.2s}
+#mission .ms-dg:not(.ms-m).ms-hov .ms-card:hover::after{opacity:1;box-shadow:inset 0 0 0 1px var(--ms-fg),0 0 0 1px rgba(247,246,244,.35),0 0 22px rgba(247,246,244,.34)}
 }
 </style>
 <div class="ms-dg" id="ms-dg" role="img" aria-label="Registry and Risk feed Governance, which feeds Assurance and Monitoring, which feed Outputs."></div>
@@ -753,14 +753,14 @@ var mq=matchMedia('(min-width:821px) and (hover:hover) and (pointer:fine)'),rm=m
 var order=['Registry','Risk','Governance','Monitoring','Assurance','Outputs'],STEP=400,FADE=220,played=false,running=false,timer=null;
 function desk(){return mq.matches&&!dg.classList.contains('ms-m')}
 function cardOf(n){var b=[].slice.call(dg.querySelectorAll('.ms-card .hd b')).filter(function(x){return x.textContent===n})[0];return b&&b.closest('.ms-card')}
-function clear(){[].slice.call(dg.querySelectorAll('.ms-card.ms-lit')).forEach(function(c){c.classList.remove('ms-lit')})}
-function done(){running=false;clear();dg.classList.add('ms-hov')}
+function all(){order.forEach(function(n){var c=cardOf(n);if(c)c.classList.add('ms-lit')})}
+function done(){running=false;all();dg.classList.add('ms-hov')}
 function play(){if(played||!desk())return;played=true;
  if(rm.matches){done();return}
  running=true;var i=0;
- (function step(){clear();if(i>=order.length){timer=setTimeout(done,FADE);return}var c=cardOf(order[i]);if(c)c.classList.add('ms-lit');i++;timer=setTimeout(step,STEP)})()}
+ (function step(){if(i>=order.length){timer=setTimeout(done,STEP);return}var c=cardOf(order[i]);if(c)c.classList.add('ms-lit');i++;timer=setTimeout(step,STEP)})()}
 if('IntersectionObserver' in window){new IntersectionObserver(function(es,io){es.forEach(function(e){if(e.isIntersecting&&e.intersectionRatio>=.5){io.disconnect();play()}})},{threshold:[.5]}).observe(dg)}else play();
-addEventListener('resize',function(){if(played&&desk()&&running){clearTimeout(timer);done()}});
+addEventListener('resize',function(){if(!played||!desk())return;if(running){clearTimeout(timer);done()}else setTimeout(function(){all();dg.classList.add('ms-hov')},60)});
 })();
 </script>
 <script>
