@@ -630,15 +630,12 @@ button.btn{font-family:inherit;cursor:pointer}
   <div class="ms-wrap">
     <h2 class="ms-statement" id="ms-statement">We build the infrastructure for enterprises under regulatory scrutiny to control, monitor and govern&nbsp;AI.</h2>
     <style>
-/* Desktop diagram (821px and up, mouse/trackpad only): step numbers hidden; a thin white frame lights each card in turn once, then only on hover. Phones and touch keep the numbered layout. */
+/* Desktop diagram (821px and up, mouse/trackpad only): step numbers hidden; scroll lights each card's soft white frame in flow order (reversible); hover brightens any lit frame. Phones and touch keep the numbered layout. */
 @media (min-width:821px) and (hover:hover) and (pointer:fine){
 #mission .ms-dg:not(.ms-m) .ms-card .hd i{display:none}
 #mission .ms-dg:not(.ms-m) .ms-card::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;z-index:3;box-shadow:inset 0 0 0 1px var(--ms-fg),0 0 14px rgba(247,246,244,.16);opacity:0;transition:opacity .26s ease}
-#mission .ms-dg:not(.ms-m) .ms-card.ms-lit::after{opacity:1;transition-duration:.2s}
-#mission .ms-dg:not(.ms-m) .ms-card .in::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:rgba(247,246,244,.05);opacity:0;transition:opacity .25s ease}
-#mission .ms-dg:not(.ms-m).ms-hov .ms-card:hover .in::after{opacity:1}
-#mission .ms-dg:not(.ms-m) svg path{transition:stroke .25s ease}
-#mission .ms-dg:not(.ms-m).ms-hov svg path.ms-hot{stroke:var(--ms-fg)}
+#mission .ms-dg:not(.ms-m) .ms-card.ms-lit::after{opacity:.55;transition-duration:.2s}
+#mission .ms-dg:not(.ms-m) .ms-card.ms-lit:hover::after{opacity:1;box-shadow:inset 0 0 0 1px var(--ms-fg),0 0 0 1px rgba(247,246,244,.35),0 0 22px rgba(247,246,244,.34)}
 }
 </style>
 <div class="ms-dg" id="ms-dg" role="img" aria-label="Registry and Risk feed Governance, which feeds Assurance and Monitoring, which feed Outputs."></div>
@@ -750,23 +747,24 @@ var rw=innerWidth;addEventListener('resize',function(){if(!M)return;if(innerWidt
 })();
 </script>
 <script>
-/* desktop diagram: one-time intro, each card's white frame lights in flow order, then hover frames are enabled */
-(function(){var dg=document.getElementById('ms-dg'),sec=document.getElementById('mission');if(!dg||!sec)return;
+/* desktop diagram: scroll-linked frames. As the diagram comes comfortably into view, each card's soft white frame lights in flow order over a short scroll (about 28% of the viewport height); once lit, a card stays lit. Hover brightens any lit card. Phones and touch unchanged. */
+(function(){var dg=document.getElementById('ms-dg');if(!dg)return;
 var mq=matchMedia('(min-width:821px) and (hover:hover) and (pointer:fine)'),rm=matchMedia('(prefers-reduced-motion: reduce)');
-var order=['Registry','Risk','Governance','Monitoring','Assurance','Outputs'],STEP=400,FADE=220,played=false,running=false,timer=null;
+var order=['Registry','Risk','Governance','Monitoring','Assurance','Outputs'],queued=false,litMax=0;
 function desk(){return mq.matches&&!dg.classList.contains('ms-m')}
 function cardOf(n){var b=[].slice.call(dg.querySelectorAll('.ms-card .hd b')).filter(function(x){return x.textContent===n})[0];return b&&b.closest('.ms-card')}
-function all(){order.forEach(function(n){var c=cardOf(n);if(c)c.classList.add('ms-lit')})}
-function done(){running=false;all();dg.classList.add('ms-hov')}
-function play(){if(played||!desk())return;played=true;
- if(rm.matches){done();return}
- running=true;var i=0;
- (function step(){if(i>=order.length){timer=setTimeout(done,STEP);return}var c=cardOf(order[i]);if(c)c.classList.add('ms-lit');i++;timer=setTimeout(step,STEP)})()}
-if('IntersectionObserver' in window){new IntersectionObserver(function(es,io){es.forEach(function(e){if(e.isIntersecting&&e.intersectionRatio>=.5){io.disconnect();play()}})},{threshold:[.5]}).observe(dg)}else play();
-var LINKS={Registry:[0],Risk:[1],Governance:[0,1,2,3],Assurance:[2,4],Monitoring:[3,5],Outputs:[4,5]};
-dg.addEventListener('mouseover',function(e){if(!dg.classList.contains('ms-hov')||!desk())return;var c=e.target.closest&&e.target.closest('.ms-card');if(!c)return;var n=c.querySelector('.hd b').textContent,ps=dg.querySelectorAll('svg path');(LINKS[n]||[]).forEach(function(i){ps[i]&&ps[i].classList.add('ms-hot')})});
-dg.addEventListener('mouseout',function(e){var c=e.target.closest&&e.target.closest('.ms-card');if(!c||(e.relatedTarget&&c.contains(e.relatedTarget)))return;[].slice.call(dg.querySelectorAll('svg path.ms-hot')).forEach(function(p){p.classList.remove('ms-hot')})});
-addEventListener('resize',function(){if(!played||!desk())return;if(running){clearTimeout(timer);done()}else setTimeout(function(){all();dg.classList.add('ms-hov')},60)});
+function update(){queued=false;if(!desk())return;
+ var n;
+ if(rm.matches)n=6;
+ else{var vh=innerHeight,r=dg.getBoundingClientRect(),tS=Math.min(vh*.75,vh-r.height*.9),W=vh*.28; // first card once ~90% of the diagram is on screen (and its top is past 75% of the viewport); all six after ~28% of the viewport height of scrolling
+  var p=Math.max(0,Math.min(1,(tS-r.top)/W));n=p<=0?0:Math.min(6,Math.floor(p*5+1e-6)+1)}
+ litMax=Math.max(litMax,n);n=litMax; // latch: once lit, a card stays lit
+ order.forEach(function(t,i){var c=cardOf(t);if(c)c.classList.toggle('ms-lit',i<n)})}
+function kick(){if(!queued){queued=true;requestAnimationFrame(update)}}
+addEventListener('scroll',kick,{passive:true});addEventListener('resize',function(){kick();setTimeout(kick,120)});
+if(mq.addEventListener)mq.addEventListener('change',kick);
+(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(kick,0)});
+setTimeout(kick,1500);
 })();
 </script>
 <script>
@@ -806,7 +804,7 @@ function measure(){var vh=innerHeight,r=sec.getBoundingClientRect(),d=innerWidth
 function set(v){var d=innerWidth>820,M=d?24:12,Rr=d?24:16;if(v<.001)v=0;bg.classList.toggle('ms-full',v===0);bg.style.setProperty('--ms-m',(M*v).toFixed(2)+'px');bg.style.setProperty('--ms-r',(Rr*v).toFixed(2)+'px')}
 function tick(t){raf=0;var dt=last?Math.min(64,t-last):16;last=t;if(cur==null)cur=tgt;cur+=(tgt-cur)*(1-Math.exp(-dt/70));if(Math.abs(tgt-cur)<.001)cur=tgt;set(cur);if(cur!==tgt)raf=requestAnimationFrame(tick);else last=0}
 function kick(){measure();if(!raf)raf=requestAnimationFrame(tick)}
-addEventListener('scroll',kick,{passive:true});addEventListener('resize',kick);measure();cur=tgt;set(cur)})();
+addEventListener('scroll',kick,{passive:true});addEventListener('resize',function(){kick();setTimeout(kick,120)});measure();cur=tgt;set(cur)})();
 </script>
 
 
