@@ -34,10 +34,10 @@ body.gut-dark [data-gut]:not(.hero){--gut:var(--gut-d)}
 }
 
 /* Laptop and phone frame (opt-in per page with <html class="fr-in">; home only for now).
-   At 1440px and below the same rope frame insets from the viewport edges by --frame-gap: 32px on laptops (821-1440px), 20px on landscape phones and small tablets (600-820px); portrait phones below 600px have no frame.
+   At 1440px and below the same rope frame insets from the viewport edges by --frame-gap: 32px on laptops and iPads from 821px wide. Phones get no frame in either orientation: below 821px, and landscape phones (touch pointer, viewport up to 500px tall).
    One variable drives the rails, the gutter panels, the html backdrop, the dot re-anchoring and the content gutter (--h-gutter = the page's own side padding + the gap),
    so the content keeps its usual distance from the rope. Widths use % (not vw), so a desktop scrollbar cannot make anything drift. Above 1440px the block above applies unchanged. */
-@media (min-width:600px) and (max-width:1440.98px){
+@media (min-width:821px) and (max-width:1440.98px) and (not ((pointer:coarse) and (max-height:500px))){
 html.fr-in{--frame-gap:32px;--h-gutter:calc(56px + var(--frame-gap));--gut-l:#EDECE9;--gut-d:#0a0b0c}
 html.fr-in [data-gut]{position:relative}
 html.fr-in [data-gut=light]{--gut:var(--gut-l)}
@@ -58,11 +58,4 @@ html.fr-in .rope::after{right:var(--frame-gap)}
 @media (max-resolution:.6dppx){html.fr-in .rope{--rw:24px}}
 @media (max-resolution:.4dppx){html.fr-in .rope{--rw:36px}}
 @media (max-resolution:.3dppx){html.fr-in .rope{--rw:48px}}
-}
-@media (min-width:600px) and (max-width:820px){
-html.fr-in{--frame-gap:20px;--h-gutter:calc(16px + var(--frame-gap))}
-/* edge-to-edge rows run rope to rope; the closing headline is sized to the content width between the ropes */
-html.fr-in #mission .ms-sv:not(.is-static),html.fr-in #cl .cl-sv:not(.is-static){margin-left:calc(-1*(var(--h-gutter) - var(--frame-gap)));margin-right:calc(-1*(var(--h-gutter) - var(--frame-gap)))}
-html.fr-in .f-contact__email{font-size:min(17.5px,4.2vw)}
-html.fr-in #cl .cl-st{font-size:calc((100vw - 2*var(--h-gutter))/11.16)}
 }
