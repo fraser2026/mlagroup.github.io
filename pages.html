@@ -634,8 +634,11 @@ button.btn{font-family:inherit;cursor:pointer}
 @media (min-width:821px) and (hover:hover) and (pointer:fine){
 #mission .ms-dg:not(.ms-m) .ms-card .hd i{display:none}
 #mission .ms-dg:not(.ms-m) .ms-card::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;z-index:3;box-shadow:inset 0 0 0 1px var(--ms-fg),0 0 14px rgba(247,246,244,.16);opacity:0;transition:opacity .26s ease}
-#mission .ms-dg:not(.ms-m) .ms-card.ms-lit::after{opacity:.55;transition-duration:.2s}
-#mission .ms-dg:not(.ms-m).ms-hov .ms-card:hover::after{opacity:1;box-shadow:inset 0 0 0 1px var(--ms-fg),0 0 0 1px rgba(247,246,244,.35),0 0 22px rgba(247,246,244,.34)}
+#mission .ms-dg:not(.ms-m) .ms-card.ms-lit::after{opacity:1;transition-duration:.2s}
+#mission .ms-dg:not(.ms-m) .ms-card .in::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:rgba(247,246,244,.05);opacity:0;transition:opacity .25s ease}
+#mission .ms-dg:not(.ms-m).ms-hov .ms-card:hover .in::after{opacity:1}
+#mission .ms-dg:not(.ms-m) svg path{transition:stroke .25s ease}
+#mission .ms-dg:not(.ms-m).ms-hov svg path.ms-hot{stroke:var(--ms-fg)}
 }
 </style>
 <div class="ms-dg" id="ms-dg" role="img" aria-label="Registry and Risk feed Governance, which feeds Assurance and Monitoring, which feed Outputs."></div>
@@ -760,6 +763,9 @@ function play(){if(played||!desk())return;played=true;
  running=true;var i=0;
  (function step(){if(i>=order.length){timer=setTimeout(done,STEP);return}var c=cardOf(order[i]);if(c)c.classList.add('ms-lit');i++;timer=setTimeout(step,STEP)})()}
 if('IntersectionObserver' in window){new IntersectionObserver(function(es,io){es.forEach(function(e){if(e.isIntersecting&&e.intersectionRatio>=.5){io.disconnect();play()}})},{threshold:[.5]}).observe(dg)}else play();
+var LINKS={Registry:[0],Risk:[1],Governance:[0,1,2,3],Assurance:[2,4],Monitoring:[3,5],Outputs:[4,5]};
+dg.addEventListener('mouseover',function(e){if(!dg.classList.contains('ms-hov')||!desk())return;var c=e.target.closest&&e.target.closest('.ms-card');if(!c)return;var n=c.querySelector('.hd b').textContent,ps=dg.querySelectorAll('svg path');(LINKS[n]||[]).forEach(function(i){ps[i]&&ps[i].classList.add('ms-hot')})});
+dg.addEventListener('mouseout',function(e){var c=e.target.closest&&e.target.closest('.ms-card');if(!c||(e.relatedTarget&&c.contains(e.relatedTarget)))return;[].slice.call(dg.querySelectorAll('svg path.ms-hot')).forEach(function(p){p.classList.remove('ms-hot')})});
 addEventListener('resize',function(){if(!played||!desk())return;if(running){clearTimeout(timer);done()}else setTimeout(function(){all();dg.classList.add('ms-hov')},60)});
 })();
 </script>
