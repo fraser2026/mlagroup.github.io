@@ -34,11 +34,11 @@ body.gut-dark [data-gut]:not(.hero){--gut:var(--gut-d)}
 }
 
 /* Laptop and phone frame (opt-in per page with <html class="fr-in">; home only for now).
-   At 1440px and below the same rope frame insets from the viewport edges by --frame-gap: 32px on laptops and iPads from 821px wide. Phones get no frame in either orientation: below 821px, and landscape phones (touch pointer, viewport up to 500px tall).
+   At 1440px and below the same rope frame insets from the viewport edges by --frame-gap: 32px on laptops and iPad landscape/portrait from 821px. Phones get no frame in either orientation: below 821px, and landscape phones (touch pointer, viewport up to 500px tall, e.g. iPhone 14 Pro Max landscape 932x430).
    One variable drives the rails, the gutter panels, the html backdrop, the dot re-anchoring and the content gutter (--h-gutter = the page's own side padding + the gap),
    so the content keeps its usual distance from the rope. Widths use % (not vw), so a desktop scrollbar cannot make anything drift. Above 1440px the block above applies unchanged. */
 @media (min-width:821px) and (max-width:1440.98px) and (not ((pointer:coarse) and (max-height:500px))){
-html.fr-in{--frame-gap:32px;--h-gutter:calc(56px + var(--frame-gap));--gut-l:#EDECE9;--gut-d:#0a0b0c}
+html.fr-in{--frame-gap:32px;--fr-pad:56px;--h-gutter:calc(var(--fr-pad) + var(--frame-gap));--gut-l:#EDECE9;--gut-d:#0a0b0c}
 html.fr-in [data-gut]{position:relative}
 html.fr-in [data-gut=light]{--gut:var(--gut-l)}
 html.fr-in [data-gut=dark]{--gut:var(--gut-d)}
@@ -54,8 +54,17 @@ html.fr-in .rope{--rw:12px;position:absolute;top:0;bottom:0;left:0;right:0;z-ind
 html.fr-in .rope::before,html.fr-in .rope::after{content:"";position:absolute;top:0;bottom:0;width:var(--rw);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Crect width='1' height='12' fill='%23fff'/%3E%3Crect x='11' width='1' height='12' fill='%23fff'/%3E%3Cpath d='M1 12L11 0' stroke='%23fff' stroke-width='.75' stroke-opacity='.8' fill='none'/%3E%3C/svg%3E") 0 0/var(--rw) var(--rw) repeat-y}
 html.fr-in .rope::before{left:var(--frame-gap)}
 html.fr-in .rope::after{right:var(--frame-gap)}
+@media (min-width:1360px){html.fr-in{--frame-gap:max(0px,calc((1440px - 100%) * .4))}}
 @media (max-resolution:.85dppx){html.fr-in .rope{--rw:16px}}
 @media (max-resolution:.6dppx){html.fr-in .rope{--rw:24px}}
 @media (max-resolution:.4dppx){html.fr-in .rope{--rw:36px}}
 @media (max-resolution:.3dppx){html.fr-in .rope{--rw:48px}}
+}
+
+/* Other framed pages (same opt-in class html.fr-in). Diagnostic: its own gutter variable and hero dots. */
+@media (min-width:821px) and (max-width:1440.98px) and (not ((pointer:coarse) and (max-height:500px))){
+html.fr-in body.flow-page{--dh-gut:calc(56px + var(--frame-gap))}
+html.fr-in .dh__dots,html.fr-in .fs .fband-d1{translate:calc(-1*var(--frame-gap)) 0}
+html.fr-in .fs .fband-bg,html.fr-in .fs .fband-bg.full{-webkit-clip-path:none!important;clip-path:none!important}
+html.fr-in .fs .w,html.fr-in .fs .fband-wrap{width:min(100% - 2*(56px + var(--frame-gap)),1328px)!important}
 }
