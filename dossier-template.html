@@ -2141,6 +2141,38 @@ function render(D) {
     ${pageFooter()}
   </section>`;
 
+  /* ── Annex IV technical record checklist (C11 / Art. 11) ── */
+  const annexIv = [
+    ['1. General description', 'System identity, intended purpose, provider and deployer roles', 'Registry asset record'],
+    ['2. Development process', 'Design choices, optimisation, validation and testing procedures', 'Not held. Provider design stays with the provider'],
+    ['3. Monitoring and control', 'Human oversight measures and stop capability', 'Control 5 oversight and Control 8 monitoring'],
+    ['4. Performance', 'Accuracy, robustness, cybersecurity metrics and limits', 'Accuracy benchmarks are not held. Robustness is Control 9'],
+    ['5. Risk management', 'Risks identified, mitigations and residual risk', 'Registry risk tier and Control 4. Not a full risk system'],
+    ['6. Data governance', 'Training and operational data sources, preparation and bias examination', 'Training data is not held. Operational data is Control 7'],
+    ['7. Changes and versions', 'Model and system version history', 'Not held unless recorded on the asset'],
+    ['8. Standards applied', 'Harmonised standards or common specifications followed', 'Not held'],
+    ['9. EU declaration path', 'Where applicable, declaration of conformity and CE marking steps', 'Not held'],
+    ['10. Post-market', 'Monitoring plan and serious-incident reporting arrangement', 'Control 8 monitoring and Control 10 incidents'],
+  ];
+  const annexRows = annexIv.map(([item, detail, where]) => `<tr>
+    <td>${x(item)}</td>
+    <td>${x(detail)}</td>
+    <td>${x(where)}</td>
+  </tr>`).join('');
+
+  html += `<section class="section" data-toc="9a">
+    ${pageHeader(dossierId)}
+    <div class="section-body">
+    <h1 class="page-title">9a. Annex IV technical record checklist</h1>
+    <p class="sec-intro">EU AI Act Article 11 technical documentation for providers of high-risk systems. Each row says where a related record sits. It is not a claim that Annex IV is complete. Article 17, the quality management system, is Control 1.</p>
+    <table class="data"><thead><tr>
+      <th>Annex IV element</th><th>What auditors expect</th><th>RegAnchor coverage</th>
+    </tr></thead><tbody>${annexRows}</tbody></table>
+    <p class="note-line">File the asset technical record as platform evidence on Control 11. Supply uploads for elements that are not held.</p>
+    </div>
+    ${pageFooter()}
+  </section>`;
+
   /* ── 08 Evidence index ── */
   const evRows = evidence.slice(0, 80).map((e) => `<tr>
     <td>${x(e.file_name)}</td>
