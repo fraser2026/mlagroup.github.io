@@ -676,7 +676,7 @@ function CopyValue({ value }: { value?: string | null }) {
   )
 }
 
-function RequestDrawer({
+export function RequestDrawer({
   event,
   onClose,
   provider,
