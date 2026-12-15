@@ -1,0 +1,727 @@
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 8px 0 16px;
+}
+
+.stat {
+  padding: 12px 14px;
+  border: 1px solid var(--ra-line);
+  border-radius: var(--ra-radius-control);
+  background: var(--ra-canvas);
+}
+
+.statValue {
+  font-family: var(--ra-font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: 22px;
+  font-weight: var(--ra-fw-medium);
+  color: var(--ra-ink);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.statLabel {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: var(--ra-fw-medium);
+  color: var(--ra-text-2);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  flex-wrap: wrap;
+}
+
+.modeSwitch {
+  display: inline-flex;
+  border: 1px solid var(--ra-line);
+  border-radius: var(--ra-radius-control);
+  overflow: hidden;
+  margin-right: 4px;
+}
+
+.modeBtn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: var(--ra-fw-medium);
+  color: var(--ra-text-2);
+  cursor: pointer;
+}
+
+.modeBtn + .modeBtn {
+  border-left: 1px solid var(--ra-line);
+}
+
+.modeBtn:hover {
+  color: var(--ra-ink);
+  background: var(--ra-hover);
+}
+
+.modeBtnActive {
+  color: var(--ra-ink);
+  background: color-mix(in srgb, var(--ra-blurple) 8%, var(--ra-canvas));
+}
+
+.mapHint {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: var(--ra-fw-medium);
+  color: var(--ra-text-2);
+}
+
+/* —— Isometric architecture scene —— */
+
+.isoShell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
+  gap: 16px;
+  align-items: start;
+}
+
+.isoBoard,
+.isoDark {
+  position: relative;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: var(--ra-radius-control);
+  color-scheme: dark;
+  color: #e2e8f0;
+  background-color: #060913;
+  background-image:
+    radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px),
+    radial-gradient(ellipse 78% 62% at 50% 42%, #0b1120 0%, #060913 72%);
+  background-size:
+    18px 18px,
+    auto;
+  overflow: hidden;
+  height: min(68vh, 640px);
+  min-height: 480px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  /* Permanent dark stage — never inherit app light theme tokens */
+  --ra-canvas: #0b1120;
+  --ra-ink: #f1f5f9;
+  --ra-text-2: #94a3b8;
+  --ra-text-3: #64748b;
+  --ra-line: rgba(148, 163, 184, 0.22);
+  --ra-border: rgba(148, 163, 184, 0.28);
+  --ra-blurple: #818cf8;
+}
+
+:global([data-theme='light']) .isoBoard,
+:global([data-theme='light']) .isoDark {
+  background-color: #060913;
+  background-image:
+    radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px),
+    radial-gradient(ellipse 78% 62% at 50% 42%, #0b1120 0%, #060913 72%);
+  color: #e2e8f0;
+}
+
+.isoBoardPanning {
+  cursor: grabbing;
+}
+
+.isoWorld {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: auto;
+}
+
+.isoSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  overflow: visible;
+}
+
+.isoHud {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: var(--ra-radius-control);
+  background: rgba(15, 18, 28, 0.88);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.hudBtn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #cbd5e1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: var(--ra-fw-medium);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.hudBtn:hover {
+  color: #f8fafc;
+  background: rgba(148, 163, 184, 0.14);
+}
+
+.hudZoom {
+  min-width: 44px;
+  padding: 0 6px;
+  text-align: right;
+  font-family: var(--ra-font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: var(--ra-fw-medium);
+  color: #94a3b8;
+}
+
+.planeTop {
+  fill: #141a27;
+  stroke: rgba(148, 163, 184, 0.26);
+  stroke-width: 1.1;
+}
+
+.planeTopLive {
+  fill: #171e2e;
+}
+
+.planeSide {
+  fill: #0e131c;
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 1;
+}
+
+.planeSideRight {
+  fill: #0a0e16;
+}
+
+.planeFront {
+  fill: #0c1018;
+}
+
+.planeGrid {
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.1);
+  stroke-width: 0.65;
+  pointer-events: none;
+}
+
+.planeSpecular {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 1;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.planeBevel {
+  fill: none;
+  stroke: rgba(0, 0, 0, 0.65);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.planeReserved .planeTop {
+  fill: rgba(15, 18, 28, 0.15);
+  stroke: #334155;
+  stroke-dasharray: 5 6;
+  opacity: 0.75;
+}
+
+.planeReserved .planeSide,
+.planeReserved .planeFront {
+  fill: transparent;
+  stroke: #334155;
+  stroke-dasharray: 5 6;
+  opacity: 0.45;
+}
+
+.rimAccent {
+  fill: none;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+}
+
+.rimAccentReserved {
+  stroke: #334155 !important;
+  stroke-width: 1.4;
+  stroke-dasharray: 3 5;
+  opacity: 0.85;
+}
+
+.rimLabel {
+  font-family: var(--ra-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 14px;
+  font-weight: 500;
+  fill: #e2e8f0;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  pointer-events: none;
+  paint-order: stroke fill;
+  stroke: rgba(11, 13, 18, 0.75);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+
+.rimLabelReserved {
+  fill: #94a3b8;
+  letter-spacing: 0.16em;
+  font-size: 11px;
+  stroke: none;
+}
+
+.trackAmbient {
+  fill: none;
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.trackFlowBase {
+  fill: none;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.trackFlowDash,
+.trackFlowDashHover {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-dasharray: 5 7;
+  animation: raIsoFlow 0.85s linear infinite;
+  pointer-events: none;
+}
+
+.trackFlowDashHover {
+  stroke-width: 1.5;
+  opacity: 0.8;
+}
+
+.trackPin {
+  stroke: #060913;
+  stroke-width: 0.75;
+  pointer-events: none;
+}
+
+.flowPulse {
+  pointer-events: none;
+}
+
+.trackGhost {
+  fill: none;
+  stroke: #334155;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-dasharray: 3 7;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+@keyframes raIsoFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trackFlowDash,
+  .trackFlowDashHover {
+    animation: none;
+  }
+
+  .nodeHit:hover .nodeBlock,
+  .nodeHit:hover .nodeFace,
+  .nodeHit:hover .nodeBlockSelectedRing,
+  .nodeHit:hover .tileSpecular,
+  .nodeHit:hover .tileBevel {
+    transform: none;
+  }
+
+  .flowPulse {
+    display: none;
+  }
+}
+
+.nodeHit {
+  cursor: pointer;
+}
+
+.nodeHit:hover .nodeBlock,
+.nodeHit:hover .nodeFace,
+.nodeHit:hover .nodeBlockSelectedRing {
+  transform: translateY(-3px);
+}
+
+.nodeBlock {
+  fill: #1a2233;
+  stroke: rgba(148, 163, 184, 0.18);
+  stroke-width: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 120ms ease, stroke 120ms ease, fill 120ms ease, opacity 120ms ease;
+}
+
+.nodeFace {
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 120ms ease;
+}
+
+.tileSpecular {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 1;
+  stroke-linecap: round;
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 120ms ease;
+}
+
+.tileBevel {
+  fill: none;
+  stroke: rgba(0, 0, 0, 0.65);
+  stroke-width: 1;
+  stroke-linecap: round;
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 120ms ease;
+}
+
+.nodeHit:hover .tileSpecular,
+.nodeHit:hover .tileBevel {
+  transform: translateY(-3px);
+}
+
+.nodeBlockSelected {
+  stroke-width: 1.5;
+}
+
+.nodeBlockSelectedRing {
+  fill: none;
+  stroke-width: 1;
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 120ms ease;
+}
+
+.nodeBlockLinked {
+  stroke-width: 1.15;
+}
+
+.nodeBlockDim {
+  opacity: 0.45;
+}
+
+.nodeBlockReserved {
+  fill: transparent;
+  stroke: #334155;
+  stroke-dasharray: 3 3;
+  opacity: 0.55;
+}
+
+.gapEdge {
+  fill: none;
+  stroke: #f59e0b;
+  stroke-width: 1;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.gapDot {
+  fill: #f59e0b;
+  stroke: #060913;
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+/* Semantic stage tones */
+.toneLaw .nodeBlockSelected {
+  fill: rgba(56, 189, 248, 0.14);
+  stroke: #38bdf8;
+}
+
+.toneLaw .nodeBlockSelectedRing {
+  stroke: #7dd3fc;
+}
+
+.toneLaw .nodeBlockLinked {
+  stroke: rgba(56, 189, 248, 0.55);
+  fill: rgba(56, 189, 248, 0.08);
+}
+
+.toneLaw:hover .nodeBlock:not(.nodeBlockSelected) {
+  stroke: #38bdf8;
+}
+
+.toneDuties .nodeBlockSelected {
+  fill: rgba(129, 140, 248, 0.16);
+  stroke: #818cf8;
+}
+
+.toneDuties .nodeBlockSelectedRing {
+  stroke: #a5b4fc;
+}
+
+.toneDuties .nodeBlockLinked {
+  stroke: rgba(129, 140, 248, 0.55);
+  fill: rgba(129, 140, 248, 0.08);
+}
+
+.toneDuties:hover .nodeBlock:not(.nodeBlockSelected) {
+  stroke: #818cf8;
+}
+
+.toneWork .nodeBlockSelected {
+  fill: rgba(52, 211, 153, 0.14);
+  stroke: #34d399;
+}
+
+.toneWork .nodeBlockSelectedRing {
+  stroke: #6ee7b7;
+}
+
+.toneWork .nodeBlockLinked {
+  stroke: rgba(52, 211, 153, 0.55);
+  fill: rgba(52, 211, 153, 0.08);
+}
+
+.toneWork:hover .nodeBlock:not(.nodeBlockSelected) {
+  stroke: #34d399;
+}
+
+.toneReserved .rimLabelReserved {
+  fill: #64748b;
+}
+
+.nodeLabel {
+  font-family: var(--ra-font-ui, Inter, system-ui, sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+  fill: #f1f5f9;
+  pointer-events: none;
+}
+
+.nodeSub {
+  font-family: var(--ra-font-num);
+  font-size: 10px;
+  fill: #94a3b8;
+  pointer-events: none;
+}
+
+.nodeDimText {
+  opacity: 0.4;
+}
+
+/* —— List mode —— */
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.9fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.list {
+  border: 1px solid var(--ra-line);
+  border-radius: var(--ra-radius-control);
+  overflow: hidden;
+}
+
+.groupHead {
+  appearance: none;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--ra-line);
+  background: var(--ra-canvas);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  font-weight: var(--ra-fw-medium);
+  color: var(--ra-ink);
+}
+
+.groupHead:hover {
+  background: var(--ra-hover);
+}
+
+.groupMeta {
+  font-size: 12px;
+  color: var(--ra-text-2);
+  font-family: var(--ra-font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+.row {
+  border-bottom: 1px solid var(--ra-line);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.rowBtn {
+  appearance: none;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 10px 12px 10px 28px;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  font-weight: var(--ra-fw-medium);
+}
+
+.rowBtn:hover {
+  background: var(--ra-hover);
+}
+
+.rowBtnActive {
+  background: color-mix(in srgb, var(--ra-blurple) 6%, transparent);
+}
+
+.chevron {
+  color: var(--ra-text-3);
+  transition: transform 140ms ease;
+  transform: rotate(-90deg);
+  margin-top: 2px;
+}
+
+.chevronOpen {
+  transform: rotate(0deg);
+}
+
+.rowTitle {
+  color: var(--ra-ink);
+  font-size: 13px;
+}
+
+.rowKey {
+  color: var(--ra-text-2);
+  font-size: 12px;
+  font-family: var(--ra-font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+.rowSide {
+  font-size: 12px;
+  color: var(--ra-text-2);
+  white-space: nowrap;
+}
+
+.rowGap {
+  color: var(--ra-warn, #c47b1a);
+}
+
+.child {
+  padding: 0 12px 12px 46px;
+  display: grid;
+  gap: 6px;
+}
+
+.childItem {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: var(--ra-fw-medium);
+  color: var(--ra-ink);
+}
+
+.childItem:hover {
+  color: var(--ra-blurple);
+}
+
+.childQuiet {
+  font-size: 12px;
+  color: var(--ra-text-2);
+  font-weight: var(--ra-fw-medium);
+}
+
+.detail {
+  border: 1px solid var(--ra-line);
+  border-radius: var(--ra-radius-control);
+  padding: 14px;
+  position: sticky;
+  top: 12px;
+  background: var(--ra-canvas);
+}
+
+.detailTitle {
+  margin: 8px 0 4px;
+  font-size: 15px;
+  font-weight: var(--ra-fw-medium);
+  color: var(--ra-ink);
+}
+
+.detailActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.emptyDetail {
+  font-size: 13px;
+  color: var(--ra-text-2);
+  font-weight: var(--ra-fw-medium);
+}
+
+@media (max-width: 960px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .isoShell,
+  .panel {
+    grid-template-columns: 1fr;
+  }
+
+  .isoBoard {
+    height: min(58vh, 520px);
+    min-height: 360px;
+  }
+}

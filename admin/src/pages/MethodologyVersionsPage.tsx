@@ -109,8 +109,8 @@ export function MethodologyVersionsPage() {
       <PageFrame>
         <PageHeader
           title="Methodology versions"
-          description="Publish freezes controls, frameworks, and mappings for dossier provenance."
-        />
+        description="Publish freezes controls, frameworks, mappings and the approved requirement registry for dossier provenance."
+      />
         <BrandLoader fill label="Loading versions" />
       </PageFrame>
     )
@@ -120,7 +120,7 @@ export function MethodologyVersionsPage() {
     <PageFrame>
       <PageHeader
         title="Methodology versions"
-        description="Working copy stays editable in Controls / Frameworks / Mappings. Publish creates a named snapshot dossiers can cite."
+        description="Working copy stays editable in Controls / Frameworks / Mappings and the requirement registry. Publish creates a named snapshot dossiers can cite. Accepted Source changes are attached to the next publish automatically."
       />
       {error ? <Notice tone="risk">{error}</Notice> : null}
       {notice ? <Notice tone="quiet">{notice}</Notice> : null}

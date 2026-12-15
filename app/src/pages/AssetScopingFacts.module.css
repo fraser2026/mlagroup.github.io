@@ -219,6 +219,13 @@
   min-height: 38px;
 }
 
+/* Obligation records: fixed height from rows; no drag-resize chrome. */
+textarea.input {
+  resize: none;
+  overflow: auto;
+  min-height: 4.5rem;
+}
+
 .input::placeholder {
   color: var(--ra-text-3);
 }
@@ -250,6 +257,7 @@
   min-width: 0;
 }
 
+/* Same Overview meta recipe: medium weight; hierarchy is colour + size only. */
 .summaryText {
   margin: 0;
   font-size: 13px;
@@ -260,12 +268,38 @@
   max-width: 62ch;
 }
 
-.summaryMeta {
-  margin: 4px 0 0;
-  font-size: 12px;
+.missingList {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.missingList li {
+  margin: 0;
+  font-size: 13px;
   font-weight: var(--ra-fw-medium);
   letter-spacing: -0.01em;
+  line-height: 1.4;
+  color: var(--ra-ink);
+}
+
+.missingCode {
   color: var(--ra-text-2);
+  font-family: var(--ra-font-num);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.summaryMeta {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: var(--ra-fw-medium);
+  letter-spacing: -0.01em;
+  line-height: 1.45;
+  color: var(--ra-text-2);
+  max-width: 62ch;
 }
 
 .summaryActions {

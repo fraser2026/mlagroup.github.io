@@ -43,7 +43,7 @@ Borrow the *discipline* of Cloudflare, Supabase, and Cursor — not their logos.
 
 - **Light product UI by default.** Paper canvas. Dark mode = Openlayer depth: jet-black `#000000` main work surface over a slightly lighter sidebar shell (`#111111`), pure white primary type, grey secondary, **minimal hairlines**. Desktop shell: equal top/bottom cushions, right cushion ≈ scrollbar gutter (`14px`), work card fully rounded (button radius) with a continuous hairline. Scrollbar tracks match their surface (thumb/arrows stay OS-native). Mobile keeps a simpler padded card. Blurple fills stay `#533AFD`; dark text/markers use a softer `--ra-blurple-fg`. No lifted navy cards around tables/stats.
 - **Sentence case** in chrome. No stamped all-caps.
-- **No em dashes** in product copy (use commas, periods, or hyphens).
+- **No em dashes, en dashes, or double hyphens** (`—` `–` `--`) in product copy. **No middots** (`·`) as label/menu separators. Use commas, “and”, or separate chips.
 - **Accent is scarce.** Blurple `#533AFD` for primary actions and meaningful meters — not backgrounds, not every heading.
 - **Status colour on the word only** (risk / warn / ok). Never paint a whole block.
 - **Product name = RegAnchor.** Legal issuer = **MLA Group Ltd** (see BRAND.md).
@@ -59,7 +59,7 @@ Goal: writing feels **settled and useful**, not decorative.
 
 | Role | Guidance |
 |------|----------|
-| UI / tables / forms | One UI family (Inter). Prefer **medium (500)** for labels and values — hierarchy by colour/size, not by thinning secondary copy. Primary content uses ink (white in dark). Field/metric labels and supporting body use `--ra-text-2`. Dates/placeholders use `--ra-text-3`. If a surface looks cheap or “all grey”, primary values or section titles were muted by mistake. |
+| UI / tables / forms | One UI family (Inter). Prefer **medium (500)** for labels and values — hierarchy by colour/size, not by thinning secondary copy. Primary content uses ink (white in dark). Field/metric labels and supporting body use `--ra-text-2` (or `.ra-label`). `--ra-text-3` / `.ra-meta` is **rare** (placeholders, dates) — never the default for labels, notes, or explanations. If copy only “works” when whispered, rewrite or cut it. If a surface looks cheap or “all grey”, primary values or section titles were muted by mistake. |
 | Page title | Clear, one line, not huge marketing clamp sizes in-app. |
 | Supporting line | One short sentence under the title, muted tertiary. |
 | Meta / descriptions | Field labels secondary; values ink. Dates tertiary. |

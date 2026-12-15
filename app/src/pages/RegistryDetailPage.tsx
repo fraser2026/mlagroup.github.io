@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { clsx } from 'clsx'
-import { Clock, Plug } from 'lucide-react'
+import { Plug } from 'lucide-react'
 import {
   BrandLoader,
   Button,
@@ -38,6 +38,7 @@ import {
   connectionLabel,
   controlCode,
   controlFamilyLabel,
+  controlHasAutomatedTest,
   ctrlTone,
   deleteRegistryAsset,
   emptyAssetForm,
@@ -51,15 +52,20 @@ import {
   labelPurpose,
   labelLifecycle,
   labelProvider,
+  labelRiskBand,
   labelTier,
   loadProviderCatalog,
   modelDisplayName,
   ownershipIncomplete,
+  residualRiskBand,
+  residualRiskFloor,
+  riskBandTone,
   riskTone,
   systemReportUrl,
   validateAssetForm,
   type AssetFormValues,
   type DeletePreview,
+  type InitialRiskSnapshot,
   type OrgMemberOption,
   type ProviderCatalogRow,
   type ProviderInsights,
@@ -78,7 +84,9 @@ import { AssetFormFields } from './AssetFormFields'
 import { BedrockConnection } from './BedrockConnection'
 import { GatewayActivity } from './GatewayActivity'
 import { AssetGuardrails } from './AssetGuardrails'
+import { AssetSecurityEval } from './AssetSecurityEval'
 import { AssetRegulatoryChanges } from './AssetRegulatoryChanges'
+import { AssetObligationRecords } from './AssetObligationRecords'
 import { AssetScopingFacts } from './AssetScopingFacts'
 import styles from './RegistryDetailPage.module.css'
 
@@ -122,6 +130,7 @@ type Assessment = {
   status?: string | null
   overall_score?: number | null
   risk_band?: string | null
+  initial_risk?: InitialRiskSnapshot | null
   sector?: string | null
   requested_at?: string | null
   completed_at?: string | null
@@ -1120,6 +1129,20 @@ export function RegistryDetailPage() {
               />
             ) : null}
 
+            {org?.id && id ? (
+              <AssetSecurityEval
+                orgId={org.id}
+                assetId={id}
+                accessToken={session?.access_token}
+                canWrite={canWriteRegistry}
+                isDemo={org.is_demo === true}
+                c9AssignmentId={
+                  controls.find((c) => Number(c.governance_controls?.control_number) === 9)?.id || null
+                }
+                onToast={pushToast}
+              />
+            ) : null}
+
             <div className={styles.cardSection}>
               <div className={styles.connBlockHead}>
                 <span className={styles.sectionLabel}>Traffic</span>
@@ -1329,29 +1352,36 @@ export function RegistryDetailPage() {
               </div>
             </div>
             {id ? (
-              <AssetScopingFacts
-                systemId={id}
-                canWrite={!!canWriteRegistry}
-                scopingStatus={asset.scoping_status || 'unset'}
-                scopingFacts={(asset.scoping_facts as {
-                  roles?: string[]
-                  jurisdictions?: string[]
-                  annex_iii?: string[]
-                  personal_data?: boolean
-                  special_category_data?: boolean
-                  customer_facing?: boolean
-                  significant_automated_decision?: boolean
-                  prohibited_screen_cleared?: boolean | null
-                  accountable_smf_name?: string | null
-                  accountable_smf_ref?: string | null
-                  intended_purpose?: string | null
-                }) || {}}
-                onSaved={() => void refresh()}
-                onOpenControls={() => {
-                  setTab('controls')
-                  setSearchParams({ tab: 'controls' }, { replace: true })
-                }}
-              />
+              <>
+                <AssetScopingFacts
+                  systemId={id}
+                  canWrite={!!canWriteRegistry}
+                  scopingStatus={asset.scoping_status || 'unset'}
+                  scopingFacts={(asset.scoping_facts as {
+                    roles?: string[]
+                    jurisdictions?: string[]
+                    annex_iii?: string[]
+                    personal_data?: boolean
+                    special_category_data?: boolean
+                    customer_facing?: boolean
+                    significant_automated_decision?: boolean
+                    prohibited_screen_cleared?: boolean | null
+                    accountable_smf_name?: string | null
+                    accountable_smf_ref?: string | null
+                    intended_purpose?: string | null
+                  }) || {}}
+                  onSaved={() => void refresh()}
+                  onOpenControls={() => {
+                    setTab('controls')
+                    setSearchParams({ tab: 'controls' }, { replace: true })
+                  }}
+                />
+                <AssetObligationRecords
+                  systemId={id}
+                  canWrite={!!canWriteRegistry}
+                  onSaved={() => void refresh()}
+                />
+              </>
             ) : null}
         </Section>
       ) : null}
@@ -1361,13 +1391,15 @@ export function RegistryDetailPage() {
           id="assessment"
           title={assessments.length === 0 ? 'Assessment' : undefined}
           description={
-            assessments.length === 0 ? 'Governance maturity history for this asset.' : undefined
+            assessments.length === 0
+              ? 'Governance maturity history for this asset, plus initial and residual risk.'
+              : undefined
           }
         >
           {assessments.length === 0 ? (
             <EmptyState
               title="No assessments yet"
-              body="Run an assessment to evaluate this AI system's governance maturity across 7 domains and receive a risk score."
+              body="Run an assessment to evaluate this AI system's governance maturity across 7 domains, capture initial risk, and receive recommended controls from scoping."
               action={
                 id ? (
                   <a href={assessmentUrl(id)}>
@@ -1378,6 +1410,108 @@ export function RegistryDetailPage() {
             />
           ) : (
             <>
+            {(() => {
+              const latest = assessments[0]
+              const initialBand = (
+                latest?.initial_risk?.band ||
+                latest?.risk_band ||
+                'medium'
+              ).toLowerCase()
+              const wouldAddCount = Object.values(applicabilityByControl).filter(
+                (a) => a === 'would_add',
+              ).length
+              // Assessment-recommended gaps count against coverage so residual
+              // cannot look "done" while scoping still says controls are missing.
+              const residualTotal = controls.length + wouldAddCount
+              const residualPct = residualTotal
+                ? Math.round((ctrlDone / residualTotal) * 100)
+                : 0
+              const residualBand = residualRiskBand(
+                ctrlDone,
+                residualTotal,
+                initialBand,
+                asset?.risk_tier,
+              )
+              const floorBand = residualRiskFloor(asset?.risk_tier, initialBand)
+              const maturityPct = Math.max(0, Math.min(100, Number(latest?.overall_score) || 0))
+              const residualHint =
+                residualTotal === 0
+                  ? 'Updates as controls and evidence progress'
+                  : residualBand === floorBand && residualPct >= 70
+                    ? `${ctrlDone} of ${residualTotal} controls · floor from ${labelTier(asset?.risk_tier)} tier`
+                    : wouldAddCount > 0
+                      ? `${ctrlDone} of ${residualTotal} controls · ${wouldAddCount} still recommended`
+                      : `${ctrlDone} of ${controls.length} controls implemented`
+              return (
+                <>
+                  <div className={styles.riskStrip} aria-label="Initial and residual risk">
+                    <div className={styles.riskCell}>
+                      <span className={styles.label}>Initial risk</span>
+                      <span
+                        className={clsx(
+                          styles.riskWord,
+                          riskBandTone(initialBand) === 'ok' && styles.toneOk,
+                          riskBandTone(initialBand) === 'warn' && styles.toneWarn,
+                          riskBandTone(initialBand) === 'risk' && styles.toneRisk,
+                        )}
+                      >
+                        {labelRiskBand(initialBand)}
+                      </span>
+                      <div className={styles.riskCoverage}>
+                        <ProgressMeter value={maturityPct} bare />
+                        <span className={styles.riskHint}>
+                          {latest?.overall_score != null
+                            ? `Maturity ${Math.round(maturityPct)}%`
+                            : 'Maturity not scored'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className={styles.riskCell}>
+                      <span className={styles.label}>Residual risk</span>
+                      <span
+                        className={clsx(
+                          styles.riskWord,
+                          riskBandTone(residualBand) === 'ok' && styles.toneOk,
+                          riskBandTone(residualBand) === 'warn' && styles.toneWarn,
+                          riskBandTone(residualBand) === 'risk' && styles.toneRisk,
+                        )}
+                      >
+                        {labelRiskBand(residualBand)}
+                      </span>
+                      {residualTotal > 0 ? (
+                        <div className={styles.riskCoverage}>
+                          <ProgressMeter value={residualPct} bare />
+                          <span className={styles.riskHint}>{residualHint}</span>
+                        </div>
+                      ) : (
+                        <span className={styles.riskHint}>{residualHint}</span>
+                      )}
+                    </div>
+                  </div>
+                  {wouldAddCount > 0 ? (
+                    <Notice
+                      tone="warn"
+                      title={`${wouldAddCount} control${wouldAddCount === 1 ? '' : 's'} recommended from scoping`}
+                    >
+                      These map to your regulatory obligations. Open Overview and choose Add required
+                      controls.
+                      <div className={styles.riskNoticeAction}>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setTab('overview')
+                            setSearchParams({}, { replace: true })
+                          }}
+                        >
+                          Open overview
+                        </Button>
+                      </div>
+                    </Notice>
+                  ) : null}
+                </>
+              )
+            })()}
             {id ? <AssetRegulatoryChanges systemId={id} /> : null}
             <div className={styles.assessList}>
               {assessments.map((a, i) => {
@@ -1475,17 +1609,18 @@ export function RegistryDetailPage() {
                       ) : null}
                       {a.client_notes ? <Notice>{a.client_notes}</Notice> : null}
                       {a.status === 'controls_issued' ? (
-                        <Notice title="RegAnchor controls issued">
-                          {a.mla_notes || ''}
+                        <Notice title="Assessment reviewed" tone="quiet">
+                          {a.mla_notes ||
+                            'This assessment was reviewed. Required controls come from confirmed scoping facts on Overview, or from the Controls catalogue.'}
                           {a.completed_at
                             ? ` Completed by ${(a.completed_by && auditNames[a.completed_by]) || 'RegAnchor'}, ${new Date(a.completed_at).toLocaleString('en-GB')}.`
                             : ''}
                         </Notice>
                       ) : null}
-                      {a.status === 'submitted' ? (
-                        <Notice icon={Clock}>
-                          Your assessment has been submitted. RegAnchor will review this AI system and provide
-                          tailored compliance controls. You will be notified when results are ready.
+                      {a.status === 'submitted' && i === 0 ? (
+                        <Notice tone="quiet" title="Next step">
+                          Scoping facts from this run are on Overview. Add any recommended controls there, then
+                          operate evidence on the Controls tab. Residual risk updates as coverage improves.
                         </Notice>
                       ) : null}
                     </aside>
@@ -1511,7 +1646,7 @@ export function RegistryDetailPage() {
           {controls.length === 0 ? (
             <EmptyState
               title="No controls yet"
-              body="Set scoping facts on Overview to see which controls apply, or run an assessment. New controls from scoping are added only when you confirm them."
+              body="Confirm scoping facts on Overview, then Add required controls (mapped to your regulatory obligations). You can also adopt organisation-level controls from Controls → Catalogue."
               action={
                 id ? (
                   <Button
@@ -1531,10 +1666,11 @@ export function RegistryDetailPage() {
               <div className={styles.ctrlStack}>
                 {Object.keys(applicabilityByControl).length > 0 ||
                 controls.some((c) => c.triggered_by === 'applicability') ? (
-                  <Notice tone="quiet" title="How controls were required">
-                    <strong>Required by facts</strong> matches current scoping. <strong>Required by scoping</strong>{' '}
-                    was added from those facts. <strong>Assessment only</strong> came from an earlier assessment and
-                    is kept even if facts do not require it now.
+                  <Notice tone="quiet" title="Control source">
+                    <strong>From scoping</strong> was added for current facts.{' '}
+                    <strong>Matches facts</strong> is already required by those facts.{' '}
+                    <strong>Extra</strong> stays on the asset but is not required by current facts.{' '}
+                    <strong>Added manually</strong> came from the catalogue.
                   </Notice>
                 ) : null}
                 <div className={styles.ctrlSummary}>
@@ -1544,10 +1680,7 @@ export function RegistryDetailPage() {
                       {ctrlDone} of {controls.length} controls implemented
                     </div>
                     {canWriteRegistry &&
-                    controls.some((c) => {
-                      const n = Number(c.governance_controls?.control_number)
-                      return n === 2 || n === 9
-                    }) ? (
+                    controls.some((c) => controlHasAutomatedTest(c.governance_controls?.control_number)) ? (
                       <Button
                         variant="ghost"
                         size="sm"
@@ -1578,11 +1711,15 @@ export function RegistryDetailPage() {
                           testState && testState !== 'none' ? TEST_STATE_LABEL[testState] || null : null
                         const source =
                           c.triggered_by === 'applicability'
-                            ? 'Required by scoping'
+                            ? 'From scoping'
                             : applyAction === 'matched'
-                              ? 'Required by facts'
+                              ? 'Matches facts'
                               : applyAction === 'assigned_not_required'
-                                ? 'Assessment only'
+                                ? c.triggered_by === 'assessment'
+                                  ? 'Extra · from assessment'
+                                  : c.triggered_by === 'manual'
+                                    ? 'Extra · added manually'
+                                    : 'Extra'
                                 : c.triggered_by === 'assessment'
                                   ? 'From assessment'
                                   : c.triggered_by === 'manual'

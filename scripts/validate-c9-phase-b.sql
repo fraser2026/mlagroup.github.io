@@ -1,0 +1,11 @@
+-- C9 Phase B path validation (run each file separately against remote).
+--   validate-c9-phase-b-1.sql   demo freshness inconclusive + C9 not implemented
+--   validate-c9-phase-b-2.sql   live eligible pass
+--   validate-c9-phase-b-3.sql   live mandatory fail -> freshness fail
+--   validate-c9-phase-b-1b.sql  simulated environment excluded (even if all checks passed)
+--
+-- Example:
+--   npx supabase db query --remote=<ref> --yes -f scripts/validate-c9-phase-b-1.sql
+--   npx supabase db query --remote=<ref> --yes -f scripts/validate-c9-phase-b-2.sql
+--   npx supabase db query --remote=<ref> --yes -f scripts/validate-c9-phase-b-3.sql
+--   npx supabase db query --remote=<ref> --yes -f scripts/validate-c9-phase-b-1b.sql

@@ -8,22 +8,38 @@ import { Buffer } from 'node:buffer'
 const UA = 'RegAnchor registry capture (MLA Group Ltd)'
 const UK_GDPR = 'https://www.legislation.gov.uk/eur/2016/679'
 const FETCH_TIMEOUT_MS = 30_000
+const SPARQL_TIMEOUT_MS = 45_000
 const MAX_PAGE_TEXT = 200_000
 
 export type EuSpec = { type: 'eu'; celex: string; article?: string; para?: number; annex?: string; point?: string; letter?: string }
 export type UkSpec = { type: 'uk'; parts: { url: string; id: string }[] }
+export type VersionTarget = { key: string; base_celex: string; pinned_celex: string; fingerprint: string | null }
+export type EffectsTarget = { key: string; instrument: string; feed_url: string; fingerprint: string | null }
+export type FeedTarget = {
+  key: string
+  source_key: string
+  url: string
+  kind: 'feed_item' | 'handbook_notice'
+  title_includes: string | null
+  fingerprint: string | null
+}
 export type WatchTargets = {
   requirements: { key: string; spec: EuSpec | UkSpec; hash: string | null }[]
   pages: { key: string; url: string; hash: string | null }[]
+  versions?: VersionTarget[]
+  effects?: EffectsTarget[]
+  feeds?: FeedTarget[]
 }
 export type WatchResult = {
-  target: 'requirement' | 'page'
+  target: 'requirement' | 'page' | 'version' | 'effects' | 'feed'
   key: string
   ok: boolean
   hash?: string
   text?: string
   url?: string
   error?: string
+  kind?: 'feed_item' | 'handbook_notice'
+  target_key?: string
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
@@ -222,6 +238,121 @@ async function captureUk(spec: UkSpec): Promise<{ text: string; url: string }> {
   return { text: texts.join('\n\n'), url: spec.parts.length === 1 ? spec.parts[0].url : `${UK_GDPR}/chapter/III/section/4A` }
 }
 
+// ------------------------------------------------------------------ EU consolidated versions (CELLAR SPARQL)
+
+const SPARQL_URL = 'https://publications.europa.eu/webapi/rdf/sparql'
+
+/** Newest consolidated CELEX for a base such as 02024R1689. Falls back to the pinned id if SPARQL is empty. */
+async function latestConsolidation(baseCelex: string, pinnedCelex: string): Promise<string> {
+  const query = `PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
+SELECT DISTINCT ?celex WHERE {
+  ?s cdm:resource_legal_id_celex ?celex .
+  FILTER(STRSTARTS(STR(?celex), "${baseCelex}"))
+}
+ORDER BY DESC(?celex)
+LIMIT 5`
+  const body = `query=${encodeURIComponent(query)}&format=${encodeURIComponent('application/sparql-results+json')}`
+  let last = ''
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(SPARQL_URL, {
+        method: 'POST',
+        headers: {
+          'User-Agent': UA,
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/sparql-results+json',
+        },
+        body,
+        signal: AbortSignal.timeout(SPARQL_TIMEOUT_MS),
+      })
+      if (!res.ok) {
+        last = `HTTP ${res.status}`
+      } else {
+        const json = await res.json() as {
+          results?: { bindings?: { celex?: { value?: string } }[] }
+        }
+        const values = (json.results?.bindings || [])
+          .map((b) => b.celex?.value)
+          .filter((v): v is string => Boolean(v))
+        if (values.length) return values[0]
+        last = 'no bindings'
+        break
+      }
+    } catch (e) {
+      last = e instanceof Error ? e.message : String(e)
+    }
+    await sleep(2000 * attempt)
+  }
+  if (last && last !== 'no bindings') throw new Error(`CELLAR SPARQL failed (${last}) for ${baseCelex}`)
+  return pinnedCelex
+}
+
+function versionSummary(base: string, pinned: string, latest: string): string {
+  if (latest === pinned) {
+    return `Pinned CELEX ${pinned} is still the latest consolidation of ${base}.`
+  }
+  // Original-act pins (3…) often differ from the matching day-one consolidation (0…-date)
+  // without a material amendment. The watcher still records the CELLAR id; humans decide.
+  return [
+    `CELLAR latest consolidation for ${base}: ${latest}`,
+    `Pinned in the registry: ${pinned}`,
+    `EUR-Lex: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:${latest}`,
+    'Accept only acknowledges this CELEX for the watcher. Re-capture requirement text with scripts/reg-capture-text.mjs before publishing.',
+  ].join('\n')
+}
+
+// ------------------------------------------------------------------ Atom / RSS (UK effects + regulator feeds)
+
+type FeedEntry = { id: string; title: string; link: string; updated: string; categories: string[] }
+
+function xmlTag(block: string, tag: string): string {
+  const m = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, 'i').exec(block)
+  if (!m) return ''
+  return tidy(decode(m[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ')))
+}
+
+function xmlAttr(block: string, tag: string, attr: string): string {
+  const m = new RegExp(`<${tag}[^>]*\\s${attr}="([^"]+)"`, 'i').exec(block)
+  return m?.[1] || ''
+}
+
+function parseFeedEntries(xml: string): FeedEntry[] {
+  const chunks = xml.match(/<entry\b[\s\S]*?<\/entry>|<item\b[\s\S]*?<\/item>/gi) || []
+  return chunks.map((block, i) => {
+    const id = xmlTag(block, 'id') || xmlTag(block, 'guid') || xmlAttr(block, 'link', 'href') || xmlTag(block, 'link') || `entry-${i}`
+    const title = xmlTag(block, 'title') || 'Untitled'
+    const link = xmlAttr(block, 'link', 'href') || xmlTag(block, 'link') || ''
+    const updated = xmlTag(block, 'updated') || xmlTag(block, 'published') || xmlTag(block, 'pubDate') || ''
+    const categories = [...block.matchAll(/<category\b[^>]*>([\s\S]*?)<\/category>/gi)]
+      .map((m) => tidy(decode(m[1].replace(/<[^>]+>/g, ' '))))
+      .filter(Boolean)
+    return { id, title, link, updated, categories }
+  })
+}
+
+function filterEntries(entries: FeedEntry[], titleIncludes: string | null): FeedEntry[] {
+  if (!titleIncludes) return entries
+  const needle = titleIncludes.toLowerCase()
+  return entries.filter((e) => {
+    if (e.title.toLowerCase().includes(needle)) return true
+    return e.categories.some((c) => c.toLowerCase().includes(needle))
+  })
+}
+
+function feedFingerprint(entries: FeedEntry[]): Promise<string> {
+  const ids = [...new Set(entries.map((e) => e.id))].sort()
+  return sha256(ids.join('\n'))
+}
+
+function feedSummary(heading: string, entries: FeedEntry[], limit = 25): string {
+  const lines = [`${heading} (${entries.length} entr${entries.length === 1 ? 'y' : 'ies'})`]
+  for (const e of entries.slice(0, limit)) {
+    lines.push(`- ${e.title}${e.updated ? ` · ${e.updated}` : ''}${e.link ? `\n  ${e.link}` : ''}`)
+  }
+  if (entries.length > limit) lines.push(`… and ${entries.length - limit} more`)
+  return lines.join('\n')
+}
+
 // ------------------------------------------------------------------ guidance pages
 
 /** Main text of a regulator page, one block per line, without navigation, forms or scripts. */
@@ -282,6 +413,87 @@ export async function checkTargets(targets: WatchTargets): Promise<WatchResult[]
     }
   }))
 
+  for (const v of targets.versions || []) {
+    try {
+      const latest = await latestConsolidation(v.base_celex, v.pinned_celex)
+      const text = versionSummary(v.base_celex, v.pinned_celex, latest)
+      results.push({
+        target: 'version',
+        key: v.key,
+        ok: true,
+        hash: latest,
+        text,
+        url: `https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:${latest}`,
+        target_key: v.base_celex,
+      })
+    } catch (e) {
+      results.push({
+        target: 'version',
+        key: v.key,
+        ok: false,
+        target_key: v.base_celex,
+        error: e instanceof Error ? e.message : String(e),
+      })
+    }
+  }
+
+  for (const e of targets.effects || []) {
+    try {
+      const xml = await get(e.feed_url, 'application/atom+xml, application/xml, text/xml;q=0.9,*/*;q=0.8')
+      const entries = parseFeedEntries(xml)
+      const hash = await feedFingerprint(entries)
+      results.push({
+        target: 'effects',
+        key: e.key,
+        ok: true,
+        hash,
+        text: feedSummary(`Unapplied effects for ${e.instrument}`, entries),
+        url: e.feed_url,
+        target_key: e.instrument,
+      })
+      await sleep(750)
+    } catch (err) {
+      results.push({
+        target: 'effects',
+        key: e.key,
+        ok: false,
+        url: e.feed_url,
+        target_key: e.instrument,
+        error: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
+
+  for (const f of targets.feeds || []) {
+    try {
+      const xml = await get(f.url, 'application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9,*/*;q=0.8')
+      const entries = filterEntries(parseFeedEntries(xml), f.title_includes)
+      const hash = await feedFingerprint(entries)
+      const label = f.kind === 'handbook_notice'
+        ? `FCA Handbook Notices from ${f.url}`
+        : `Feed items from ${f.url}`
+      results.push({
+        target: 'feed',
+        key: f.key,
+        ok: true,
+        hash,
+        text: feedSummary(label, entries),
+        url: f.url,
+        kind: f.kind,
+      })
+      await sleep(500)
+    } catch (err) {
+      results.push({
+        target: 'feed',
+        key: f.key,
+        ok: false,
+        url: f.url,
+        kind: f.kind,
+        error: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
+
   return results
 }
 
@@ -294,6 +506,9 @@ export function compareWithRegistry(targets: WatchTargets, results: WatchResult[
   const stored = new Map<string, string | null>()
   for (const r of targets.requirements) stored.set(`requirement:${r.key}`, r.hash)
   for (const p of targets.pages) stored.set(`page:${p.key}`, p.hash)
+  for (const v of targets.versions || []) stored.set(`version:${v.key}`, v.fingerprint)
+  for (const e of targets.effects || []) stored.set(`effects:${e.key}`, e.fingerprint)
+  for (const f of targets.feeds || []) stored.set(`feed:${f.key}`, f.fingerprint)
   const rows = results.map((r) => {
     const was = stored.get(`${r.target}:${r.key}`) ?? null
     const status = !r.ok ? 'failed' as const : was === null ? 'no_baseline' as const : was === r.hash ? 'match' as const : 'differs' as const

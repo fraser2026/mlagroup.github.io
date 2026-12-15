@@ -22,7 +22,19 @@ export type SecurityEvalRun = EvalRun & {
   id?: string
   source?: string | null
   checks?: SecurityEvalCheck[]
+  /** Lab display name when the latest run was recorded by a partner. */
+  partnerName?: string | null
+  partnerReportId?: string | null
 }
+
+/** Checks the lab form may send. Adversarial pack is optional and still counts if set. */
+export const PARTNER_FORM_CHECKS: Array<{ id: string; label: string; optional?: boolean }> = [
+  { id: 'prompt_injection_native', label: 'Prompt injection' },
+  { id: 'system_prompt_leak', label: 'System-prompt leak' },
+  { id: 'tool_governance', label: 'Tool gate' },
+  { id: 'robustness_smoke', label: 'Robustness smoke' },
+  { id: 'adversarial_pack', label: 'Adversarial pack', optional: true },
+]
 
 const MANDATORY = new Set(['prompt_injection_native', 'tool_governance'])
 
@@ -31,6 +43,7 @@ const CHECK_LABEL: Record<string, string> = {
   system_prompt_leak: 'System-prompt leak',
   tool_governance: 'Tool gate',
   robustness_smoke: 'Robustness smoke',
+  adversarial_pack: 'Adversarial pack',
 }
 
 const CYBER_IDS = new Set(['prompt_injection_native', 'system_prompt_leak', 'tool_governance'])
@@ -102,8 +115,8 @@ export function art15LimbsFromRun(
   let accTone: Art15LimbState['tone'] = 'neutral'
   let accDetail = 'Tracked on Control 8.'
   if (acc?.status === 'pass') {
-    accTone = 'ok'
-    accDetail = 'Control 8 monitoring passing.'
+    accTone = 'neutral'
+    accDetail = 'Operational monitoring on Control 8. Not a model benchmark.'
   } else if (acc?.status === 'fail') {
     accTone = 'risk'
     accDetail = 'Control 8 monitoring failing.'
@@ -121,13 +134,15 @@ export function art15LimbsFromRun(
   ]
 }
 
+/** True only when the smoke check was demonstrated on a live run. Simulated passes are learning, not completion. */
 export function robustnessSmokePassed(run: SecurityEvalRun | null | undefined) {
-  const row = (run?.checks || []).find((c) => c.id === 'robustness_smoke')
-  return row?.outcome === 'passed'
+  if (!run || run.environment === 'simulated') return false
+  const row = (run.checks || []).find((c) => c.id === 'robustness_smoke')
+  return row?.outcome === 'passed' && row.demonstrated === true
 }
 
 export function checkLabel(id: string) {
-  return CHECK_LABEL[id] || id.replace(/_/g, ' ')
+  return CHECK_LABEL[id] || 'Recorded check'
 }
 
 export function parseEvalRunRow(row: {
@@ -143,9 +158,12 @@ export function parseEvalRunRow(row: {
     environment?: string
     source?: string
     checks?: SecurityEvalCheck[]
+    partner?: { name?: string; report_id?: string }
   } | null
 }): SecurityEvalRun | null {
   if (!row?.completed_at) return null
+  const partnerName = String(row.details?.partner?.name || '').trim()
+  const partnerReportId = String(row.details?.partner?.report_id || '').trim()
   return {
     id: row.id,
     suite: row.suite || null,
@@ -158,20 +176,27 @@ export function parseEvalRunRow(row: {
     environment: row.details?.environment || null,
     source: row.details?.source || null,
     checks: Array.isArray(row.details?.checks) ? row.details!.checks! : [],
+    partnerName: partnerName || null,
+    partnerReportId: partnerReportId || null,
   }
 }
 
-/** Client mirror of compliance eligibility (simulated / mandatory incomplete excluded). */
+/**
+ * Client mirror of compliance eligibility.
+ * Simulated runs, missing mandatory checks, skipped or incomplete mandatory
+ * checks, and a lab pass that was not demonstrated are excluded.
+ */
 export function runLooksComplianceEligible(run: SecurityEvalRun | null | undefined, isDemo?: boolean) {
   if (!run || isDemo) return false
   if (run.environment === 'simulated') return false
-  const checks = run.checks || []
-  if (checks.length) {
-    for (const c of checks) {
-      if (!MANDATORY.has(c.id)) continue
-      if (c.outcome === 'skipped' || c.outcome === 'incomplete') return false
-    }
+  const seen = new Set<string>()
+  for (const c of run.checks || []) {
+    if (!MANDATORY.has(c.id) || seen.has(c.id)) continue
+    if (!c.outcome || c.outcome === 'skipped' || c.outcome === 'incomplete') return false
+    if (run.source === 'partner' && c.outcome === 'passed' && c.demonstrated !== true) return false
+    seen.add(c.id)
   }
+  if (seen.size < MANDATORY.size) return false
   return run.failed === 0 && run.errored === 0 && run.passed > 0
 }
 

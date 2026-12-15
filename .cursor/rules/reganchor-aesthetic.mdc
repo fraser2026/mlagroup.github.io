@@ -13,8 +13,8 @@ Apple-like clarity + Cloudflare / Supabase density: compact useful controls, cle
 
 ## Non‑negotiables
 
-- Light canvas by default; dark = jet-black work card over sidebar shell; dark text accents are white (blurple reserved for fills, chip boxes, borders); scrollbar tracks match surfaces; AD avatars keep blurple
-- Sentence case; no em dashes in product copy
+- Light canvas by default; dark = jet-black work card over sidebar shell; dark text accents are white via `--ra-blurple-fg` (blurple fill `#533AFD` reserved for buttons, chip boxes, borders, meters — never as dark-mode body/link text); scrollbar tracks match surfaces; AD avatars keep blurple
+- Sentence case; no em dashes, en dashes, or double hyphens (`—` `–` `--`) in product copy; no middots (`·`) as separators in labels or menus (use commas, “and”, or separate chips)
 - Status colour on the label only — never a whole block
 - Product = **RegAnchor**; legal issuer = **MLA Group Ltd**
 - Prefer `app/src/ui`; don’t paste default shadcn/MUI aesthetics
@@ -38,6 +38,8 @@ Same weight (`--ra-fw-medium`). Hierarchy is **colour + size only**. Never mute 
 | Metric numerals (scores, %, counts, L-codes, date/time figures) | `--ra-ink` | as designed; **Inter** via `--ra-font-num` / `.ra-num` / `<RaNum>` + tabular (portal face). Same digit face as UI — not IBM Plex. Plex is wordmark / marketing only. |
 
 **Dark mode:** ink is white. If a screen looks “all grey”, primary content was muted by mistake. Fix colour roles; do not thin weights. Supporting copy stays `--ra-text-2`, not tertiary.
+
+**Hard ban — whisper type is not a default.** `--ra-text-3`, ≤11px, or any “quiet grey microcopy” is **rare**, never the starting point. Field labels, metric labels, section labels, task field names, Progress notes, and supporting body are `--ra-text-2` (12–13px, medium) or ink. If you feel the need to shrink or grey something to “fit”, stop — the layout or copy is wrong. The only normal tertiary uses: input placeholders, dates/timestamps, disabled chrome. Not labels. Not explanations. Not status sentences. Do not invent a fourth, tinier grey. Client UI never shows internal keys (`s1_3`, suite ids, snake_case task keys) as labels.
 
 Menus (account, column filter, bulk/⋯): rest `--ra-text-2` medium, hover ink + grey wash. Same padding `8px 10px`.
 
@@ -77,6 +79,21 @@ Early portal “hairlines everywhere / bold black score posters / match portal.c
 | Menus | Ink label | Grey wash + Blurple label |
 
 Size: **md** (~32px) page/header; **sm** (~28px) forms, keys, drawers, row actions. Radius = `--ra-radius-control` (4px), same as marketing.
+
+## Controls detail (quality bar)
+
+Live control detail is the composition authority: Overview meta → Assignment card → Tasks (`%` meter + rows) → Tests / Evidence. Overview **Progress** (if present) is hairline + short chips + blurple action links only.
+
+| Surface | Allowed | Forbidden |
+|---------|---------|-----------|
+| Overview Progress | 3–5 short `StatusLabel` chips; blurple links; at most one short required line (prefer a chip) | Source-note walls; suite IDs; Art. 15 essays; middots / em dashes |
+| Tasks | Catalogue title + short description; inputs; soft-filled **values** | `taskAuto` / injected paragraphs explaining automation |
+| Automated tests | Status chip + one-line summary + Run | Multi-sentence operator manuals |
+| Evidence | File row, status chip, one review line, Upload / File buttons | Long “how to file” grey under every CTA |
+
+**Soft-fill = values, not narration.** One status channel per fact (chip or filled field), never chip + Progress note + task essay + Evidence hint. No new Overview sections unless they match Assignment / Tasks / Evidence. Client copy longer than ~12 words as an aside: cut it or make a chip / link label.
+
+Ship checklist: Overview still looks like live + sparse chips; no grey paragraph dumps under Progress / Tasks / Evidence; no `—` / `--` / `·`; no internal keys in client UI.
 
 ## Reject
 

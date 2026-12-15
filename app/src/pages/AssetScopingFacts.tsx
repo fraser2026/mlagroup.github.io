@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CircleHelp } from 'lucide-react'
 import { Button, DelayTip, Icon, Notice, SelectMenu, StatusLabel, type StatusTone } from '../ui'
-import { PURPOSE_OPTIONS, labelPurpose } from '../lib/registry'
+import { PURPOSE_OPTIONS, controlCode, labelPurpose } from '../lib/registry'
 import { sb } from '../lib/supabase'
 import styles from './AssetScopingFacts.module.css'
 import overviewStyles from './RegistryDetailPage.module.css'
@@ -98,9 +98,12 @@ function normalize(f: ScopingFacts) {
   }
 }
 
-function controlPhrase(n: number, title?: string) {
-  if (title) return n != null ? `${n}. ${title}` : title
-  return `${n}`
+function controlPhrase(n?: number | null, title?: string | null) {
+  const code = controlCode(n)
+  const name = (title || '').trim()
+  if (code && name) return `${code} ${name}`
+  if (code) return code
+  return name || 'Control'
 }
 
 function Chip({
@@ -489,37 +492,50 @@ export function AssetScopingFacts({
             <>
               <p className={styles.summaryText}>
                 {wouldAdd.length === 1
-                  ? 'These facts require 1 control that is not on this asset yet. Add it with the action here, then assign an owner and evidence on the Controls tab.'
-                  : `These facts require ${wouldAdd.length} controls that are not on this asset yet. Add them with the action here, then assign owners and evidence on the Controls tab.`}
+                  ? '1 required control is not on this asset yet. Add it here, then open Controls for owner and evidence.'
+                  : `${wouldAdd.length} required controls are not on this asset yet. Add them here, then open Controls for owners and evidence.`}
               </p>
-              <p className={styles.summaryMeta}>
-                Missing:{' '}
-                {wouldAdd
-                  .slice(0, 4)
-                  .map((d) => `${d.control_number ?? '—'} ${d.title}`)
-                  .join(' · ')}
-                {wouldAdd.length > 4 ? ` · +${wouldAdd.length - 4} more` : ''}
-                {matched ? ` · ${matched} already on the asset` : ''}
-                {retained ? ` · ${retained} from an earlier assessment kept` : ''}
-              </p>
+              <ul className={styles.missingList} aria-label="Controls to add">
+                {wouldAdd.map((d) => (
+                  <li key={`${d.control_number}-${d.title}`}>
+                    <span className={styles.missingCode}>
+                      {controlCode(d.control_number) || '—'}
+                    </span>{' '}
+                    {d.title}
+                  </li>
+                ))}
+              </ul>
+              {(matched > 0 || retained > 0) && (
+                <p className={styles.summaryMeta}>
+                  {[
+                    matched
+                      ? `${matched} already match${matched === 1 ? 'es' : ''} these facts`
+                      : null,
+                    retained
+                      ? `${retained} other assignment${retained === 1 ? '' : 's'} kept (not required by current facts)`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  {dirty ? ' · Save changes to refresh.' : ''}
+                </p>
+              )}
             </>
           ) : (
             <>
               <p className={styles.summaryText}>
                 {scopingStatus === 'unset' || !(draft.jurisdictions || []).length
-                  ? 'Set jurisdictions and save to see which controls these facts require. Nothing is added until you choose to add missing controls.'
+                  ? 'Set jurisdictions and save to see which controls these facts require. Nothing is added until you choose Add.'
                   : matched
-                    ? `These facts require ${matched} control${matched === 1 ? '' : 's'}; ${matched === 1 ? 'it is' : 'all are'} already on this asset.`
+                    ? `All ${matched} control${matched === 1 ? '' : 's'} required by these facts ${matched === 1 ? 'is' : 'are'} already on this asset.`
                     : 'No controls are required from these facts yet.'}
               </p>
-              {retained || matched || dirty ? (
+              {retained > 0 || dirty ? (
                 <p className={styles.summaryMeta}>
                   {retained
-                    ? `${retained} more on Controls came from an earlier assessment and are kept for now (not required by these facts).`
-                    : matched
-                      ? 'Open Controls to see which are required by these facts versus assessment-only.'
-                      : null}
-                  {dirty ? (retained || matched ? ' · Save changes to refresh.' : 'Save changes to refresh.') : null}
+                    ? `${retained} other assignment${retained === 1 ? '' : 's'} on Controls ${retained === 1 ? 'is' : 'are'} kept but not required by current facts.`
+                    : null}
+                  {dirty ? (retained ? ' · Save changes to refresh.' : 'Save changes to refresh.') : null}
                 </p>
               ) : null}
             </>

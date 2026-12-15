@@ -140,8 +140,10 @@
 
   --ra-navy: #fafafa;
   --ra-ink: #ffffff;
+  /* Secondary stays clearly above tertiary; tertiary must stay readable on jet black
+     (not whispy #737373). Field labels use --ra-text-2, never tertiary. */
   --ra-body: #a3a3a3;
-  --ra-muted: #737373;
+  --ra-muted: #8a8a8a;
 
   /* Fills stay brand. Text accents go white on dark — less neon, less accent sprawl.
      Borders/boxes that need brand still use --ra-blurple directly. */
@@ -268,6 +270,24 @@ body {
   font-family: var(--ra-font-num);
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
+}
+
+/*
+  Shared type roles — use these instead of inventing quieter greys.
+  Field / metric labels = secondary. Dates / placeholders = tertiary.
+*/
+.ra-label {
+  font-size: 12px;
+  font-weight: var(--ra-fw-medium);
+  letter-spacing: -0.01em;
+  color: var(--ra-text-2);
+}
+
+.ra-meta {
+  font-size: 12px;
+  font-weight: var(--ra-fw-medium);
+  letter-spacing: -0.01em;
+  color: var(--ra-text-3);
 }
 
 a {

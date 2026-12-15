@@ -103,6 +103,14 @@ verify_jwt = true
 # Signed-in organisation member (list) or owner/admin (changes, tests); checked in-function, changes and tests are audited.
 verify_jwt = true
 
+[functions.run-security-suite]
+# Signed-in owner/admin/editor; writes asset_eval_runs with provenance. Demo stays simulated.
+verify_jwt = true
+
+[functions.record-partner-eval]
+# Signed-in owner/admin/editor; writes a named lab run on the same suite contract. Demo stays simulated.
+verify_jwt = true
+
 [functions.gateway-pricing]
 # Signed-in organisation owner/admin; authorization is checked in-function and every change is audited.
 verify_jwt = true

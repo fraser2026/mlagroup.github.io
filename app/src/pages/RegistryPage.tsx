@@ -311,7 +311,7 @@ export function RegistryPage() {
       sb.from('provider_connections').select('asset_id,status').eq('org_id', orgId).neq('status', 'revoked'),
       sb
         .from('asset_eval_runs')
-        .select('asset_id,passed,failed,errored,skipped,categories,completed_at')
+        .select('asset_id,suite,passed,failed,errored,skipped,categories,completed_at,details')
         .eq('org_id', orgId)
         .not('completed_at', 'is', null)
         .order('completed_at', { ascending: false })
@@ -328,8 +328,22 @@ export function RegistryPage() {
       if (c.status === 'connected') byAsset.set(c.asset_id as string, 'connected')
     }
     const evalByAsset = new Map<string, EvalRun>()
-    for (const r of (evalRows as (EvalRun & { asset_id: string })[]) || []) {
-      if (!evalByAsset.has(r.asset_id)) evalByAsset.set(r.asset_id, r)
+    for (const r of (evalRows as (EvalRun & {
+      asset_id: string
+      suite?: string | null
+      details?: { environment?: string } | null
+    })[]) || []) {
+      if (evalByAsset.has(r.asset_id)) continue
+      evalByAsset.set(r.asset_id, {
+        passed: r.passed,
+        failed: r.failed,
+        errored: r.errored,
+        skipped: r.skipped,
+        categories: r.categories,
+        completed_at: r.completed_at,
+        suite: r.suite || null,
+        environment: r.details?.environment || null,
+      })
     }
     const rows = (data as RegistryAsset[]) || []
     const ownerIds = [
@@ -1256,6 +1270,8 @@ export function RegistryPage() {
           )
           if (!run) return chip
           const tip = [
+            run.suite || null,
+            run.environment === 'simulated' ? 'Simulated (not compliance evidence)' : run.environment || null,
             `${run.passed}/${evalTotal(run)} passed`,
             evalBreakdown(run),
             `Last run ${evalWhen(run.completed_at)}`,

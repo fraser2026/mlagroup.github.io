@@ -282,10 +282,15 @@ export function RequirementsPage() {
   useEffect(() => {
     const key = searchParams.get('key')
     if (!key || !rows.length) return
-    const row = rows.find((r) => r.key === key)
+    const row =
+      rows.find((r) => r.key === key) ||
+      rows.find((r) => r.obligations?.some((o) => o.key === key)) ||
+      null
     if (row) openRow(row)
+    // Only clear the deep link after we have attempted a match, so a slow load
+    // does not drop the target before rows arrive.
     setSearchParams({}, { replace: true })
-  }, [rows, searchParams])
+  }, [rows, searchParams, setSearchParams])
 
   const current = useMemo(() => rows.find((r) => r.key === openKey) || null, [rows, openKey])
 

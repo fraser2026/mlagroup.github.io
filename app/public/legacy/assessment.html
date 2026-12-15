@@ -512,7 +512,7 @@ function buildScreens(){
   // Pre-assessment screen — same chrome/language as diagnostic prescreen
   let html=`<div class="screen" id="screen-pre"><div class="card">
     <div class="section-title">${esc(systemData.name)}</div>
-    <div class="section-desc">Evaluate governance maturity across seven domains. You get a system-level risk score and regulatory mapping.</div>
+    <div class="section-desc">Confirm scoping facts, then score governance maturity across seven domains. RegAnchor saves initial risk, maps required controls from your regulatory spine, and writes a system report.</div>
     <div class="info-callout assess-sys-meta">
       <div class="assess-sys-meta__row">
         <span class="assess-sys-meta__k">System</span>
@@ -637,15 +637,29 @@ function raSelect(sel){
   const menu=document.createElement('div');menu.className='ra-sel__menu';menu.setAttribute('role','listbox');menu.hidden=true;
   const sync=()=>{
     const o=sel.options[sel.selectedIndex];
-    lab.textContent=o?o.text:'';
+    lab.textContent=o&&o.value?o.text:(sel.getAttribute('data-placeholder')||'Select sector');
     lab.classList.toggle('ra-sel__ph',!sel.value);
     menu.querySelectorAll('.ra-sel__opt').forEach(b=>{const on=b.dataset.v===sel.value&&!!sel.value;b.classList.toggle('is-active',on);b.setAttribute('aria-selected',on)});
   };
+  function choose(v){
+    if(!v)return;
+    sel.value=v;
+    // Some WebDriver / a11y clicks update the trigger before change fires; force both.
+    sel.setAttribute('value',v);
+    sel.dispatchEvent(new Event('input',{bubbles:true}));
+    sel.dispatchEvent(new Event('change',{bubbles:true}));
+    sync();
+    const err=document.getElementById('pre-error');
+    if(err){err.textContent='';err.style.display='none'}
+    close();
+    btn.focus();
+  }
   Array.from(sel.options).forEach(o=>{
     if(!o.value)return;
     const b=document.createElement('button');b.type='button';b.className='ra-sel__opt';b.setAttribute('role','option');
     b.dataset.v=o.value;b.textContent=o.text;
-    b.onclick=()=>{sel.value=o.value;sel.dispatchEvent(new Event('change',{bubbles:true}));sync();close();btn.focus()};
+    b.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();choose(o.value)});
+    b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();choose(o.value)});
     menu.appendChild(b);
   });
   const place=()=>{
@@ -752,7 +766,16 @@ function toggleScopeFlag(btn,key){
 }
 
 function startAssessment(){
-  assessSector=document.getElementById('pre-sector').value;
+  const sel=document.getElementById('pre-sector');
+  assessSector=(sel&&sel.value)||'';
+  // Fallback if custom select UI drifted from the native control.
+  if(!assessSector){
+    const active=document.querySelector('.ra-sel__opt.is-active');
+    if(active&&active.dataset.v){
+      assessSector=active.dataset.v;
+      if(sel){sel.value=assessSector}
+    }
+  }
   const err=document.getElementById('pre-error');
   if(!assessSector){err.textContent='Please select a sector.';err.style.display='block';return}
   err.style.display='none';
@@ -833,22 +856,50 @@ function finishAssessment(lastSectionId){
   saveAssessment({responses:R,sectionScores,overall,band,flags,tierVal});
 }
  
+function buildInitialRisk(result){
+  var priority=[];
+  var ss=result.sectionScores||{};
+  Object.keys(ss).forEach(function(k){
+    var row=ss[k]||{};
+    var score=Number(row.score);
+    if(!isNaN(score)&&score<40){
+      priority.push({id:k,title:row.title||k,score:score});
+    }
+  });
+  priority.sort(function(a,b){return (a.score||0)-(b.score||0)});
+  return {
+    band:result.band,
+    overall_score:result.overall,
+    risk_tier:(systemData&&systemData.risk_tier)||null,
+    priority_domains:priority.slice(0,5),
+    captured_at:new Date().toISOString()
+  };
+}
+
 async function saveAssessment(result){
   try{
-    const{data:inserted,error}=await sb.from('registry_assessments').insert({
+    var initialRisk=buildInitialRisk(result);
+    var row={
       system_id:SYSTEM_ID,
       org_id:currentOrg.id,
       responses:result.responses,
       section_scores:result.sectionScores,
       overall_score:result.overall,
       risk_band:result.band,
+      initial_risk:initialRisk,
       questionnaire_version:VER,
       sector:assessSector,
       client_notes:assessNotes||null,
       tier_validation:result.tierVal,
       requested_by:currentUser.id,
       status:'submitted'
-    }).select('id').single();
+    };
+    var insertRes=await sb.from('registry_assessments').insert(row).select('id').single();
+    if(insertRes.error&&/initial_risk/i.test(insertRes.error.message||'')){
+      delete row.initial_risk;
+      insertRes=await sb.from('registry_assessments').insert(row).select('id').single();
+    }
+    const{data:inserted,error}=insertRes;
     if(error)throw error;
     const assessId=inserted?.id||null;
     // Audit log
@@ -857,8 +908,8 @@ async function saveAssessment(result){
       action:'assessment_submitted',entity_type:'ai_system',entity_id:SYSTEM_ID,
       changes:{overall_score:result.overall,risk_band:result.band,sector:assessSector,assessment_id:assessId}
     });
-    // Phase 4d: maturity answers no longer insert controls via trigger_rules.
-    // Infer scoping facts onto the asset; client adds missing controls from Overview.
+    // Phase 4d: maturity answers never insert controls. Scoping facts drive applicability;
+    // results offer one-click apply for the required set.
     var scopingOutcome=await syncScopingAfterAssessment(assessId);
     showResultsScreen(result,scopingOutcome,assessId);
   }catch(err){
@@ -871,7 +922,7 @@ async function saveAssessment(result){
 // Questionnaire v2.0.0 collects scoping facts directly; save them as confirmed
 // on the asset record, then check applicability diff. Maturity scores never insert controls.
 async function syncScopingAfterAssessment(assessId){
-  var outcome={saved:false,wouldAdd:0,error:null};
+  var outcome={saved:false,wouldAdd:0,wouldAddRows:[],error:null};
   try{
     const prev=(systemData&&systemData.scoping_facts&&typeof systemData.scoping_facts==='object')?systemData.scoping_facts:{};
     const merged=Object.assign({},prev,{
@@ -902,13 +953,61 @@ async function syncScopingAfterAssessment(assessId){
       console.error('Applicability diff:',diffErr);
       if(!outcome.error)outcome.error=diffErr.message;
     }else{
-      outcome.wouldAdd=((diffRows||[]).filter(function(r){return r&&r.action==='would_add'})).length;
+      outcome.wouldAddRows=((diffRows||[]).filter(function(r){return r&&r.action==='would_add'})).map(function(r){
+        return{
+          control_number:r.control_number,
+          title:r.title||'',
+          is_org_level:!!r.is_org_level
+        };
+      });
+      outcome.wouldAdd=outcome.wouldAddRows.length;
     }
   }catch(err){
     console.error('syncScopingAfterAssessment:',err);
     outcome.error=err&&err.message?err.message:String(err);
   }
   return outcome;
+}
+
+async function applyRequiredFromResults(assessId){
+  var btn=document.getElementById('ra-apply-controls');
+  var errEl=document.getElementById('ra-apply-error');
+  var noteEl=document.getElementById('ra-done-note');
+  var listEl=document.getElementById('ra-done-ctrl-list');
+  if(btn){btn.disabled=true;btn.textContent='Adding…';}
+  if(errEl){errEl.hidden=true;errEl.textContent='';}
+  try{
+    const{data,error}=await sb.rpc('apply_asset_applicability',{p_system_id:SYSTEM_ID});
+    if(error)throw error;
+    var n=(data&&Number(data.added_count))||0;
+    if(noteEl){
+      noteEl.textContent=n===0
+        ? 'Required controls were already on this asset. Open Controls to assign owners and evidence. Residual risk moves as coverage improves.'
+        : (n===1
+          ? 'Added 1 required control from your scoping facts. Open Controls to assign an owner and evidence. Residual risk moves as coverage improves.'
+          : 'Added '+n+' required controls from your scoping facts. Open Controls to assign owners and evidence. Residual risk moves as coverage improves.');
+    }
+    if(listEl)listEl.hidden=true;
+    var actions=document.getElementById('ra-done-actions');
+    if(actions){
+      var reportCta=isPaidTier()
+        ? '<a href="system-report.html?aid='+(assessId||'')+'" target="_blank" rel="noopener" class="ra-done__btn ra-done__btn--ghost">View report</a>'
+        : '<a href="'+appHome('/plans')+'" class="ra-done__btn ra-done__btn--ghost">Upgrade to view report</a>';
+      actions.innerHTML=
+        '<a href="'+appHome('/registry/'+SYSTEM_ID+'?tab=controls')+'" class="ra-done__btn ra-done__btn--primary">Open Controls</a>'+
+        reportCta+
+        '<a href="'+appHome('/registry/'+SYSTEM_ID+'?tab=assessment')+'" class="ra-done__btn ra-done__btn--ghost">Back to asset</a>';
+    }
+  }catch(err){
+    if(btn){
+      btn.disabled=false;
+      btn.textContent=btn.getAttribute('data-label')||'Add required controls';
+    }
+    if(errEl){
+      errEl.hidden=false;
+      errEl.textContent=(err&&err.message)?err.message:String(err);
+    }
+  }
 }
 
 function showResultsScreen(result, scopingOutcome, assessId) {
@@ -925,19 +1024,37 @@ function showResultsScreen(result, scopingOutcome, assessId) {
   var bandTone = band === 'low' ? 'ok' : band === 'high' ? 'risk' : 'warn';
   var score = Math.round(result.overall || 0);
   var lvl = raLevel(score) || { code: 'L1', label: 'Initial' };
-  var wouldAdd = scopingOutcome && Number(scopingOutcome.wouldAdd) || 0;
+  var wouldAddRows = (scopingOutcome && scopingOutcome.wouldAddRows) || [];
+  var wouldAdd = wouldAddRows.length || (scopingOutcome && Number(scopingOutcome.wouldAdd)) || 0;
+  var tier = (systemData && systemData.risk_tier) ? String(systemData.risk_tier) : '';
+  var tierLabel = tier ? (tier.charAt(0).toUpperCase() + tier.slice(1)) : 'Unclassified';
   var ctrlLine = wouldAdd
-    ? 'Maturity is scored and your scoping facts are saved on this asset. ' + wouldAdd + ' required control' + (wouldAdd === 1 ? ' is' : 's are') + ' not on this asset yet. Open Overview to add ' + (wouldAdd === 1 ? 'it' : 'them') + '.'
-    : 'Maturity is scored and your scoping facts are saved on this asset. All controls required for these facts are already on the Controls tab.';
+    ? wouldAdd + ' control' + (wouldAdd === 1 ? '' : 's') + ' map to your regulatory obligations from the scoping facts just confirmed. Add ' + (wouldAdd === 1 ? 'it' : 'them') + ' now. Residual risk moves as those controls and evidence progress.'
+    : 'Scoping facts are confirmed and every control required for those facts is already on this asset. Open Controls to assign owners and evidence. Residual risk moves as coverage improves.';
 
   var reportCta = isPaidTier()
     ? '<a href="system-report.html?aid=' + (assessId || '') + '" target="_blank" rel="noopener" class="ra-done__btn ra-done__btn--ghost">View report</a>'
     : '<a href="' + appHome('/plans') + '" class="ra-done__btn ra-done__btn--ghost">Upgrade to view report</a>';
 
-  var primaryHref = wouldAdd
-    ? appHome('/registry/' + SYSTEM_ID)
-    : appHome('/registry/' + SYSTEM_ID + '?tab=controls');
-  var primaryLabel = wouldAdd ? 'Review scoping on Overview' : 'View controls';
+  var primaryLabel = wouldAdd
+    ? ('Add ' + wouldAdd + ' required control' + (wouldAdd === 1 ? '' : 's'))
+    : 'Open Controls';
+
+  var listHtml = '';
+  if (wouldAddRows.length) {
+    listHtml = '<ul class="ra-done__ctrl-list" id="ra-done-ctrl-list">' +
+      wouldAddRows.map(function(r){
+        var code = r.control_number != null ? ('C' + r.control_number) : '';
+        var scope = r.is_org_level ? 'Organisation' : 'Asset';
+        return '<li><span class="ra-done__ctrl-code">' + esc(code) + '</span> ' + esc(r.title || 'Control') +
+          ' <span class="ra-done__ctrl-scope">' + scope + '</span></li>';
+      }).join('') +
+      '</ul>';
+  }
+
+  var primaryHtml = wouldAdd
+    ? '<button type="button" id="ra-apply-controls" class="ra-done__btn ra-done__btn--primary" data-label="' + esc(primaryLabel) + '" onclick="applyRequiredFromResults(' + JSON.stringify(String(assessId || '')) + ')">' + esc(primaryLabel) + '</button>'
+    : '<a href="' + appHome('/registry/' + SYSTEM_ID + '?tab=controls') + '" class="ra-done__btn ra-done__btn--primary">Open Controls</a>';
 
   if (!document.getElementById('ra-done-css')) {
     var st = document.createElement('style');
@@ -945,19 +1062,31 @@ function showResultsScreen(result, scopingOutcome, assessId) {
     st.textContent = '' +
       '.ra-done{max-width:560px;margin:0 auto;padding:40px 32px 36px;background:#fff;border:1px solid #E3E8EE;border-radius:4px;font-family:var(--ra-font,Inter,sans-serif);font-weight:500;color:#0A0E14}' +
       '.ra-done__eyebrow{font-size:12px;color:#697386;margin:0 0 6px}' +
-      '.ra-done__name{font-size:22px;letter-spacing:-0.02em;margin:0 0 28px;line-height:1.25}' +
+      '.ra-done__name{font-size:22px;letter-spacing:-0.02em;margin:0 0 20px;line-height:1.25}' +
       '.ra-done__level{display:flex;align-items:baseline;gap:14px;padding:24px 0;border-top:1px solid #E3E8EE;border-bottom:1px solid #E3E8EE}' +
       '.ra-done__code{font-size:56px;line-height:1;letter-spacing:-0.04em;font-variant-numeric:tabular-nums}' +
       '.ra-done__lvlname{font-size:17px;letter-spacing:-0.01em}' +
-      '.ra-done__facts{margin-left:auto;text-align:right;font-size:13px;color:#425466;line-height:1.6;font-variant-numeric:tabular-nums}' +
+      '.ra-done__facts{margin-left:auto;text-align:right;font-size:13px;font-weight:500;letter-spacing:-0.01em;color:#425466;line-height:1.45;font-variant-numeric:tabular-nums}' +
       '.ra-done__facts strong{color:#0A0E14;font-weight:500}' +
       '.ra-done__tone--ok{color:#0F766E}.ra-done__tone--warn{color:#B45309}.ra-done__tone--risk{color:#C8102E}' +
-      '.ra-done__note{font-size:14px;color:#425466;line-height:1.5;margin:20px 0 28px}' +
+      '.ra-done__pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 0;padding:0}' +
+      '.ra-done__cell{display:grid;gap:4px}' +
+      '.ra-done__k{font-size:12px;font-weight:500;letter-spacing:-0.01em;color:#425466}' +
+      '.ra-done__v{font-size:13px;font-weight:500;letter-spacing:-0.01em;color:#0A0E14;line-height:1.4}' +
+      '.ra-done__hint{font-size:13px;font-weight:500;letter-spacing:-0.01em;color:#425466;line-height:1.4}' +
+      '.ra-done__note{font-size:13px;font-weight:500;letter-spacing:-0.01em;color:#0A0E14;line-height:1.45;margin:20px 0 12px}' +
+      '.ra-done__clarify{font-size:13px;font-weight:500;letter-spacing:-0.01em;color:#425466;line-height:1.45;margin:-12px 0 20px}' +
+      '.ra-done__ctrl-list{margin:0 0 20px;padding:0;list-style:none;display:grid;gap:6px}' +
+      '.ra-done__ctrl-list li{font-size:13px;font-weight:500;letter-spacing:-0.01em;color:#0A0E14;line-height:1.4}' +
+      '.ra-done__ctrl-code{color:#425466;font-variant-numeric:tabular-nums;letter-spacing:-0.01em}' +
+      '.ra-done__ctrl-scope{font-size:13px;font-weight:500;letter-spacing:-0.01em;color:#425466}' +
+      '.ra-done__err{font-size:13px;font-weight:500;letter-spacing:-0.01em;color:#C8102E;margin:0 0 12px;line-height:1.4}' +
       '.ra-done__actions{display:flex;flex-wrap:wrap;gap:8px}' +
-      '.ra-done__btn{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:4px;font-size:14px;font-weight:500;text-decoration:none;border:1px solid transparent;transition:background .12s,border-color .12s,color .12s}' +
-      '.ra-done a.ra-done__btn--primary,.ra-done a.ra-done__btn--primary:visited{background:#533AFD;color:#fff!important}.ra-done a.ra-done__btn--primary:hover,.ra-done a.ra-done__btn--primary:focus-visible{background:#4434E0;color:#fff!important}' +
+      '.ra-done__btn{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:4px;font-size:14px;font-weight:500;text-decoration:none;border:1px solid transparent;transition:background .12s,border-color .12s,color .12s;cursor:pointer;font-family:inherit}' +
+      '.ra-done a.ra-done__btn--primary,.ra-done a.ra-done__btn--primary:visited,.ra-done button.ra-done__btn--primary{background:#533AFD;color:#fff!important}.ra-done a.ra-done__btn--primary:hover,.ra-done a.ra-done__btn--primary:focus-visible,.ra-done button.ra-done__btn--primary:hover,.ra-done button.ra-done__btn--primary:focus-visible{background:#4434E0;color:#fff!important}' +
+      '.ra-done button.ra-done__btn--primary:disabled{opacity:.55;cursor:wait}' +
       '.ra-done a.ra-done__btn--ghost,.ra-done a.ra-done__btn--ghost:visited{background:#fff;color:#0A0E14!important;border-color:#CFD7E3}.ra-done a.ra-done__btn--ghost:hover,.ra-done a.ra-done__btn--ghost:focus-visible{border-color:#533AFD;color:#533AFD!important}' +
-      '@media (max-width:560px){.ra-done{padding:28px 20px}.ra-done__level{flex-wrap:wrap}.ra-done__facts{margin-left:0;text-align:left;width:100%}.ra-done__btn{flex:1 1 100%;justify-content:center}}';
+      '@media (max-width:560px){.ra-done{padding:28px 20px}.ra-done__level{flex-wrap:wrap}.ra-done__facts{margin-left:0;text-align:left;width:100%}.ra-done__pair{grid-template-columns:1fr}.ra-done__btn{flex:1 1 100%;justify-content:center}}';
     document.head.appendChild(st);
   }
 
@@ -968,14 +1097,23 @@ function showResultsScreen(result, scopingOutcome, assessId) {
       '<div class="ra-done__level" role="img" aria-label="Governance maturity ' + lvl.code + ', ' + esc(lvl.label) + '">' +
         '<span class="ra-done__code">' + lvl.code + '</span>' +
         '<span class="ra-done__lvlname">' + esc(lvl.label) + '</span>' +
-        '<span class="ra-done__facts"><strong>' + score + '</strong> / 100<br>' +
-          '<span class="ra-done__tone--' + bandTone + '">' + bandLabel + '</span></span>' +
+        '<span class="ra-done__facts"><strong>' + score + '</strong> / 100 maturity<br>' +
+          '<span class="ra-done__tone--' + bandTone + '">Initial ' + bandLabel.toLowerCase() + '</span></span>' +
       '</div>' +
-      '<p class="ra-done__note">' + ctrlLine + '</p>' +
-      '<div class="ra-done__actions">' +
-        '<a href="' + primaryHref + '" class="ra-done__btn ra-done__btn--primary">' + primaryLabel + '</a>' +
+      '<p class="ra-done__clarify">Maturity score is governance posture, not EU AI Act risk tier (' + esc(tierLabel) + '). Initial risk is captured from this run; residual risk updates from control coverage.</p>' +
+      '<div class="ra-done__pair" aria-label="Initial and residual risk">' +
+        '<div class="ra-done__cell"><span class="ra-done__k">Initial risk</span><span class="ra-done__v ra-done__tone--' + bandTone + '">' + esc(bandLabel) + '</span><span class="ra-done__hint">Snapshot at submit</span></div>' +
+        '<div class="ra-done__cell"><span class="ra-done__k">Residual risk</span><span class="ra-done__v">Updates on Controls</span><span class="ra-done__hint">From implemented evidence</span></div>' +
+      '</div>' +
+      '<p class="ra-done__note" id="ra-done-note">' + ctrlLine + '</p>' +
+      listHtml +
+      '<p class="ra-done__err" id="ra-apply-error" hidden></p>' +
+      '<div class="ra-done__actions" id="ra-done-actions">' +
+        primaryHtml +
         reportCta +
-        '<a href="' + appHome('/registry/' + SYSTEM_ID + '?tab=assessment') + '" class="ra-done__btn ra-done__btn--ghost">Back to asset</a>' +
+        '<a href="' + appHome('/registry/' + SYSTEM_ID + (wouldAdd ? '' : '?tab=assessment')) + '" class="ra-done__btn ra-done__btn--ghost">' +
+          (wouldAdd ? 'Open Overview' : 'Back to asset') +
+        '</a>' +
       '</div>' +
     '</div>';
 }

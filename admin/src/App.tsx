@@ -15,6 +15,7 @@ import { DiagnosticRegsPage } from './pages/DiagnosticRegsPage'
 import { AssessmentQuestionsPage } from './pages/AssessmentQuestionsPage'
 import { DiagnosticQuestionsPage } from './pages/DiagnosticQuestionsPage'
 import { MethodologyVersionsPage } from './pages/MethodologyVersionsPage'
+import { CoverageMapPage } from './pages/CoverageMapPage'
 import { ApplicabilityPage } from './pages/ApplicabilityPage'
 import { ClientRequestsPage } from './pages/ClientRequestsPage'
 import { EvidenceReviewPage } from './pages/EvidenceReviewPage'
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="controls" element={<ControlsCataloguePage />} />
             <Route path="requirements" element={<RequirementsPage />} />
             <Route path="source-changes" element={<SourceChangesPage />} />
+            <Route path="coverage" element={<CoverageMapPage />} />
             <Route path="applicability" element={<ApplicabilityPage />} />
             <Route path="frameworks" element={<FrameworksCataloguePage />} />
             <Route path="mappings" element={<MappingsPage />} />

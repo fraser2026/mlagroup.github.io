@@ -312,7 +312,7 @@ export function EvidencePage() {
               title={latestTests.length === 0 ? 'No automated tests run yet' : 'No matching tests'}
               body={
                 latestTests.length === 0
-                  ? 'Run automated tests to check AI inventory coverage and security evaluation suites across your controls.'
+                  ? 'Run automated tests to check inventory coverage, model monitoring, guardrails and security evaluation suites across your controls.'
                   : 'Try a different search term.'
               }
               action={

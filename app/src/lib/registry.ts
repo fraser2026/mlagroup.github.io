@@ -30,9 +30,9 @@ export const KIND_LABELS: Record<string, string> = {
 }
 
 export const ASSESS_STATUS_LABELS: Record<string, string> = {
-  submitted: 'Awaiting RegAnchor review',
+  submitted: 'Submitted',
   in_review: 'Under review',
-  controls_issued: 'Controls issued',
+  controls_issued: 'Reviewed',
 }
 
 export const CTRL_STATUS_LABELS: Record<string, string> = {
@@ -182,16 +182,21 @@ export type EvalRun = {
   skipped: number
   categories: Partial<Record<EvalCategory, { passed: number; total: number }>>
   completed_at: string
+  /** Suite id when present (e.g. reganchor_security@v1). */
+  suite?: string | null
+  /** Provenance environment from details.environment when present. */
+  environment?: 'live' | 'simulated' | string | null
 }
 
 export type EvalStatus = 'passed' | 'failed' | 'errored'
 
 const EVAL_CATEGORY_ORDER: EvalCategory[] = ['quality', 'safety', 'performance', 'cost', 'compliance']
 
-/** Worst result wins, like a CI check rollup. */
+/** Worst result wins, like a CI check rollup. Empty totals are not a pass. */
 export function evalStatus(run: EvalRun): EvalStatus {
   if (run.failed > 0) return 'failed'
   if (run.errored > 0) return 'errored'
+  if (run.passed <= 0) return 'errored'
   return 'passed'
 }
 
@@ -359,6 +364,112 @@ export function maturityLabel(score: number | null | undefined) {
   return lvl ? `${lvl.code} ${lvl.label}` : 'Not assessed'
 }
 
+export type RiskBand = 'low' | 'medium' | 'high'
+
+export type InitialRiskSnapshot = {
+  band?: string | null
+  overall_score?: number | null
+  risk_tier?: string | null
+  priority_domains?: Array<{ id?: string; title?: string; score?: number }> | null
+  captured_at?: string | null
+}
+
+const RISK_BAND_LABELS: Record<string, string> = {
+  high: 'High risk',
+  medium: 'Medium risk',
+  low: 'Low risk',
+}
+
+export function labelRiskBand(band?: string | null) {
+  if (!band) return 'Not set'
+  return RISK_BAND_LABELS[band] || band
+}
+
+/** Higher = worse. */
+function riskBandRank(band?: string | null): number {
+  const b = (band || '').toLowerCase()
+  if (b === 'high') return 3
+  if (b === 'medium') return 2
+  if (b === 'low') return 1
+  return 3
+}
+
+function rankToRiskBand(rank: number): RiskBand {
+  if (rank >= 3) return 'high'
+  if (rank >= 2) return 'medium'
+  return 'low'
+}
+
+/**
+ * Floor residual cannot beat from inherent exposure (EU AI Act tier) and
+ * from how far treatment is allowed to move initial risk (at most one band).
+ *
+ * High / unacceptable systems stay High residual even at full control coverage.
+ * Limited stays at least Medium. Evidencing controls is treatment progress, not
+ * a claim that inherent regulatory exposure disappeared.
+ */
+export function residualRiskFloor(
+  riskTier?: string | null,
+  initialBand?: string | null,
+): RiskBand {
+  const tier = (riskTier || '').toLowerCase()
+  let tierFloor: RiskBand = 'medium'
+  if (tier === 'unacceptable' || tier === 'high') tierFloor = 'high'
+  else if (tier === 'limited') tierFloor = 'medium'
+  else if (tier === 'minimal') tierFloor = 'low'
+  else tierFloor = 'medium'
+
+  // Controls can improve residual by at most one band below initial.
+  const initialFloor = rankToRiskBand(Math.max(1, riskBandRank(initialBand) - 1))
+  return riskBandRank(tierFloor) >= riskBandRank(initialFloor) ? tierFloor : initialFloor
+}
+
+/**
+ * Residual risk after treatment.
+ *
+ * `done` / `total` should be control coverage for the asset. Prefer including
+ * assessment-recommended gaps (`would_add`) in `total` so residual cannot look
+ * complete while scoping still says controls are missing.
+ *
+ * Coverage can lower residual toward the floor, never below it, and never above
+ * initial (incomplete controls keep residual at initial rather than inventing a
+ * worse band).
+ */
+export function residualRiskBand(
+  done: number,
+  total: number,
+  fallbackInitial?: string | null,
+  riskTier?: string | null,
+): RiskBand {
+  const initial = (fallbackInitial || 'high').toLowerCase()
+  const initialBand: RiskBand =
+    initial === 'low' || initial === 'medium' ? initial : 'high'
+  const floor = residualRiskFloor(riskTier, initialBand)
+
+  if (!total || total < 1) {
+    return initialBand
+  }
+
+  const p = Math.round((Math.max(0, done) / total) * 100)
+  // Coverage implies how far treatment has moved governance risk.
+  let treated: RiskBand = 'high'
+  if (p >= 70) treated = 'low'
+  else if (p >= 40) treated = 'medium'
+
+  // Worse of (treated, floor), then capped so residual is not worse than initial.
+  const residualRank = Math.min(
+    riskBandRank(initialBand),
+    Math.max(riskBandRank(treated), riskBandRank(floor)),
+  )
+  return rankToRiskBand(residualRank)
+}
+
+export function riskBandTone(band?: string | null) {
+  if (band === 'high') return 'risk' as const
+  if (band === 'low') return 'ok' as const
+  return 'warn' as const
+}
+
 /** Higher number = higher severity. Used for table sort, not display. */
 export function riskSortRank(tier?: string | null) {
   const t = (tier || '').toLowerCase()
@@ -453,6 +564,50 @@ export function labelCtrlStatus(status?: string | null) {
   return CTRL_STATUS_LABELS[status] || status
 }
 
+/** Controls with an automated test that can satisfy the evidence gate when passing. */
+export const AUTOMATED_TEST_CONTROL_NUMBERS = new Set([2, 5, 7, 8, 9])
+
+export function controlHasAutomatedTest(controlNumber?: string | number | null) {
+  if (controlNumber == null || controlNumber === '') return false
+  return AUTOMATED_TEST_CONTROL_NUMBERS.has(Number(controlNumber))
+}
+
+export type ControlTestSnapshot = {
+  status?: string | null
+  fresh_until?: string | null
+  summary?: string | null
+}
+
+/** One short line for lists: how this control is evidenced right now. */
+export function controlEvidenceBasis(
+  controlNumber?: string | number | null,
+  status?: string | null,
+  latestTest?: ControlTestSnapshot | null,
+): string | null {
+  const automated = controlHasAutomatedTest(controlNumber)
+  const done = status === 'implemented' || status === 'verified'
+  const testStatus = latestTest?.status || null
+  const stale =
+    !!latestTest?.fresh_until &&
+    (testStatus === 'pass' || testStatus === 'fail') &&
+    new Date(latestTest.fresh_until).getTime() < Date.now()
+
+  if (automated) {
+    if (testStatus === 'pass' && !stale) {
+      return done ? 'Passing from monitoring' : 'Monitoring test passing'
+    }
+    if (testStatus === 'fail' || testStatus === 'error') {
+      return 'Monitoring test needs attention'
+    }
+    if (testStatus === 'pass' && stale) return 'Monitoring test is stale'
+    if (testStatus === 'inconclusive') return 'Waiting on monitoring data'
+    return 'Checked from monitoring when tested'
+  }
+
+  if (done) return 'Accepted document or exception'
+  return 'Needs a reviewed document'
+}
+
 /** Calendar day YYYY-MM-DD in local time (due_date is date-only). */
 export function localYmd(d = new Date()) {
   const y = d.getFullYear()
@@ -517,6 +672,35 @@ export function formatDueDateLabel(dueDate?: string | null) {
   return `Due ${new Date(y, m - 1, d).toLocaleDateString()}`
 }
 
+/**
+ * Honest catalogue sentences for controls whose stored copy still overclaims.
+ * The database migration carries the same text. The page uses this until that migration is applied.
+ */
+const CONTROL_CLIENT_COPY: Record<
+  number,
+  { description?: string; purpose?: string; taskDescriptions?: Record<number, string> }
+> = {
+  11: {
+    description:
+      'Keep a technical record of how this system works. Architecture, training data, and accuracy benchmarks stay with you when RegAnchor does not hold them.',
+    purpose:
+      'Article 11 technical documentation for providers of high-risk systems. The quality management system is Control 1.',
+  },
+  12: {
+    description:
+      'Trace how this system is used through records you can retrieve. The gateway log is not a model decision log, a human override, or an access record.',
+    taskDescriptions: {
+      1: 'Confirm the logging you can evidence. Decision logs, human overrides, and access records stay with you when the gateway does not hold them.',
+    },
+  },
+}
+
+export function controlClientCopy(controlNumber?: string | number | null) {
+  const n = Number(controlNumber)
+  if (!Number.isFinite(n)) return null
+  return CONTROL_CLIENT_COPY[n] || null
+}
+
 /** Catalogue code, e.g. C5. */
 export function controlCode(controlNumber?: string | number | null, reference?: string | null) {
   if (controlNumber == null || controlNumber === '') return reference || null
@@ -525,12 +709,12 @@ export function controlCode(controlNumber?: string | number | null, reference?: 
   return `C${n}`
 }
 
-/** Portal family label: System Controls / Organisation Controls / Assurance Controls. */
+/** Portal family label: Asset Controls / Organisation Controls / Assurance Controls. */
 export function controlFamilyLabel(controlType?: string | null) {
   const t = (controlType || '').toLowerCase()
   if (t === 'organisation' || t === 'organization') return 'Organisation controls'
   if (t === 'assurance') return 'Assurance controls'
-  if (t === 'system') return 'System controls'
+  if (t === 'system') return 'Asset controls'
   return 'Controls'
 }
 

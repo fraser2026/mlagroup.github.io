@@ -48,10 +48,10 @@ Art. 26 is not owned by a single control. Strong fit is judged per slice:
 | C6 | Art. 13 / 50 / 26(11) | `user_disclosure` / `labelling_notes` on Obligation records; platform attestation; optional links to live disclosure / appeal pages; assessment q3 is context only | `transparency_disclosure` |
 | C7 | Art. 10 + UK GDPR 5/35 | DLP test + data-protection attestation; DPIA dated; bias upload slot | `data_protection` |
 | C8 | Art. 15 monitor + 26(5) operate | Monitoring test + monitoring attestation | `monitoring` |
-| C9 | Art. 15 testing (cyber + robustness) | Fresh compliance-eligible `reganchor_security@v1` run (cyber mandatory; robustness smoke in v1.1) + `eval_suite_freshness` pass + `security_eval` attestation. Accuracy limb points to C8. Simulated / incomplete mandatory never pass. Optional red-team upload — see [C9-SECURITY-EVAL-V1.md](C9-SECURITY-EVAL-V1.md), [ART15-ASSURANCE.md](ART15-ASSURANCE.md) | `security_eval` |
+| C9 | Art. 15 testing (cyber + robustness) | Fresh compliance-eligible `reganchor_security@v1` run (cyber mandatory; robustness smoke in v1.1) + `eval_suite_freshness` pass + `security_eval` attestation. A named lab records the same run through `record-partner-eval`. Accuracy limb points to C8. Simulated, missing mandatory, or undemonstrated lab passes never count. Optional red-team upload. See [C9-SECURITY-EVAL-V1.md](C9-SECURITY-EVAL-V1.md), [ART15-ASSURANCE.md](ART15-ASSURANCE.md) | `security_eval` |
 | C10 | Art. 26(5) incident | Primary map Art. 26(5); open incident from gateway; incident attestation | `incident_record` |
 | C11 | Art. 11 Annex IV | Asset technical record that names what is on file and what is not held. Article 17 stays on C1. Dossier checklist points at the holding control. | `dossier_link` |
-| C12 | Art. 12 + 26(6) | Audit/activity attestation with retention ≥ 6 months | `audit_export` |
+| C12 | Art. 12 + 26(6) | Request-log attestation stating retention against six months, content capture, and what is not held. Log review stays an upload. | `audit_export` |
 
 ## Growth rule
 

@@ -137,6 +137,16 @@
   color: var(--ra-text-2);
 }
 
+.taskAside {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: var(--ra-fw-medium);
+  letter-spacing: -0.01em;
+  line-height: 1.45;
+  color: var(--ra-text-2);
+  max-width: 62ch;
+}
+
 .fieldControl input,
 .fieldControl textarea {
   width: 100%;
@@ -471,6 +481,34 @@
   align-items: start;
   gap: 16px;
   min-width: 0;
+}
+
+.c9SuiteActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.labForm {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ra-line);
+}
+
+.labFields,
+.labChecks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+}
+
+@container (max-width: 640px) {
+  .labFields,
+  .labChecks {
+    grid-template-columns: 1fr;
+  }
 }
 
 .c9SuiteHeading {

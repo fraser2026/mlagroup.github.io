@@ -12,6 +12,35 @@
   animation: raDrawerOverlayIn 180ms var(--ra-ease-out) both;
 }
 
+.overlayLeft {
+  justify-content: flex-start;
+}
+
+/* Companion drawer: panel only — let the primary (right) drawer receive clicks. */
+.overlayClear {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: none;
+  pointer-events: none;
+}
+
+.overlayClear .panelLeft,
+.overlayClear .panel {
+  pointer-events: auto;
+}
+
+@media (min-width: 861px) {
+  .overlayClear {
+    padding: var(--ra-shell-pad-y) 0 var(--ra-shell-pad-y) var(--ra-shell-pad-x);
+    background: transparent;
+  }
+
+  :global([data-theme='dark']) .overlayClear {
+    background: transparent;
+  }
+}
+
 .overlayElevated {
   z-index: 1200;
 }
@@ -61,6 +90,12 @@
   animation: raDrawerPanelIn 200ms var(--ra-ease-out) both;
 }
 
+.panelLeft {
+  border-right: 1px solid var(--ra-border);
+  border-left: 0;
+  animation: raDrawerPanelLeftIn 200ms var(--ra-ease-out) both;
+}
+
 .panelPreview {
   width: min(420px, 100%);
 }
@@ -96,6 +131,17 @@
   .panel {
     border-right: 1px solid var(--ra-border);
     border-radius: var(--ra-radius-control);
+  }
+
+  .panelLeft {
+    border-left: 1px solid var(--ra-border);
+  }
+}
+
+/* Narrow screens: companion takes the sheet; primary stays underneath until closed. */
+@media (max-width: 860px) {
+  .overlayLeft .panelLeft {
+    width: min(100%, 100%);
   }
 }
 
@@ -139,6 +185,28 @@
   }
 }
 
+@keyframes raDrawerPanelLeftIn {
+  from {
+    opacity: 0.96;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes raDrawerPanelLeftOut {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0.96;
+    transform: translateX(-12px);
+  }
+}
+
 @keyframes raDrawerPanelCenterIn {
   from {
     opacity: 0.96;
@@ -170,6 +238,10 @@
   animation: raDrawerPanelOut 180ms var(--ra-ease-out) both;
 }
 
+.panelLeftExit {
+  animation: raDrawerPanelLeftOut 180ms var(--ra-ease-out) both;
+}
+
 .panelCenterExit {
   animation: raDrawerPanelCenterOut 180ms var(--ra-ease-out) both;
 }
@@ -187,7 +259,9 @@
   .panel,
   .panelPreview,
   .panelCenter,
+  .panelLeft,
   .panelExit,
+  .panelLeftExit,
   .panelCenterExit {
     animation: none;
   }
@@ -232,7 +306,7 @@
   margin: 4px 0 0;
   font-size: 13px;
   font-weight: 400;
-  color: var(--ra-text-3);
+  color: var(--ra-text-2);
   line-height: 1.4;
 }
 

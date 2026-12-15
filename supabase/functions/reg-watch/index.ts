@@ -1,8 +1,9 @@
 /**
  * RegAnchor — registry watcher
- * Re-reads watched requirements from their official source and hashes the main text of watched
- * guidance pages, then records differences for MLA admin review (reg_watch_record).
- * Use {"dry": true} to compare hashes with the registry without recording anything.
+ * Re-reads watched requirements (CELLAR / legislation.gov.uk), guidance pages, EU consolidated
+ * CELEX versions (SPARQL), UK unapplied-effects Atom feeds, and selected regulator RSS feeds,
+ * then records differences for MLA admin review (reg_watch_record).
+ * Use {"dry": true} to compare fingerprints with the registry without recording anything.
  *
  * Auth: Vault-held cron secret (scheduled), service role, or an MLA admin JWT ("Run check now").
  */

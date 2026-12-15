@@ -57,6 +57,13 @@ function reviewTone(s: Review) {
   return 'neutral' as const
 }
 
+function isPlatformAttestation(row: { description?: string | null; file_name?: string | null }) {
+  return Boolean(
+    (row.description || '').startsWith('Platform attestation:') ||
+      (row.file_name || '').startsWith('attestation-'),
+  )
+}
+
 export function EvidenceReviewPage() {
   usePageChrome({ title: 'Evidence review', breadcrumbs: [{ label: 'Clients' }, { label: 'Evidence review' }] })
   const { user } = useMlaAuth()
@@ -211,7 +218,7 @@ export function EvidenceReviewPage() {
     <PageFrame>
       <PageHeader
         title="Evidence review"
-        description="Files clients upload against controls. Accept them, or request a change with a note. The client sees the outcome on the control and in their notifications."
+        description="Manual uploads need Accept or Changes requested. Platform attestations are auto-accepted when filed and still listed under Accepted for audit. The client sees the outcome on the control and in notifications."
       />
       {error ? <Notice tone="risk">{error}</Notice> : null}
       {notice && !error ? <Notice tone="quiet">{notice}</Notice> : null}
@@ -257,6 +264,7 @@ export function EvidenceReviewPage() {
               meta={
                 <div className={styles.rowMeta}>
                   <span className={styles.when}>{fmtWhen(r.uploaded_at)}</span>
+                  {isPlatformAttestation(r) ? <StatusLabel tone="info">Platform</StatusLabel> : null}
                   <StatusLabel tone={reviewTone(r.review_status)}>{REVIEW_LABEL[r.review_status]}</StatusLabel>
                 </div>
               }
@@ -275,7 +283,7 @@ export function EvidenceReviewPage() {
         }
         onClose={() => setOpenId(null)}
         footer={
-          current ? (
+          current && !isPlatformAttestation(current) ? (
             <>
               <Button
                 variant="ghost"
@@ -300,7 +308,12 @@ export function EvidenceReviewPage() {
       >
         {current ? (
           <div className={styles.detail}>
-            {selfReview ? (
+            {isPlatformAttestation(current) ? (
+              <Notice tone="quiet">
+                Platform attestation. Auto-accepted when filed; listed here for audit. Manual Accept is not required.
+              </Notice>
+            ) : null}
+            {selfReview && !isPlatformAttestation(current) ? (
               <Notice tone="quiet">You uploaded this file. Another RegAnchor reviewer must accept it or request changes.</Notice>
             ) : null}
             <div className={styles.fileRow}>

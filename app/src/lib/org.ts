@@ -98,6 +98,7 @@ export type Organisation = {
   stripe_customer_id?: string | null
   stripe_subscription_id?: string | null
   created_by?: string | null
+  is_demo?: boolean | null
 }
 
 export type ProfileRow = {

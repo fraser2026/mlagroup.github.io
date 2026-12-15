@@ -37,6 +37,113 @@ body.ra-report{min-height:100%}
 .ra-report.sys-report .report-footer,
 .ra-report.sys-report .report-footer p,
 .ra-report.sys-report .report-footer strong{font-size:12px!important;line-height:1.55!important}
+/*
+  Score hero shares the same 4-column track as .report-meta above.
+  Risk rail sits in column 4 (Assessment Date). Its left hairline continues
+  that date cell’s left rule; 16px inset matches .meta-cell padding.
+  Do not reuse .meta-cell in the rail (those styles add cell borders).
+*/
+.ra-report.sys-report .score-hero{
+  display:grid;
+  grid-template-columns:repeat(4, minmax(0, 1fr));
+  column-gap:0;
+  align-items:center;
+}
+.ra-report.sys-report .score-lead{
+  grid-column:1 / 4;
+  display:flex;
+  align-items:center;
+  gap:28px;
+  min-width:0;
+  padding-right:16px;
+}
+.ra-report.sys-report .score-info{
+  display:contents;
+  max-width:none;
+}
+.ra-report.sys-report .score-copy{
+  min-width:0;
+  max-width:38ch;
+}
+.ra-report.sys-report .score-copy h3{
+  font-weight:500;
+  letter-spacing:-0.02em;
+  margin:0 0 8px;
+}
+.ra-report.sys-report .score-copy p{
+  margin:0;
+  max-width:none;
+  font-size:0.84rem;
+  font-weight:500;
+  letter-spacing:-0.01em;
+  line-height:1.5;
+  color:var(--rpt-body, #425466);
+}
+.ra-report.sys-report .score-risk-rail{
+  grid-column:4;
+  display:grid;
+  gap:14px;
+  align-content:start;
+  justify-self:stretch;
+  margin:0;
+  /* Same horizontal inset as .meta-cell (14px 16px) so text lines up with the date */
+  padding:0 16px;
+  border:none;
+  border-left:1px solid var(--rpt-line, #E3E8EE);
+  background:transparent;
+  box-shadow:none;
+}
+.ra-report.sys-report .score-risk-item{
+  margin:0;
+  padding:0;
+  border:none;
+  min-width:0;
+}
+.ra-report.sys-report .score-risk-label{
+  display:block;
+  font-size:0.75rem;
+  font-weight:500;
+  letter-spacing:-0.01em;
+  color:var(--rpt-muted, #697386);
+  margin:0 0 4px;
+}
+.ra-report.sys-report .score-risk-val{
+  font-size:0.9rem;
+  font-weight:500;
+  letter-spacing:-0.01em;
+  line-height:1.35;
+  color:var(--rpt-ink, #0A0E14);
+}
+.ra-report.sys-report .score-risk-hint{
+  margin:0;
+  padding:0;
+  border:none;
+  font-size:0.84rem;
+  font-weight:500;
+  letter-spacing:-0.01em;
+  color:var(--rpt-muted, #697386);
+  line-height:1.4;
+  font-variant-numeric:tabular-nums;
+}
+.ra-report.sys-report .score-risk-rail .is-ok{color:var(--ra-ok,#0F766E)}
+.ra-report.sys-report .score-risk-rail .is-warn{color:var(--ra-warn,#B45309)}
+.ra-report.sys-report .score-risk-rail .is-risk{color:var(--ra-risk,#C8102E)}
+@media (max-width:900px){
+  .ra-report.sys-report .score-hero{grid-template-columns:1fr}
+  .ra-report.sys-report .score-lead{
+    grid-column:1;
+    padding-right:0;
+  }
+  .ra-report.sys-report .score-risk-rail{
+    grid-column:1;
+    padding:16px 0 0;
+    border-left:none;
+    border-top:1px solid var(--rpt-line, #E3E8EE);
+    grid-template-columns:1fr 1fr;
+    column-gap:24px;
+  }
+  .ra-report.sys-report .score-risk-hint{grid-column:1 / -1}
+}
 </style>
 </head>
 <body class="ra-report sys-report">
@@ -85,24 +192,67 @@ const BAND_DESC={
 };
 const TIER_L={unacceptable:'Unacceptable',high:'High',limited:'Limited',minimal:'Minimal'};
 
-const REG_MAP={
-  s1:{articles:['EU AI Act Annex III: Risk classification','EU AI Act Article 6: Classification rules for high-risk systems'],desc:'This section establishes the system\u2019s risk tier and regulatory scope under the EU AI Act.'},
-  s2:{articles:['UK GDPR Article 5: Data processing principles','UK GDPR Article 6: Lawful basis','UK GDPR Article 35: DPIA requirement','EU AI Act Article 10: Data governance'],desc:'Data governance obligations apply to any AI system processing personal data.'},
-  s3:{articles:['EU AI Act Article 13: Transparency obligations','EU AI Act Article 50: AI interaction disclosure','UK GDPR Articles 22A to 22D: Automated decision-making'],desc:'Transparency requirements ensure individuals understand when and how AI affects them.'},
-  s4:{articles:['EU AI Act Article 14: Human oversight measures'],desc:'Human oversight is a core requirement for high-risk AI systems under the EU AI Act.'},
-  s5:{articles:['EU AI Act Article 15: Accuracy, robustness, cybersecurity'],desc:'AI systems must be resilient against adversarial threats and perform reliably throughout their lifecycle.'},
-  s6:{articles:['EU AI Act Article 9: Risk management system','EU AI Act Article 11: Technical documentation','EU AI Act Article 17: Quality management'],desc:'Accountability and documentation requirements form the basis of regulatory compliance evidence.'},
-  s7:{articles:['EU AI Act Article 26: Obligations of deployers'],desc:'Deployers of third-party AI systems carry specific obligations for oversight, monitoring, and transparency.'}
+/** Per-article copy (never reuse one blurb across different obligations). */
+const ARTICLES={
+  annex_iii:{title:'EU AI Act Annex III: High-risk use cases',desc:'Lists use cases that are high-risk when the classification rules in Article 6 are met.'},
+  art6:{title:'EU AI Act Article 6: Classification rules for high-risk systems',desc:'Sets when an Annex III use is treated as high-risk and which obligations then apply.'},
+  uk5:{title:'UK GDPR Article 5: Data processing principles',desc:'Lawfulness, purpose limitation, data minimisation and accuracy for personal data used by the system.'},
+  uk6:{title:'UK GDPR Article 6: Lawful basis',desc:'Requires a documented lawful basis before personal data is processed for this AI use.'},
+  uk35:{title:'UK GDPR Article 35: DPIA requirement',desc:'A data protection impact assessment is required where processing is likely high risk to individuals.'},
+  art10:{title:'EU AI Act Article 10: Data governance',desc:'Training and input data for high-risk systems must meet quality, relevance and bias-control expectations.'},
+  art13:{title:'EU AI Act Article 13: Transparency for high-risk systems',desc:'Operators and users of high-risk systems need information that makes the system\u2019s operation understandable.'},
+  art50:{title:'EU AI Act Article 50: AI interaction disclosure',desc:'People must be informed when they are interacting with AI, unless it is obvious from the context.'},
+  uk22:{title:'UK GDPR Articles 22A to 22D: Automated decision-making',desc:'Additional safeguards where solely automated decisions produce legal or similarly significant effects.'},
+  art14:{title:'EU AI Act Article 14: Human oversight',desc:'High-risk systems need effective human oversight so outputs can be interpreted, overridden or stopped.'},
+  art15:{title:'EU AI Act Article 15: Accuracy, robustness and cybersecurity',desc:'Systems must perform as intended, resist misuse, and stay resilient across their lifecycle.'},
+  art9:{title:'EU AI Act Article 9: Risk management system',desc:'A continuous risk management process for high-risk systems, including residual risk acceptance.'},
+  art11:{title:'EU AI Act Article 11: Technical documentation',desc:'Technical documentation must be kept so conformity and safe operation can be demonstrated.'},
+  art17:{title:'EU AI Act Article 17: Quality management',desc:'Providers of high-risk systems need a quality management system covering design, data and post-market monitoring.'},
+  art26:{title:'EU AI Act Article 26: Obligations of deployers',desc:'Deployers must use the system as intended, assign oversight, monitor operation, and keep required records.'}
 };
 
+const SECTION_ARTICLES={
+  s1:['annex_iii','art6'],
+  s2:['uk5','uk6','uk35','art10'],
+  s3:['art13','art50','uk22'],
+  s4:['art14'],
+  s5:['art15'],
+  s6:['art9','art11','art17'],
+  s7:['art26']
+};
+
+/** Next steps tied to RegAnchor control spine where possible. */
 const RECS_BY_SECTION={
-  s1:['Review the system\u2019s classification against EU AI Act Annex III criteria and document the rationale','Conduct a formal impact assessment to quantify the system\u2019s effect on individuals'],
-  s2:['Document the lawful basis for all personal data processing under UK GDPR Article 6','Implement systematic data quality monitoring with defined metrics and review schedules','Conduct or update a Data Protection Impact Assessment (DPIA) for this system'],
-  s3:['Implement clear AI disclosure at the point of user interaction','Establish and document an explanation methodology for AI-driven outputs','Deploy comprehensive input/output logging with defined retention periods'],
-  s4:['Define and document mandatory human review protocols for high-impact outputs','Establish a formal override process with records and escalation paths','Implement oversight effectiveness monitoring with defined metrics'],
-  s5:['Conduct AI-specific adversarial security testing (prompt injection, data poisoning)','Implement automated performance monitoring with drift detection thresholds','Document an AI-specific incident response procedure with defined scenarios'],
-  s6:['Appoint a named system owner with documented responsibilities and reporting line','Create and maintain comprehensive technical documentation for this system','Establish audit-ready decision logs with defined retention periods'],
-  s7:['Review vendor contracts for AI-specific governance, data handling, and liability provisions','Request model cards or transparency reports from the AI provider','Implement change management processes that cover third-party model updates']
+  s1:[
+    {text:'Document the EU AI Act risk-tier rationale on this asset (Control 4).',ctrl:'C4'},
+    {text:'Confirm Annex III categories in scoping facts match how the system is actually used.',ctrl:null}
+  ],
+  s2:[
+    {text:'Record lawful basis and DPIA date on Obligation records, then file evidence under Control 7.',ctrl:'C7'},
+    {text:'Run or refresh the Control 7 data-governance test once gateway guardrails are live.',ctrl:'C7'},
+    {text:'Complete or update a DPIA where personal data processing is likely high risk.',ctrl:null}
+  ],
+  s3:[
+    {text:'Publish user-facing AI disclosure and store the wording on Obligation records (Control 6).',ctrl:'C6'},
+    {text:'Keep gateway audit logs retained so interaction and output trails can be evidenced (Control 12).',ctrl:'C12'}
+  ],
+  s4:[
+    {text:'Define human review and pause/override paths; evidence them under Control 5.',ctrl:'C5'},
+    {text:'Record the accountable overseer on the asset and keep a pause log when gateway stops are used.',ctrl:'C5'}
+  ],
+  s5:[
+    {text:'Run Control 8 model-monitoring tests against live gateway traffic.',ctrl:'C8'},
+    {text:'Schedule Control 9 security evaluations and keep the latest suite on Evidence.',ctrl:'C9'},
+    {text:'Open Control 10 incidents from gateway blocks when harm or serious misuse is suspected.',ctrl:'C10'}
+  ],
+  s6:[
+    {text:'Keep named owners current on the asset and file documentation under Control 11.',ctrl:'C11'},
+    {text:'Use Control 12 audit logging so decision and access trails stay exportable.',ctrl:'C12'}
+  ],
+  s7:[
+    {text:'Capture provider instructions for use on Obligation records and link vendor evidence to Control 3.',ctrl:'C3'},
+    {text:'Track provider model or policy changes before they reach production traffic.',ctrl:null}
+  ]
 };
 
 function domainRisk(pct){
@@ -133,21 +283,19 @@ function animateScoreRing(root,score){
   const target=Math.max(0,Math.min(100,Number(score)||0));
   const endOffset=circ-(circ*(target/100));
   const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
+  // Always stamp the final score first so print / slow JS never leave a false 0%.
+  if(num)num.textContent=Math.round(target)+'%';
   fill.style.strokeDasharray=String(circ);
-  fill.style.strokeDashoffset=String(circ);
-  if(num)num.textContent='0%';
-
+  fill.setAttribute('data-final-offset',String(endOffset));
   if(reduce){
     fill.style.strokeDashoffset=String(endOffset);
-    if(num)num.textContent=Math.round(target)+'%';
     return;
   }
-
+  fill.style.strokeDashoffset=String(circ);
+  if(num)num.textContent='0%';
   requestAnimationFrame(function(){
     fill.style.strokeDashoffset=String(endOffset);
   });
-
   const start=performance.now();
   const duration=1400;
   const ease=function(t){return 1-Math.pow(1-t,3)};
@@ -169,13 +317,13 @@ function animateDomainRows(root){
     const fill=row.querySelector('.domain-fill');
     const pctEl=row.querySelector('.domain-pct');
     if(!fill||!pctEl)return;
-    fill.style.width='0%';
-    pctEl.textContent='0%';
+    pctEl.textContent=Math.round(target)+'%';
     if(reduce){
       fill.style.width=target+'%';
-      pctEl.textContent=Math.round(target)+'%';
       return;
     }
+    fill.style.width='0%';
+    pctEl.textContent='0%';
     setTimeout(function(){
       fill.style.transition='width 1.4s cubic-bezier(0.22, 1, 0.36, 1)';
       fill.style.width=target+'%';
@@ -191,6 +339,87 @@ function animateDomainRows(root){
       requestAnimationFrame(tick);
     },120+i*90);
   });
+}
+
+function answerScore(responses,qid){
+  if(!responses||typeof responses!=='object')return null;
+  var v=responses[qid];
+  return typeof v==='number'?v:null;
+}
+
+/** Engage obligations from scoping + answers, not every section blindly. */
+function buildEngagedRegs(a,sys){
+  var responses=a.responses||{};
+  var facts=(sys&&sys.scoping_facts&&typeof sys.scoping_facts==='object')?sys.scoping_facts:{};
+  var roles=Array.isArray(facts.roles)?facts.roles:[];
+  var annex=Array.isArray(facts.annex_iii)?facts.annex_iii:[];
+  var personal=!!facts.personal_data||answerScore(responses,'q2_1')===2||answerScore(responses,'q2_1')===1;
+  var special=!!facts.special_category_data||answerScore(responses,'q2_1')===1;
+  var customer=!!facts.customer_facing||answerScore(responses,'q1_2')===1||answerScore(responses,'q1_2')===0;
+  var significant=!!facts.significant_automated_decision||answerScore(responses,'q1_3')===0||answerScore(responses,'q1_3')===1;
+  var hybridOrThird=answerScore(responses,'q7_1')===2||answerScore(responses,'q7_1')===1;
+  var tier=(sys&&sys.risk_tier)||'';
+  var highish=tier==='high'||tier==='unacceptable'||annex.length>0||answerScore(responses,'q1_1')===0||answerScore(responses,'q1_1')===1;
+  var keys=[];
+  keys.push('annex_iii','art6');
+  if(personal||special){keys.push('uk5','uk6'); if(special||significant||highish)keys.push('uk35'); if(highish)keys.push('art10')}
+  if(customer)keys.push('art50');
+  if(highish)keys.push('art13');
+  if(significant)keys.push('uk22');
+  if(highish||significant)keys.push('art14');
+  keys.push('art15');
+  if(highish)keys.push('art9','art11','art17');
+  if(roles.indexOf('deployer')>=0||hybridOrThird||!roles.length)keys.push('art26');
+  var seen={};
+  return keys.filter(function(k){if(seen[k]||!ARTICLES[k])return false;seen[k]=true;return true})
+    .map(function(k){return ARTICLES[k]});
+}
+
+function buildRecs(ss){
+  var recs=[];
+  Object.keys(SECTION_ARTICLES).forEach(function(id){
+    var d=ss[id];
+    if(!d||Number(d.score)>=70||!RECS_BY_SECTION[id])return;
+    RECS_BY_SECTION[id].forEach(function(r){
+      if(recs.length>=8)return;
+      if(r&&r.text)recs.push(r.text);
+    });
+  });
+  return recs;
+}
+
+function riskBandRank(band){
+  var b=String(band||'').toLowerCase();
+  if(b==='high')return 3;
+  if(b==='medium')return 2;
+  if(b==='low')return 1;
+  return 3;
+}
+function rankToRiskBand(rank){
+  if(rank>=3)return 'high';
+  if(rank>=2)return 'medium';
+  return 'low';
+}
+function residualRiskFloor(riskTier,initialBand){
+  var tier=String(riskTier||'').toLowerCase();
+  var tierFloor='medium';
+  if(tier==='unacceptable'||tier==='high')tierFloor='high';
+  else if(tier==='limited')tierFloor='medium';
+  else if(tier==='minimal')tierFloor='low';
+  var initialFloor=rankToRiskBand(Math.max(1,riskBandRank(initialBand)-1));
+  return riskBandRank(tierFloor)>=riskBandRank(initialFloor)?tierFloor:initialFloor;
+}
+/** Coverage can lower residual toward a floor from EU tier + initial; never below the floor. */
+function residualFromControls(done,total,initialBand,riskTier){
+  var initial=String(initialBand||'high').toLowerCase();
+  var initialB=(initial==='low'||initial==='medium')?initial:'high';
+  var floor=residualRiskFloor(riskTier,initialB);
+  if(!total||total<1)return initialB;
+  var p=Math.round((Math.max(0,done)/total)*100);
+  var treated='high';
+  if(p>=70)treated='low';
+  else if(p>=40)treated='medium';
+  return rankToRiskBand(Math.min(riskBandRank(initialB),Math.max(riskBandRank(treated),riskBandRank(floor))));
 }
 
 async function init(){
@@ -210,49 +439,52 @@ async function init(){
   const{data:sys}=await sb.from('ai_systems').select('*').eq('id',assess.system_id).single();
   const{data:org}=await sb.from('organisations').select('name').eq('id',assess.org_id).single();
   const{data:profile}=await sb.from('profiles').select('full_name').eq('id',assess.requested_by).single();
+  let ctrlDone=0,ctrlTotal=0;
+  if(assess.system_id&&assess.org_id){
+    const{data:sysCtrl}=await sb.from('control_assignments').select('id,status').eq('org_id',assess.org_id).eq('system_id',assess.system_id);
+    const{data:orgCtrl}=await sb.from('control_assignments').select('id,status').eq('org_id',assess.org_id).is('system_id',null);
+    const all=[].concat(sysCtrl||[],orgCtrl||[]);
+    ctrlTotal=all.length;
+    ctrlDone=all.filter(function(r){return r.status==='implemented'||r.status==='verified'}).length;
+  }
 
   setReportBack(assess.system_id||(sys&&sys.id)||'');
-  renderReport(assess,sys||{},org||{},profile||{});
+  renderReport(assess,sys||{},org||{},profile||{},{done:ctrlDone,total:ctrlTotal});
   bindScrollProgress();
 }
 
-function renderReport(a,sys,org,profile){
-  const band=a.risk_band||'medium';
+function renderReport(a,sys,org,profile,ctrlPosture){
+  const band=a.risk_band||((a.initial_risk&&a.initial_risk.band)||'medium');
   const score=Math.max(0,Math.min(100,Number(a.overall_score)||0));
   const ss=a.section_scores||{};
   const tv=a.tier_validation;
   const today=new Date(a.requested_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
   const bandCls=BAND_CLS[band]||'is-warn';
   const circ=2*Math.PI*48;
+  const residual=residualFromControls(ctrlPosture&&ctrlPosture.done,ctrlPosture&&ctrlPosture.total,band,sys&&sys.risk_tier);
+  const residualCls=BAND_CLS[residual]||'is-warn';
+  const ctrlDone=(ctrlPosture&&ctrlPosture.done)||0;
+  const ctrlTotal=(ctrlPosture&&ctrlPosture.total)||0;
 
   const flags=[];
-  Object.entries(ss).forEach(([id,d])=>{
-    if(d.score<40){
-      const rm=REG_MAP[id];
-      flags.push({section:d.title,score:d.score,regulatory:rm?rm.articles[0]:''});
+  Object.entries(ss).forEach(function([id,d]){
+    if(Number(d.score)<40){
+      const keys=SECTION_ARTICLES[id]||[];
+      const first=keys[0]&&ARTICLES[keys[0]]?ARTICLES[keys[0]].title:'';
+      flags.push({section:d.title,score:d.score,regulatory:first});
     }
   });
 
-  const recs=[];
-  Object.entries(ss).forEach(([id,d])=>{
-    if(d.score<70&&RECS_BY_SECTION[id]){
-      RECS_BY_SECTION[id].forEach(r=>{if(recs.length<8)recs.push(r)});
-    }
-  });
+  const recs=buildRecs(ss);
+  const engagedRegs=buildEngagedRegs(a,sys);
 
-  const engagedRegs=[];
-  Object.entries(ss).forEach(([id,d])=>{
-    const rm=REG_MAP[id];
-    if(rm)rm.articles.forEach(art=>{engagedRegs.push({title:art,desc:rm.desc})});
-  });
-
-  const domainRows=Object.entries(ss).map(([id,d])=>{
+  const domainRows=Object.entries(ss).map(function([id,d]){
     const pct=Math.max(0,Math.min(100,Number(d.score)||0));
     const risk=domainRisk(pct);
     return '<div class="domain-row" data-pct="'+pct+'">'+
       '<span class="domain-name">'+esc(d.title||id)+'</span>'+
-      '<div class="domain-bar"><div class="domain-fill"></div></div>'+
-      '<span class="domain-pct">0%</span>'+
+      '<div class="domain-bar"><div class="domain-fill" style="width:'+pct+'%"></div></div>'+
+      '<span class="domain-pct">'+Math.round(pct)+'%</span>'+
       '<span class="rbadge '+risk.cls+'">'+risk.lbl+'</span>'+
     '</div>';
   }).join('');
@@ -263,68 +495,83 @@ function renderReport(a,sys,org,profile){
       '<div class="report-badge badge-'+band+' '+bandCls+'"><span class="badge-dot"></span>'+esc(BAND_L[band]||band)+'</div>'+
       '<div class="report-sublabel">AI System Governance Report · Prepared by RegAnchor</div>'+
       '<div class="report-sys-name">'+esc(sys.name||'AI System')+'</div>'+
-      '<div class="report-desc">'+esc(sys.description||'This report presents findings of the AI system governance assessment, evaluating maturity across 7 governance domains and mapping regulatory exposure.')+'</div>'+
+      '<div class="report-desc">Governance maturity across seven domains, initial and residual risk, and the regulatory obligations engaged by this system\u2019s scoping and answers.</div>'+
       '<div class="report-meta">'+
         '<div class="meta-cell"><div class="meta-label">Organisation</div><div class="meta-val">'+esc(org.name||'Not set')+'</div></div>'+
         '<div class="meta-cell"><div class="meta-label">System Owner</div><div class="meta-val">'+esc(sys.system_owner||'Not set')+'</div></div>'+
-        '<div class="meta-cell"><div class="meta-label">Risk Tier</div><div class="meta-val">'+(sys.risk_tier?esc(TIER_L[sys.risk_tier]||sys.risk_tier):'Unclassified')+'</div></div>'+
+        '<div class="meta-cell"><div class="meta-label">EU risk tier</div><div class="meta-val">'+(sys.risk_tier?esc(TIER_L[sys.risk_tier]||sys.risk_tier):'Unclassified')+'</div></div>'+
         '<div class="meta-cell"><div class="meta-label">Assessment Date</div><div class="meta-val">'+esc(today)+'</div></div>'+
       '</div>'+
     '</div>'+
 
     '<div class="score-hero">'+
-      '<div class="score-ring">'+
-        '<svg viewBox="0 0 120 120" aria-hidden="true">'+
-          '<circle class="score-ring-bg" cx="60" cy="60" r="48"/>'+
-          '<circle class="score-ring-fill" cx="60" cy="60" r="48" stroke-dasharray="'+circ+'" stroke-dashoffset="'+circ+'"/>'+
-        '</svg>'+
-        '<div class="score-center">'+
-          '<div class="score-center-num">0%</div>'+
-          '<div class="score-center-label">Score</div>'+
+      '<div class="score-lead">'+
+        '<div class="score-ring">'+
+          '<svg viewBox="0 0 120 120" aria-hidden="true">'+
+            '<circle class="score-ring-bg" cx="60" cy="60" r="48"/>'+
+            '<circle class="score-ring-fill" cx="60" cy="60" r="48" stroke-dasharray="'+circ+'" stroke-dashoffset="'+circ+'"/>'+
+          '</svg>'+
+          '<div class="score-center">'+
+            '<div class="score-center-num">'+Math.round(score)+'%</div>'+
+            '<div class="score-center-label">Maturity</div>'+
+          '</div>'+
+        '</div>'+
+        '<div class="score-copy">'+
+          '<h3>'+esc(BAND_L[band]||band)+'</h3>'+
+          '<p>'+esc(BAND_DESC[band]||'')+' Maturity is governance posture, not the EU AI Act risk tier above.</p>'+
         '</div>'+
       '</div>'+
-      '<div class="score-info">'+
-        '<h3>'+esc(BAND_L[band]||band)+'</h3>'+
-        '<p>'+esc(BAND_DESC[band]||'')+'</p>'+
-      '</div>'+
+      '<aside class="score-risk-rail" aria-label="Initial and residual risk">'+
+        '<div class="score-risk-item"><div class="score-risk-label">Initial risk</div><div class="score-risk-val"><span class="'+bandCls+'">'+esc(BAND_L[band]||band)+'</span></div></div>'+
+        '<div class="score-risk-item"><div class="score-risk-label">Residual risk</div><div class="score-risk-val"><span class="'+residualCls+'">'+esc(BAND_L[residual]||residual)+'</span></div></div>'+
+        '<div class="score-risk-hint">'+esc(ctrlTotal?(ctrlDone+' of '+ctrlTotal+' controls implemented'):'No controls on this asset yet')+'</div>'+
+      '</aside>'+
     '</div>'+
 
     (tv&&tv.mismatch
-      ? '<div class="tier-alert"><div class="tier-alert-title">Risk Tier Mismatch Detected</div><div class="tier-alert-body">'+esc(tv.message||'Assessment responses suggest this system may require a higher risk classification than currently assigned. RegAnchor recommends reviewing the classification against EU AI Act Annex III criteria.')+'</div></div>'
+      ? '<div class="tier-alert"><div class="tier-alert-title">Risk tier mismatch</div><div class="tier-alert-body">'+esc(tv.message||'Assessment responses suggest this system may need a higher EU AI Act risk classification than currently assigned. Review Annex III and update the asset tier.')+'</div></div>'
       : '')+
 
     '<div class="rpt-card">'+
-      '<div class="rpt-card-title">Governance Maturity by Domain</div>'+
-      '<p class="rpt-lede">Domain scores reflect governance maturity across the assessed areas.</p>'+
+      '<div class="rpt-card-title">Governance maturity by domain</div>'+
+      '<p class="rpt-lede">Higher scores mean stronger operating maturity. Domain risk labels are maturity bands, separate from EU risk tier.</p>'+
       (domainRows||'<p class="rpt-lede">No domain scores available for this assessment.</p>')+
     '</div>'+
 
     (flags.length
       ? '<div class="rpt-card">'+
-          '<div class="rpt-card-title">Priority Governance Gaps</div>'+
-          '<p class="rpt-lede">Domains scored below 40% that require immediate attention.</p>'+
-          flags.map(f=>'<div class="flag-item"><div class="flag-icon">!</div><div><div class="flag-text"><strong>'+esc(f.section)+'</strong> scored '+f.score+'%, significantly below the minimum governance threshold.</div><div class="flag-reg">'+esc(f.regulatory)+'</div></div></div>').join('')+
+          '<div class="rpt-card-title">Priority governance gaps</div>'+
+          '<p class="rpt-lede">Domains scored below 40% that need attention before residual risk can fall.</p>'+
+          flags.map(function(f){return '<div class="flag-item"><div class="flag-icon">!</div><div><div class="flag-text"><strong>'+esc(f.section)+'</strong> scored '+f.score+'%.</div><div class="flag-reg">'+esc(f.regulatory)+'</div></div></div>'}).join('')+
         '</div>'
       : '')+
 
     '<div class="rpt-card">'+
-      '<div class="rpt-card-title">Regulatory Obligations Engaged</div>'+
-      '<p class="rpt-lede">Regulatory articles engaged by this AI system based on assessment responses.</p>'+
-      engagedRegs.slice(0,10).map(r=>'<div class="reg-item"><div><div class="reg-title">'+esc(r.title)+'</div><div class="reg-desc">'+esc(r.desc)+'</div></div></div>').join('')+
+      '<div class="rpt-card-title">Regulatory obligations engaged</div>'+
+      '<p class="rpt-lede">Articles engaged from this system\u2019s scoping facts and assessment answers, not a generic checklist.</p>'+
+      (engagedRegs.length
+        ? engagedRegs.map(function(r){return '<div class="reg-item"><div><div class="reg-title">'+esc(r.title)+'</div><div class="reg-desc">'+esc(r.desc)+'</div></div></div>'}).join('')
+        : '<p class="rpt-lede">No specific articles engaged from the recorded facts.</p>')+
     '</div>'+
 
     (recs.length
       ? '<div class="rpt-card">'+
-          '<div class="rpt-card-title">Recommended Next Steps</div>'+
-          '<p class="rpt-lede">Actions prioritised by regulatory significance.</p>'+
-          recs.map((r,i)=>'<div class="step-item"><div class="step-num">'+(i+1)+'</div><div class="step-text">'+esc(r)+'</div></div>').join('')+
+          '<div class="rpt-card-title">Recommended next steps</div>'+
+          '<p class="rpt-lede">Prioritised by weaker maturity domains and linked to RegAnchor controls where they apply.</p>'+
+          recs.map(function(r,i){return '<div class="step-item"><div class="step-num">'+(i+1)+'</div><div class="step-text">'+esc(r)+'</div></div>'}).join('')+
         '</div>'
       : '')+
 
+    '<div class="rpt-card">'+
+      '<div class="rpt-card-title">Operate in RegAnchor</div>'+
+      '<p class="rpt-lede">Confirm scoping on Overview, add required controls, then evidence them on Controls and Evidence. Residual risk on the Assessment tab tracks coverage.</p>'+
+      '<p class="step-text"><a href="'+appHome('/registry/'+encodeURIComponent(sys.id||a.system_id||'')+'?tab=controls')+'">Open Controls for this asset</a></p>'+
+    '</div>'+
+
     '<div class="report-footer">'+
       '<p><strong>RegAnchor</strong> is the trading name of MLA Group Ltd<br>'+
-      'AI Governance and Risk Consultancy<br><br>'+
-      'This report represents a structured assessment of the governance position of the named AI system at a single point in time. It does not constitute legal advice, regulatory certification, or audit opinion. Assessment version '+esc(a.questionnaire_version||'1.0.0')+'. Report generated '+esc(today)+'. Submitted by '+esc(profile.full_name||'Unknown')+'.</p>'+
+      'AI governance platform<br><br>'+
+      'This report is a structured assessment of the named AI system at a single point in time. It does not constitute legal advice, regulatory certification, or an audit opinion. Assessment version '+esc(a.questionnaire_version||'1.0.0')+'. Report generated '+esc(today)+'. Submitted by '+esc(profile.full_name||'Unknown')+'.</p>'+
     '</div>';
 
   document.title=(sys.name||'AI System')+' · Governance Report | RegAnchor';

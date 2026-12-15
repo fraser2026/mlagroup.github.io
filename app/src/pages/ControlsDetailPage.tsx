@@ -21,7 +21,7 @@ import {
 import type { ToastItem } from '../ui'
 import { usePageChrome } from '../ui/shellChrome'
 import { useAuth } from '../auth/AuthProvider'
-import { personDisplayName, personPickerLabel } from '../lib/accountLabel'
+import { personDisplayName, personPickerLabel, type PersonName } from '../lib/accountLabel'
 import { actorName, writeAuditLog } from '../lib/audit'
 import { EdgeError, invokeEdge } from '../lib/edge'
 import {
@@ -41,6 +41,7 @@ import {
 import { RequestDrawer } from './GatewayActivity'
 import { guardrailLabel } from '../lib/guardrails'
 import {
+  controlClientCopy,
   controlCode,
   controlHasAutomatedTest,
   evalStatus,
@@ -59,8 +60,8 @@ import {
   evalFreshnessTone,
   outcomeTone,
   parseEvalRunRow,
+  PARTNER_FORM_CHECKS,
   robustnessSmokePassed,
-  runLooksComplianceEligible,
   type SecurityEvalRun,
 } from '../lib/securityEval'
 import {
@@ -102,7 +103,6 @@ function isoDateOnly(iso?: string | null) {
 function mergeC1AutoResponses(
   current: Record<string, string>,
   policy: C1PolicyState | null,
-  c4Satisfied: boolean,
 ): { next: Record<string, string>; changed: boolean } {
   const next = { ...current }
   let changed = false
@@ -110,10 +110,7 @@ function mergeC1AutoResponses(
     next.task_1 = 'done'
     changed = true
   }
-  if (c4Satisfied && next.task_3 !== 'done') {
-    next.task_3 = 'done'
-    changed = true
-  }
+  // Task 3 is the risk-management approach. Classification on Control 4 does not complete it.
   if (policy?.signerName && policy.signedAt && policy.publishedVersion) {
     const authority = policy.signerName
     const date = isoDateOnly(policy.signedAt)
@@ -266,15 +263,28 @@ function mergeC3AutoResponses(
     ['task_1_Vendor Name', auto.vendorName],
     ['task_1_Service Provided', auto.serviceProvided],
     ['task_1_AI Capability', auto.aiCapability],
-    ['task_4_Monitoring Frequency', auto.monitoringFrequency],
-    ['task_4_Responsible Owner', auto.responsibleOwner],
-    ['task_4_Review Date', auto.reviewDate],
   ]
   for (const [key, value] of pairs) {
     if (value && next[key] !== value) {
       next[key] = value
       changed = true
     }
+  }
+  // Cadence and owner are suggestions. Never overwrite, and never invent a review date.
+  const soft: Array<[string, string | null]> = [
+    ['task_4_Monitoring Frequency', auto.monitoringFrequency],
+    ['task_4_Responsible Owner', auto.responsibleOwner],
+  ]
+  for (const [key, value] of soft) {
+    if (value && !String(next[key] || '').trim()) {
+      next[key] = value
+      changed = true
+    }
+  }
+  const oldFrequency = 'Quarterly, and on model or provider status changes (Monitoring + vendor status page)'
+  if (next['task_4_Monitoring Frequency'] === oldFrequency) {
+    next['task_4_Monitoring Frequency'] = 'Quarterly, and on provider status changes'
+    changed = true
   }
   if (auto.riskReviewReady && next.task_2 !== 'done') {
     next.task_2 = 'done'
@@ -301,7 +311,7 @@ type C5AutoState = {
 }
 
 type C8AutoState = {
-  /** Soft-fill Task 1 checkbox when RegAnchor gateway metrics are in force. */
+  /** Gateway is connected or has traffic. This is not an accuracy metric. */
   metricsReady: boolean
   monitoringProcess: string | null
   reviewSchedule: string | null
@@ -314,7 +324,7 @@ type C8AutoState = {
   assetId: string | null
 }
 
-/** Soft-fill C8: metrics checkbox + automated monitoring + quarterly review when empty. */
+/** Soft-fill C8 monitoring process and review cadence when empty. Accuracy metrics stay manual. */
 function mergeC8AutoResponses(
   current: Record<string, string>,
   auto: C8AutoState | null,
@@ -322,10 +332,6 @@ function mergeC8AutoResponses(
   if (!auto) return { next: current, changed: false }
   const next = { ...current }
   let changed = false
-  if (auto.metricsReady && next.task_1 !== 'done') {
-    next.task_1 = 'done'
-    changed = true
-  }
   if (auto.monitoringProcess && !String(next.task_2 || '').trim()) {
     next.task_2 = auto.monitoringProcess
     changed = true
@@ -548,6 +554,16 @@ function mergeC9AutoResponses(
       next[key] = value
       changed = true
     }
+  }
+  const version = String(next['task_3_Model Version'] || '')
+  if (/^anthropic\s*[·,]\s*other$/i.test(version)) {
+    next['task_3_Model Version'] = ''
+    changed = true
+  }
+  const history = String(next['task_3_Update History'] || '')
+  if (history.includes(' · ')) {
+    next['task_3_Update History'] = history.replace(/\s*·\s*/g, ', ')
+    changed = true
   }
   return { next, changed }
 }
@@ -790,6 +806,168 @@ function c11RecordBody(record: Omit<C11AutoState, 'hasAttestation'>) {
   ].join('\n')
 }
 
+/** About six months. Article 26(6) asks deployers to keep logs at least this long. */
+const C12_SIX_MONTH_DAYS = 183
+
+type C12Facts = {
+  assetId: string | null
+  eventDays: number
+  contentDays: number
+  captureContent: boolean
+  requestCount: number
+  pauseCount: number
+  changeCount: number
+}
+
+type C12AutoState = C12Facts & {
+  rows: C11CoverageRow[]
+  hasAttestation: boolean
+  requestOnFile: boolean
+  retentionMeets: boolean
+}
+
+function c12RetentionNote(choice: string, eventDays: number): string | null {
+  if (choice === '30 days' || choice === '90 days') {
+    return 'Shorter than six months. Article 26(6) asks deployers to keep logs for at least six months.'
+  }
+  if (choice === '3 years' && eventDays < 365 * 3) {
+    return `Platform request records are kept ${eventDays} days, which is shorter than 3 years.`
+  }
+  if (choice === '1 year' && eventDays < 365) {
+    return `Platform request records are kept ${eventDays} days, which is shorter than 1 year.`
+  }
+  return null
+}
+
+function buildC12Auto(facts: C12Facts): Omit<C12AutoState, 'hasAttestation'> {
+  const retentionMeets = facts.eventDays >= C12_SIX_MONTH_DAYS
+  const requestOnFile = facts.requestCount > 0
+  const rows: C11CoverageRow[] = [
+    {
+      id: 'requests',
+      label: 'Request log',
+      where: 'Time, model, outcome, guardrail, runtime key',
+      tone: requestOnFile ? 'ok' : 'neutral',
+      status: requestOnFile ? 'On file' : 'None yet',
+    },
+    {
+      id: 'content',
+      label: 'Prompt and reply',
+      where: facts.captureContent ? `Kept ${facts.contentDays} days` : 'Capture is off',
+      tone: facts.captureContent && facts.contentDays >= C12_SIX_MONTH_DAYS ? 'ok' : 'warn',
+      status: facts.captureContent ? 'On file' : 'Not held',
+    },
+    {
+      id: 'retention',
+      label: 'Request retention',
+      where: `${facts.eventDays} days`,
+      tone: retentionMeets ? 'ok' : 'warn',
+      status: retentionMeets ? 'Meets six months' : 'Under six months',
+    },
+    {
+      id: 'changes',
+      label: 'Asset changes',
+      where: 'Audit trail',
+      tone: facts.changeCount > 0 ? 'ok' : 'neutral',
+      status: facts.changeCount > 0 ? 'On file' : 'None yet',
+    },
+    {
+      id: 'pauses',
+      label: 'Pauses',
+      where: 'Monitoring',
+      tone: facts.pauseCount > 0 ? 'ok' : 'neutral',
+      status: facts.pauseCount > 0 ? 'On file' : 'None yet',
+    },
+    {
+      id: 'review',
+      label: 'Log review',
+      where: 'Upload a review record',
+      tone: 'warn',
+      status: 'Not held',
+    },
+  ]
+  return { ...facts, rows, requestOnFile, retentionMeets }
+}
+
+function c12RecordBody(facts: C12Facts) {
+  const record = buildC12Auto(facts)
+  return [
+    'Article 26(6) log for gateway traffic on this asset. This is not the provider Article 12 log of the model.',
+    '',
+    record.retentionMeets
+      ? `Request records are kept ${facts.eventDays} days. That meets at least six months.`
+      : `Request records are kept ${facts.eventDays} days. That is under six months.`,
+    facts.captureContent
+      ? `Prompt and reply capture is on, kept ${facts.contentDays} days. That is separate from the request record.`
+      : 'Prompt and reply capture is off. The log does not store the prompt or the reply.',
+    facts.requestCount > 0
+      ? `Live requests on this asset: ${facts.requestCount}. Each row keeps time, model, outcome, guardrail result, and runtime key.`
+      : 'No live requests for this asset yet.',
+    facts.pauseCount > 0
+      ? `Pauses recorded: ${facts.pauseCount}.`
+      : 'No pauses recorded. Pause agent is available in Monitoring.',
+    facts.changeCount > 0
+      ? `Asset changes and runtime key events on the audit trail: ${facts.changeCount}.`
+      : 'No asset changes recorded on the audit trail yet.',
+    'Log review is not held. Monthly, quarterly, or incident review stays a human record.',
+    'Calls that do not pass through the gateway are not in this log.',
+  ].join('\n')
+}
+
+async function loadC12Facts(orgId: string, assetId: string | null): Promise<C12Facts> {
+  const { data: settings } = await sb
+    .from('org_gateway_settings')
+    .select('event_retention_days,content_retention_days,capture_content')
+    .eq('org_id', orgId)
+    .maybeSingle()
+  const s = settings as {
+    event_retention_days?: number
+    content_retention_days?: number
+    capture_content?: boolean
+  } | null
+  let requestCount = 0
+  let pauseCount = 0
+  let changeCount = 0
+  if (assetId) {
+    const [requests, pauses, changes] = await Promise.all([
+      sb
+        .from('gateway_request_events')
+        .select('id', { count: 'exact', head: true })
+        .eq('org_id', orgId)
+        .eq('asset_id', assetId)
+        .neq('environment', 'simulated'),
+      sb
+        .from('gateway_agent_pauses')
+        .select('asset_id', { count: 'exact', head: true })
+        .eq('org_id', orgId)
+        .eq('asset_id', assetId),
+      sb
+        .from('registry_audit_log')
+        .select('id', { count: 'exact', head: true })
+        .eq('org_id', orgId)
+        .eq('entity_id', assetId)
+        .in('action', [
+          'system_updated',
+          'asset_gateway_token_minted',
+          'asset_gateway_token_revoked',
+          'asset_gateway_token_renamed',
+        ]),
+    ])
+    requestCount = requests.count || 0
+    pauseCount = pauses.count || 0
+    changeCount = changes.count || 0
+  }
+  return {
+    assetId,
+    eventDays: s?.event_retention_days ?? 400,
+    contentDays: s?.content_retention_days ?? 30,
+    captureContent: s?.capture_content === true,
+    requestCount,
+    pauseCount,
+    changeCount,
+  }
+}
+
 /** Soft-fill C10 reporting owner from the control assignee. Criteria and investigation stay manual. */
 function mergeC10AutoResponses(
   current: Record<string, string>,
@@ -896,6 +1074,12 @@ const TASK_REFERENCE_LINKS: Record<number, Partial<Record<number, { label: strin
       hint: 'Model card, architecture note, or trust-centre tech docs',
     },
   },
+}
+
+function asControlNumber(value: string | number | null | undefined): number | null {
+  if (value == null || value === '') return null
+  const n = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(n) ? n : null
 }
 
 function taskReferenceMeta(controlNumber?: number | null, taskNumber?: number | null) {
@@ -1070,14 +1254,20 @@ const CONTROL_DETAIL_RAIL = [
 
 function controlDetailRail(controlNumber?: number | null) {
   const n = Number(controlNumber)
-  if (n !== 10 && n !== 11) return CONTROL_DETAIL_RAIL
+  const extra =
+    n === 10
+      ? { id: 'incidents', label: 'Incidents' }
+      : n === 11
+        ? { id: 'technical-record', label: 'Technical record' }
+        : n === 12
+          ? { id: 'audit-log', label: 'Audit log' }
+          : null
+  if (!extra) return CONTROL_DETAIL_RAIL
   return [
     { id: 'overview', label: 'Overview' },
     { id: 'assignment', label: 'Assignment' },
     { id: 'tasks', label: 'Tasks' },
-    n === 10
-      ? { id: 'incidents', label: 'Incidents' }
-      : { id: 'technical-record', label: 'Technical record' },
+    extra,
     { id: 'evidence', label: 'Evidence' },
     { id: 'support', label: 'Expert help' },
   ]
@@ -1103,6 +1293,11 @@ function fieldHint(label: string) {
   if (l.includes('date')) return 'YYYY-MM-DD'
   if (l.includes('url') || l.includes('link')) return 'https://'
   return ''
+}
+
+/** Catalogue options used an em dash. Menus and saved values both use a comma so the select can match. */
+function normalizeTaskOption(value: string) {
+  return value.replace(/\s*[—–]\s*/g, ', ')
 }
 
 function taskDone(t: ControlTask, resp: Record<string, string>) {
@@ -1173,8 +1368,14 @@ export function ControlsDetailPage() {
   const [c8Auto, setC8Auto] = useState<C8AutoState | null>(null)
   const [c6Auto, setC6Auto] = useState<C6AutoState | null>(null)
   const [c9Auto, setC9Auto] = useState<C9AutoState | null>(null)
+  const [labOpen, setLabOpen] = useState(false)
+  const [labName, setLabName] = useState('')
+  const [labReport, setLabReport] = useState('')
+  const [labOutcomes, setLabOutcomes] = useState<Record<string, string>>({})
+  const [labError, setLabError] = useState('')
   const [c10Auto, setC10Auto] = useState<C10AutoState | null>(null)
   const [c11Auto, setC11Auto] = useState<C11AutoState | null>(null)
+  const [c12Auto, setC12Auto] = useState<C12AutoState | null>(null)
   const [c10StatusFilter, setC10StatusFilter] = useState('all')
   const [c10Request, setC10Request] = useState<GatewayEvent | null>(null)
   const [c10GatewaySettings, setC10GatewaySettings] = useState<GatewaySettings | null>(null)
@@ -1558,7 +1759,7 @@ export function ControlsDetailPage() {
         modelLabel && modelLabel !== 'Other (specify in notes)' ? modelLabel : asset.model_name === 'other' ? null : asset.model_name,
         purpose,
       ].filter(Boolean)
-      const aiCapability = capabilityBits.length ? capabilityBits.join(' · ') : null
+      const aiCapability = capabilityBits.length ? capabilityBits.join(', ') : null
 
       const ownerIds = [
         asset.compliance_owner_id,
@@ -1572,7 +1773,7 @@ export function ControlsDetailPage() {
           .select('id,first_name,last_name,full_name,email')
           .in('id', ownerIds)
         const byId = new Map(
-          ((profiles as { id: string }[]) || []).map((p) => [p.id, personDisplayName(p)]),
+          ((profiles as (PersonName & { id: string })[]) || []).map((p) => [p.id, personDisplayName(p)]),
         )
         responsibleOwner =
           (asset.compliance_owner_id && byId.get(asset.compliance_owner_id)) ||
@@ -1594,10 +1795,10 @@ export function ControlsDetailPage() {
         riskReviewReady,
         contractsNotApplicable,
         monitoringFrequency: pack?.links.some((l) => l.for === 'monitoring')
-          ? 'Quarterly, and on model or provider status changes (Monitoring + vendor status page)'
+          ? 'Quarterly, and on provider status changes'
           : 'Quarterly',
         responsibleOwner,
-        reviewDate: isoDateOnly(new Date().toISOString()),
+        reviewDate: null,
         sourceNote: pack?.contractsNotApplicable
           ? `In-house asset (${label}): no external vendor outreach or MSA. Ownership and Monitoring still apply.`
           : pack?.links.length
@@ -1679,11 +1880,11 @@ export function ControlsDetailPage() {
           .from('profiles')
           .select('id,first_name,last_name,full_name,email,job_title,department')
           .in('id', ownerIds)
-        for (const p of (profiles as {
+        for (const p of (profiles as (PersonName & {
           id: string
           job_title?: string | null
           department?: string | null
-        }[]) || []) {
+        })[]) || []) {
           profilesById.set(p.id, {
             id: p.id,
             job_title: p.job_title,
@@ -1815,7 +2016,7 @@ export function ControlsDetailPage() {
         hasGatewayTraffic = (count || 0) > 0
       }
 
-      const metricsReady = connected || hasGatewayTraffic || testStatus === 'pass' || testStatus === 'inconclusive'
+      const metricsReady = connected || hasGatewayTraffic || testStatus === 'pass'
       const monitoringProcess =
         connected || hasGatewayTraffic || testStatus === 'pass' ? 'Automated monitoring' : null
 
@@ -2212,14 +2413,20 @@ export function ControlsDetailPage() {
       }
 
       const modelLabel = modelDisplayName(asset.provider_slug, asset.model_name)
-      const modelVersion =
-        [labelProvider(asset.provider_slug), modelLabel !== 'Other (specify in notes)' ? modelLabel : asset.model_name]
-          .filter(Boolean)
-          .join(' · ') || null
+      const namedModel =
+        modelLabel &&
+        modelLabel !== 'Other (specify in notes)' &&
+        String(asset.model_name || '').toLowerCase() !== 'other'
+          ? modelLabel
+          : null
+      const providerLabel = labelProvider(asset.provider_slug)
+      const modelVersion = namedModel
+        ? [providerLabel && providerLabel !== 'Not set' ? providerLabel : null, namedModel].filter(Boolean).join(', ')
+        : null
       const deploymentDate = asset.created_at ? isoDateOnly(asset.created_at) : null
       const updateHistory = asset.updated_at
         ? `Registry record last updated ${isoDateOnly(asset.updated_at)}${
-            asset.lifecycle ? ` · lifecycle ${String(asset.lifecycle).replace(/_/g, ' ')}` : ''
+            asset.lifecycle ? `, lifecycle ${String(asset.lifecycle).replace(/_/g, ' ')}` : ''
           }`
         : null
 
@@ -2396,6 +2603,32 @@ export function ControlsDetailPage() {
         })
       }
       setC11Auto({ ...record, hasAttestation })
+    },
+    [orgId],
+  )
+
+  const loadC12AutoState = useCallback(
+    async (systemIdForAsset: string | null | undefined, assignmentId?: string | null) => {
+      if (!orgId) {
+        setC12Auto(null)
+        return
+      }
+      const facts = await loadC12Facts(orgId, systemIdForAsset || null)
+      const record = buildC12Auto(facts)
+      let hasAttestation = false
+      if (assignmentId) {
+        const { data: evid } = await sb
+          .from('evidence_uploads')
+          .select('description')
+          .eq('control_assignment_id', assignmentId)
+          .order('uploaded_at', { ascending: false })
+          .limit(20)
+        hasAttestation = ((evid as { description?: string | null }[]) || []).some((e) => {
+          const d = String(e.description || '')
+          return d.startsWith('Platform attestation:') && /retention statement/i.test(d)
+        })
+      }
+      setC12Auto({ ...record, hasAttestation })
     },
     [orgId],
   )
@@ -2597,6 +2830,66 @@ export function ControlsDetailPage() {
     }
   }
 
+  async function recordPartnerEval() {
+    if (!assign?.system_id || !orgId || !canWrite || busy) return
+    setLabError('')
+    const name = labName.trim()
+    const report = labReport.trim()
+    if (name.length < 2) {
+      setLabError('Name the lab that ran the checks.')
+      return
+    }
+    if (report.length < 2) {
+      setLabError('Add the lab report reference.')
+      return
+    }
+    const missing = PARTNER_FORM_CHECKS.some((c) => !c.optional && !labOutcomes[c.id])
+    if (missing) {
+      setLabError('Record an outcome for each required check.')
+      return
+    }
+    const checks = PARTNER_FORM_CHECKS.flatMap((c) => {
+      const outcome = labOutcomes[c.id]
+      return outcome ? [{ id: c.id, outcome }] : []
+    })
+    setBusy('lab')
+    setError('')
+    try {
+      const token = await freshAccessToken()
+      if (!token) throw new Error('Sign in again to record a lab result.')
+      const res = await invokeEdge<{ message?: string }>('record-partner-eval', {
+        asset_id: assign.system_id,
+        partner_name: name,
+        report_id: report,
+        checks,
+      }, token)
+      await sb.rpc('run_control_tests', {
+        p_org_id: orgId,
+        p_system_id: assign.system_id,
+        p_source: 'manual',
+      })
+      await Promise.all([loadTestResults(assign.id), loadC9AutoState(assign.system_id, assign.id), refresh()])
+      setLabOpen(false)
+      setLabName('')
+      setLabReport('')
+      setLabOutcomes({})
+      pushToast(res.message || 'Lab result recorded.')
+    } catch (e) {
+      const missingFn = e instanceof EdgeError && (e.status === 404 || e.status === 503)
+      const msg = missingFn
+        ? 'Lab recording is not on this project yet.'
+        : e instanceof EdgeError
+          ? e.message
+          : e instanceof Error
+            ? e.message
+            : 'Could not record the lab result.'
+      setLabError(msg)
+      pushToast(msg)
+    } finally {
+      setBusy('')
+    }
+  }
+
   async function loadException(assignmentId: string) {
     const { data } = await sb
       .from('control_status_exceptions')
@@ -2774,6 +3067,7 @@ export function ControlsDetailPage() {
       setC11Auto(null)
       c11AutoKeyRef.current = ''
     }
+    if (ctrlNum !== 12) setC12Auto(null)
     if (ctrlNum === 1) {
       c1AutoKeyRef.current = ''
       setC4Auto(null)
@@ -2993,6 +3287,32 @@ export function ControlsDetailPage() {
       c10AutoKeyRef.current = ''
       c11AutoKeyRef.current = ''
       await loadC11AutoState(row.system_id, row.id)
+    } else if (ctrlNum === 12) {
+      setC1Policy(null)
+      setC4Satisfied(false)
+      setC4AssetLabel(null)
+      setC4Auto(null)
+      setC2Auto(null)
+      setC3Auto(null)
+      setC5Auto(null)
+      setC6Auto(null)
+      setC7Auto(null)
+      setC8Auto(null)
+      setC9Auto(null)
+      setC10Auto(null)
+      setC11Auto(null)
+      c1AutoKeyRef.current = ''
+      c4AutoKeyRef.current = ''
+      c2AutoKeyRef.current = ''
+      c3AutoKeyRef.current = ''
+      c5AutoKeyRef.current = ''
+      c6AutoKeyRef.current = ''
+      c7AutoKeyRef.current = ''
+      c8AutoKeyRef.current = ''
+      c9AutoKeyRef.current = ''
+      c10AutoKeyRef.current = ''
+      c11AutoKeyRef.current = ''
+      await loadC12AutoState(row.system_id, row.id)
     } else {
       setC1Policy(null)
       setC4Satisfied(false)
@@ -3048,7 +3368,7 @@ export function ControlsDetailPage() {
     if (!assign || !canWrite || loading) return
     if (Number(assign.governance_controls?.control_number) !== 1) return
     if (!c1Policy) return
-    const { next, changed } = mergeC1AutoResponses(responses, c1Policy, c4Satisfied)
+    const { next, changed } = mergeC1AutoResponses(responses, c1Policy)
     if (!changed) return
     const key = [
       assign.id,
@@ -3797,10 +4117,27 @@ export function ControlsDetailPage() {
         suite_version?: string
         checks?: Array<{ id?: string; outcome?: string; version?: string; demonstrated?: boolean; note?: string }>
         asset?: { provider_slug?: string; model_name?: string; lifecycle?: string }
+        partner?: { name?: string; report_id?: string }
       }
+      const sourceLabel =
+        runDetails.source === 'partner'
+          ? 'lab report'
+          : runDetails.source === 'native_suite'
+            ? 'native suite'
+            : runDetails.source === 'upload_import'
+              ? 'upload'
+              : runDetails.source || ''
+      const snapModel = [
+        runDetails.asset?.provider_slug ? labelProvider(runDetails.asset.provider_slug) : null,
+        runDetails.asset?.model_name && runDetails.asset.model_name !== 'other'
+          ? runDetails.asset.model_name
+          : null,
+      ]
+        .filter(Boolean)
+        .join(', ')
       const checkLines = (runDetails.checks || []).map(
         (c) =>
-          `- ${c.id}: ${c.outcome}${c.demonstrated ? ' (demonstrated)' : ' (config/learning)'}${
+          `- ${checkLabel(String(c.id || ''))}: ${c.outcome}${c.demonstrated ? ' (demonstrated)' : ' (config/learning)'}${
             c.note ? ` - ${c.note}` : ''
           }`,
       )
@@ -3819,7 +4156,10 @@ export function ControlsDetailPage() {
               `Suite: ${latestRun.suite}`,
               `Completed: ${latestRun.completed_at}`,
               `Counts: ${latestRun.passed} passed, ${latestRun.failed} failed, ${latestRun.errored} errored, ${latestRun.skipped} skipped`,
-              runDetails.source ? `Source: ${runDetails.source}` : null,
+              sourceLabel ? `Source: ${sourceLabel}` : null,
+              runDetails.partner?.name ? `Lab: ${runDetails.partner.name}` : null,
+              runDetails.partner?.report_id ? `Report: ${runDetails.partner.report_id}` : null,
+              runDetails.source === 'partner' && snapModel ? `Model at run: ${snapModel}` : null,
               runDetails.environment ? `Environment: ${runDetails.environment}` : null,
               runDetails.suite_version ? `Suite version: ${runDetails.suite_version}` : null,
               runDetails.environment === 'simulated' || org?.is_demo === true
@@ -3985,20 +4325,8 @@ export function ControlsDetailPage() {
     }
 
     if (kind === 'audit_export') {
-      const { data: settings } = await sb
-        .from('org_gateway_settings')
-        .select('event_retention_days,content_retention_days')
-        .eq('org_id', orgId)
-        .maybeSingle()
-      const days = (settings as { event_retention_days?: number } | null)?.event_retention_days ?? 400
-      return [
-        `Request record retention: ${days} days (Art. 26(6) requires at least six months).`,
-        `Audit trail is available under Administration → Audit trail.`,
-        `Gateway activity for this asset is retrievable from Monitoring.`,
-        latestTest ? `Latest related test: ${latestTest.status} — ${latestTest.summary}` : '',
-      ]
-        .filter(Boolean)
-        .join('\n')
+      const facts = await loadC12Facts(orgId, assetId)
+      return c12RecordBody(facts)
     }
 
     if (kind === 'dossier_link') {
@@ -4500,6 +4828,9 @@ export function ControlsDetailPage() {
       if (Number(ctrl?.control_number) === 11) {
         await loadC11AutoState(assign.system_id, assign.id)
       }
+      if (Number(ctrl?.control_number) === 12) {
+        await loadC12AutoState(assign.system_id, assign.id)
+      }
       // Platform attestations auto-accept and re-derive status server-side.
       const { data: statusRow } = await sb
         .from('control_assignments')
@@ -4848,7 +5179,7 @@ export function ControlsDetailPage() {
   }
 
   return (
-    <PageFrame railItems={controlDetailRail(ctrl?.control_number)}>
+    <PageFrame railItems={controlDetailRail(asControlNumber(ctrl?.control_number))}>
       <div className={styles.pageHeader}>
       <PageHeader
         title={title}
@@ -4877,13 +5208,18 @@ export function ControlsDetailPage() {
             <div className={styles.fieldWide}>
               <div className={styles.label}>Description</div>
               <div className={styles.value}>
-                {ctrl?.description || assign.notes || 'No description provided.'}
+                {controlClientCopy(ctrl?.control_number)?.description ||
+                  ctrl?.description ||
+                  assign.notes ||
+                  'No description provided.'}
               </div>
             </div>
-            {ctrl?.purpose ? (
+            {controlClientCopy(ctrl?.control_number)?.purpose || ctrl?.purpose ? (
               <div className={styles.fieldWide}>
                 <div className={styles.label}>Purpose</div>
-                <div className={styles.value}>{ctrl.purpose}</div>
+                <div className={styles.value}>
+                  {controlClientCopy(ctrl?.control_number)?.purpose || ctrl?.purpose}
+                </div>
               </div>
             ) : null}
             <div className={styles.field}>
@@ -4918,8 +5254,10 @@ export function ControlsDetailPage() {
                   </StatusLabel>
                   <StatusLabel badge tone={c4Satisfied ? 'ok' : 'warn'}>
                     {c4Satisfied
-                      ? `C4 tasks complete${c4AssetLabel ? `, ${c4AssetLabel}` : ''}`
-                      : 'C4 risk classification needed'}
+                      ? c4AssetLabel
+                        ? `Classification complete, ${c4AssetLabel}`
+                        : 'Classification complete'
+                      : 'Classification open'}
                   </StatusLabel>
                   <StatusLabel badge tone={taskPct === 100 ? 'ok' : 'neutral'}>
                     Tasks {doneCount}/{tasks.length || 4}
@@ -4997,7 +5335,7 @@ export function ControlsDetailPage() {
                         : 'Contracts manual'}
                   </StatusLabel>
                   <StatusLabel badge tone={c3Auto.monitoringFrequency ? 'ok' : 'neutral'}>
-                    Monitoring process
+                    {c3Auto.monitoringFrequency ? 'Cadence suggested' : 'Cadence open'}
                   </StatusLabel>
                 </div>
                 {c3Auto.pack?.links?.length ? (
@@ -5048,9 +5386,6 @@ export function ControlsDetailPage() {
                   <StatusLabel badge tone={c7Auto.regionLockActive ? 'ok' : 'warn'}>
                     {c7Auto.regionLockActive ? 'Region lock on' : 'Region lock off'}
                   </StatusLabel>
-                  <StatusLabel badge tone={c7Auto.zeroRetentionActive ? 'ok' : 'neutral'}>
-                    {c7Auto.zeroRetentionActive ? 'Zero retention on' : 'Zero retention off'}
-                  </StatusLabel>
                   <StatusLabel
                     badge
                     tone={
@@ -5073,9 +5408,6 @@ export function ControlsDetailPage() {
                             : 'Test inconclusive'
                           : 'Test not run'}
                   </StatusLabel>
-                  <StatusLabel badge tone={c7Auto.dpiaDated ? 'ok' : 'warn'}>
-                    {c7Auto.dpiaDated ? 'DPIA dated' : 'DPIA needed'}
-                  </StatusLabel>
                   <StatusLabel
                     badge
                     tone={
@@ -5088,8 +5420,25 @@ export function ControlsDetailPage() {
                         ? 'No personal data'
                         : 'Scoping unset'}
                   </StatusLabel>
-                  <StatusLabel badge tone={taskPct === 100 ? 'ok' : 'neutral'}>
-                    Tasks {doneCount}/{tasks.length || 4}
+                  <StatusLabel
+                    badge
+                    tone={
+                      c7Auto.personalData === false
+                        ? 'neutral'
+                        : c7Auto.dpiaDated
+                          ? 'ok'
+                          : c7Auto.personalData === true
+                            ? 'warn'
+                            : 'neutral'
+                    }
+                  >
+                    {c7Auto.personalData === false
+                      ? 'DPIA not indicated'
+                      : c7Auto.dpiaDated
+                        ? 'DPIA dated'
+                        : c7Auto.personalData === true
+                          ? 'DPIA needed'
+                          : 'DPIA after scoping'}
                   </StatusLabel>
                 </div>
                 <div className={styles.progressActions}>
@@ -5120,7 +5469,7 @@ export function ControlsDetailPage() {
                 <div className={styles.label}>Progress</div>
                 <div className={styles.c1Strip}>
                   <StatusLabel badge tone={c8Auto.metricsReady ? 'ok' : 'warn'}>
-                    {c8Auto.metricsReady ? 'Metrics ready' : 'Metrics needed'}
+                    {c8Auto.metricsReady ? 'Gateway on' : 'Gateway off'}
                   </StatusLabel>
                   <StatusLabel badge
                     tone={
@@ -5235,19 +5584,40 @@ export function ControlsDetailPage() {
                         <div className={styles.c9Art15LimbName}>
                           <span className={styles.c9Art15LimbLabel}>{limb.label}</span>
                           <span className={styles.workSub}>
-                            {limb.kind === 'accuracy' ? 'Control 8 monitoring' : 'Security suite'}
+                            {limb.kind === 'accuracy' ? 'Not a model benchmark' : 'Security suite'}
                           </span>
                         </div>
-                        <StatusLabel badge tone={limb.tone}>
-                          {limb.tone === 'ok'
-                            ? 'On track'
-                            : limb.tone === 'risk'
-                              ? 'Needs work'
-                              : limb.tone === 'warn'
-                                ? 'Attention'
-                                : c9Auto.isDemo && limb.kind !== 'accuracy'
-                                  ? 'Learning'
-                                  : 'Open'}
+                        <StatusLabel
+                          badge
+                          tone={
+                            limb.kind === 'accuracy'
+                              ? c9Auto.c8TestStatus === 'fail'
+                                ? 'risk'
+                                : c9Auto.c8TestStatus === 'pass'
+                                  ? 'ok'
+                                  : c9Auto.c8TestStatus === 'inconclusive'
+                                    ? 'warn'
+                                    : 'neutral'
+                              : limb.tone
+                          }
+                        >
+                          {limb.kind === 'accuracy'
+                            ? c9Auto.c8TestStatus === 'pass'
+                              ? 'Monitoring on'
+                              : c9Auto.c8TestStatus === 'fail'
+                                ? 'Monitoring failing'
+                                : c9Auto.c8TestStatus === 'inconclusive'
+                                  ? 'Monitoring open'
+                                  : 'Not held'
+                            : limb.tone === 'ok'
+                              ? 'On track'
+                              : limb.tone === 'risk'
+                                ? 'Needs work'
+                                : limb.tone === 'warn'
+                                  ? 'Attention'
+                                  : c9Auto.isDemo
+                                    ? 'Learning'
+                                    : 'Open'}
                         </StatusLabel>
                       </div>
                     ))}
@@ -5259,10 +5629,17 @@ export function ControlsDetailPage() {
               <div className={styles.progressBlock}>
                 <div className={styles.label}>Progress</div>
                 <div className={styles.c1Strip}>
-                  <StatusLabel badge tone={c10Auto.openCount > 0 ? 'warn' : 'ok'}>
+                  <StatusLabel
+                    badge
+                    tone={
+                      c10Auto.openCount > 0 ? 'warn' : c10Auto.incidents.length > 0 ? 'ok' : 'neutral'
+                    }
+                  >
                     {c10Auto.openCount > 0
                       ? `${c10Auto.openCount} open incident${c10Auto.openCount === 1 ? '' : 's'}`
-                      : 'No open incidents'}
+                      : c10Auto.incidents.length > 0
+                        ? 'No open incidents'
+                        : 'None recorded'}
                   </StatusLabel>
                   <StatusLabel badge tone={c10Auto.linkedEventCount > 0 ? 'ok' : 'neutral'}>
                     {c10Auto.linkedEventCount > 0
@@ -5318,6 +5695,35 @@ export function ControlsDetailPage() {
                     </Link>
                   </div>
                 ) : null}
+              </div>
+            ) : null}
+            {Number(ctrl?.control_number) === 12 && c12Auto ? (
+              <div className={styles.progressBlock}>
+                <div className={styles.label}>Progress</div>
+                <div className={styles.c1Strip}>
+                  <StatusLabel badge tone={c12Auto.requestOnFile ? 'ok' : 'neutral'}>
+                    {c12Auto.requestOnFile ? 'Request log on' : 'No requests yet'}
+                  </StatusLabel>
+                  <StatusLabel badge tone={c12Auto.retentionMeets ? 'ok' : 'warn'}>
+                    {c12Auto.retentionMeets
+                      ? `${c12Auto.eventDays} days kept`
+                      : `${c12Auto.eventDays} days, under six months`}
+                  </StatusLabel>
+                  <StatusLabel badge tone={c12Auto.captureContent ? 'warn' : 'neutral'}>
+                    {c12Auto.captureContent ? 'Capture on' : 'Capture off'}
+                  </StatusLabel>
+                  <StatusLabel badge tone={c12Auto.hasAttestation ? 'ok' : 'neutral'}>
+                    {c12Auto.hasAttestation ? 'Attestation filed' : 'Attestation open'}
+                  </StatusLabel>
+                </div>
+                <div className={styles.progressActions}>
+                  <Link to="/gateway" className={styles.policyLinkedAnchor}>
+                    Open Monitoring
+                  </Link>
+                  <Link to="/monitoring" className={styles.policyLinkedAnchor}>
+                    Open Audit trail
+                  </Link>
+                </div>
               </div>
             ) : null}
 
@@ -5480,8 +5886,16 @@ export function ControlsDetailPage() {
                   const isC7 = Number(ctrl?.control_number) === 7
                   const isC9 = Number(ctrl?.control_number) === 9
                   const isC10 = Number(ctrl?.control_number) === 10
+                  const isC8 = Number(ctrl?.control_number) === 8
+                  const isC12 = Number(ctrl?.control_number) === 12
+                  const c12Note =
+                    isC12 && t.task_number === 2
+                      ? c12RetentionNote(val, c12Auto?.eventDays ?? 400)
+                      : null
+                  const taskDescription =
+                    controlClientCopy(ctrl?.control_number)?.taskDescriptions?.[t.task_number] ||
+                    t.description
                   const t1Auto = isC1 && t.task_number === 1 && Boolean(c1Policy?.publishedId)
-                  const t3Auto = isC1 && t.task_number === 3 && c4Satisfied
                   const t4Locked = isC1 && t.task_number === 4 && Boolean(c1Policy?.signerName)
                   const c2T1Auto = isC2 && t.task_number === 1 && Boolean(c2Auto?.registerReady)
                   const c2T2Auto = isC2 && t.task_number === 2 && Boolean(c2Auto?.criteriaReady)
@@ -5497,7 +5911,7 @@ export function ControlsDetailPage() {
                     isC10 &&
                     t.task_number === 4 &&
                     Boolean(String((assign?.task_responses as Record<string, string> | null)?.task_4 || '').trim())
-                  const refMeta = taskReferenceMeta(ctrl?.control_number, t.task_number)
+                  const refMeta = taskReferenceMeta(asControlNumber(ctrl?.control_number), t.task_number)
                   const refKey = `task_${t.task_number}_reference_url`
                   const refUrl = responses[refKey] || ''
                   const c4FieldLocked = (field: string) => {
@@ -5513,11 +5927,6 @@ export function ControlsDetailPage() {
                       if (field === 'Vendor Name') return Boolean(c3Auto.vendorName)
                       if (field === 'Service Provided') return Boolean(c3Auto.serviceProvided)
                       if (field === 'AI Capability') return Boolean(c3Auto.aiCapability)
-                    }
-                    if (t.task_number === 4) {
-                      if (field === 'Monitoring Frequency') return Boolean(c3Auto.monitoringFrequency)
-                      if (field === 'Responsible Owner') return Boolean(c3Auto.responsibleOwner)
-                      if (field === 'Review Date') return Boolean(c3Auto.reviewDate)
                     }
                     return false
                   }
@@ -5560,27 +5969,34 @@ export function ControlsDetailPage() {
                         <span className={styles.marker}>{t.task_number}</span>
                         <div>
                           <div className={styles.taskTitle}>{t.title}</div>
-                          {t.description ? <div className={styles.taskDesc}>{t.description}</div> : null}
+                          {taskDescription ? <div className={styles.taskDesc}>{taskDescription}</div> : null}
                         </div>
                       </div>
                       <div className={styles.taskBody}>
                         {t.task_type === 'checkbox' ? (
-                          <label className={styles.checkRow}>
-                            <input
-                              type="checkbox"
-                              checked={val === 'done'}
-                              disabled={!canWrite || t1Auto || t3Auto || c2T1Auto || c2T2Auto || c2T3Auto || c3T2Auto || c3T3Auto}
-                              onChange={(e) => setTaskValue(t.task_number, e.target.checked ? 'done' : '')}
-                            />
-                            Mark as complete
-                          </label>
+                          <>
+                            <label className={styles.checkRow}>
+                              <input
+                                type="checkbox"
+                                checked={val === 'done'}
+                                disabled={!canWrite || t1Auto || c2T1Auto || c2T2Auto || c2T3Auto || c3T2Auto || c3T3Auto}
+                                onChange={(e) => setTaskValue(t.task_number, e.target.checked ? 'done' : '')}
+                              />
+                              Mark as complete
+                            </label>
+                            {isC8 && t.task_number === 1 ? (
+                              <p className={styles.taskAside}>
+                                Gateway traffic does not define accuracy, false positives, or drift.
+                              </p>
+                            ) : null}
+                          </>
                         ) : null}
                         {t.task_type === 'select' ? (
                           <div className={`${styles.fieldControl} ${styles.fieldControlNarrow}`}>
                             <span>Response</span>
                             <SelectMenu
                               aria-label={`Task ${t.task_number} response`}
-                              value={val}
+                              value={normalizeTaskOption(val)}
                               placeholder="Select"
                               disabled={
                                 !canWrite ||
@@ -5593,9 +6009,26 @@ export function ControlsDetailPage() {
                               onChange={(v) => setTaskValue(t.task_number, v)}
                               options={[
                                 { value: '', label: 'Select' },
-                                ...(t.options?.options || []).map((o) => ({ value: o, label: o })),
+                                ...(t.options?.options || []).map((o) => {
+                                  const label = normalizeTaskOption(o)
+                                  return { value: label, label }
+                                }),
                               ]}
                             />
+                            {c12Note ? <p className={styles.taskAside}>{c12Note}</p> : null}
+                            {isC9 && t.task_number === 2 && (c9Auto?.isDemo || c9Auto?.latestRun?.environment === 'simulated') ? (
+                              <p className={styles.taskAside}>
+                                A learning run does not complete robustness testing.
+                              </p>
+                            ) : null}
+                            {isC9 &&
+                            t.task_number === 1 &&
+                            c9Auto?.latestRun?.partnerName &&
+                            /penetration|adversarial/i.test(val) ? (
+                              <p className={styles.taskAside}>
+                                Lab result on file from {c9Auto.latestRun.partnerName}.
+                              </p>
+                            ) : null}
                             {isC7 && t.task_number === 3 ? (
                               <Button
                                 variant="ghost"
@@ -5874,6 +6307,12 @@ export function ControlsDetailPage() {
                               ? 'Simulated'
                               : c9Auto.latestRun.environment === 'live' ? 'Live' : null}
                           </span>
+                          {c9Auto.latestRun.partnerName ? (
+                            <span className={styles.c9SuiteMeta}>Lab, {c9Auto.latestRun.partnerName}</span>
+                          ) : null}
+                          {c9Auto.latestRun.partnerReportId ? (
+                            <span className={styles.c9SuiteMeta}>Report {c9Auto.latestRun.partnerReportId}</span>
+                          ) : null}
                           <time className={styles.c9SuiteMeta} dateTime={c9Auto.latestRun.completed_at}>
                             {new Date(c9Auto.latestRun.completed_at).toLocaleString()}
                           </time>
@@ -5883,15 +6322,28 @@ export function ControlsDetailPage() {
                       )}
                     </div>
                     {canWrite && c9Auto.assetId ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        pending={busy === 'suite'}
-                        onClick={() => void runNativeSecuritySuite()}
-                        aria-label="Run security suite"
-                      >
-                        Run suite
-                      </Button>
+                      <div className={styles.c9SuiteActions}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          pending={busy === 'suite'}
+                          onClick={() => void runNativeSecuritySuite()}
+                          aria-label="Run security suite"
+                        >
+                          Run suite
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setLabError('')
+                            setLabOpen((open) => !open)
+                          }}
+                          aria-expanded={labOpen}
+                        >
+                          {labOpen ? 'Close' : 'Record lab result'}
+                        </Button>
+                      </div>
                     ) : null}
                   </div>
                   {c9Auto.latestRun?.checks && c9Auto.latestRun.checks.length > 0 ? (
@@ -5905,6 +6357,66 @@ export function ControlsDetailPage() {
                         </li>
                       ))}
                     </ul>
+                  ) : null}
+                  {labOpen && canWrite ? (
+                    <div className={styles.labForm}>
+                      <p className={styles.workHint}>
+                        Name the lab and each check. Demo stays a learning run.
+                      </p>
+                      <div className={styles.labFields}>
+                        <label className={styles.fieldControl}>
+                          <span>Lab</span>
+                          <input
+                            type="text"
+                            value={labName}
+                            maxLength={80}
+                            placeholder="Lab name"
+                            onChange={(e) => setLabName(e.target.value)}
+                          />
+                        </label>
+                        <label className={styles.fieldControl}>
+                          <span>Report reference</span>
+                          <input
+                            type="text"
+                            value={labReport}
+                            maxLength={64}
+                            placeholder="Report reference"
+                            onChange={(e) => setLabReport(e.target.value)}
+                          />
+                        </label>
+                      </div>
+                      <div className={styles.labChecks}>
+                        {PARTNER_FORM_CHECKS.map((check) => (
+                          <div key={check.id} className={styles.fieldControl}>
+                            <span>{check.optional ? `${check.label}, optional` : check.label}</span>
+                            <SelectMenu
+                              aria-label={check.label}
+                              value={labOutcomes[check.id] || ''}
+                              placeholder="Select"
+                              onChange={(v) =>
+                                setLabOutcomes((prev) => {
+                                  const next = { ...prev }
+                                  if (!v) delete next[check.id]
+                                  else next[check.id] = v
+                                  return next
+                                })
+                              }
+                              options={[
+                                { value: '', label: 'Select' },
+                                { value: 'passed', label: 'Passed' },
+                                { value: 'failed', label: 'Failed' },
+                              ]}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                      {labError ? <p className={styles.saveNoteErr}>{labError}</p> : null}
+                      <div className={styles.actions}>
+                        <Button size="sm" pending={busy === 'lab'} onClick={() => void recordPartnerEval()}>
+                          Record lab result
+                        </Button>
+                      </div>
+                    </div>
                   ) : null}
                 </div>
               ) : null}
@@ -5991,6 +6503,32 @@ export function ControlsDetailPage() {
               <div className={styles.c9Art15}>
                 <div className={styles.c9Art15Grid}>
                   {c11Auto.rows.map((row) => (
+                    <div key={row.id} className={styles.c9Art15Limb}>
+                      <div className={styles.c9Art15LimbName}>
+                        <span className={styles.c9Art15LimbLabel}>{row.label}</span>
+                        <span className={styles.workSub}>{row.where}</span>
+                      </div>
+                      <StatusLabel badge tone={row.tone}>{row.status}</StatusLabel>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {Number(ctrl?.control_number) === 12 && c12Auto ? (
+            <div className={styles.work} id="audit-log" aria-labelledby="audit-log-title">
+              <div className={styles.workHead}>
+                <h2 id="audit-log-title" className={styles.workTitle}>
+                  Audit log
+                </h2>
+              </div>
+              <p className={styles.workHint}>
+                Deployer log for gateway traffic. Article 12 is the provider duty. Not held means you still supply it.
+              </p>
+              <div className={styles.c9Art15}>
+                <div className={styles.c9Art15Grid}>
+                  {c12Auto.rows.map((row) => (
                     <div key={row.id} className={styles.c9Art15Limb}>
                       <div className={styles.c9Art15LimbName}>
                         <span className={styles.c9Art15LimbLabel}>{row.label}</span>
@@ -6128,6 +6666,8 @@ export function ControlsDetailPage() {
                           ? `File an incident attestation, or upload ${(ctrl?.evidence_types || []).join(', ') || 'incident records'}.`
                         : Number(ctrl?.control_number) === 11
                           ? 'File a technical record for this asset, or upload architecture diagrams, model documentation, or a risk assessment.'
+                        : Number(ctrl?.control_number) === 12
+                          ? 'File an audit record for this asset, or upload access records or a log review.'
                         : Number(ctrl?.control_number) === 8 || controlHasAutomatedTest(ctrl?.control_number)
                           ? `Evidenced when the test is passing. Optional uploads: ${(ctrl?.evidence_types || []).join(', ')}.`
                           : Number(ctrl?.control_number) === 4

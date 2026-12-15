@@ -8,8 +8,43 @@ Rules for entries:
 - One bold headline, one or two plain sentences on what the client gets. No hype, no em dashes, sentence case.
 - Add a "Limits" line when a claim needs a qualifier to stay accurate. Accuracy beats reach: our buyers answer to the FCA and MFSA.
 
+## 15 Dec 2026
+
+- **Record a named lab result on Control 9.** From the security suite, name the lab and the report, and record Passed or Failed for each required check. The result uses the same suite, freshness check, and attestation as a native run.
+  - Limits: Demo organisations stay learning-only. Required checks are prompt injection, system-prompt leak, tool gate, and robustness smoke. Adversarial pack is optional. This does not tick the testing tasks, and it is not a full adversarial programme. A partial lab row is rejected.
+- **Deployer log on Control 12.** Control 12 shows the gateway request log for an asset, how long those requests are kept, and whether prompt capture is on, with links to Monitoring and the audit trail.
+  - Limits: This is the deployer record of gateway traffic. It is not a model decision log, a human override, or an access record. Article 12 provider logging is a separate duty. Financial-institution log rules are not in this release.
+- **Technical record on Control 11.** Control 11 shows what is already on the asset for an Article 11 record, and what you still supply when RegAnchor does not hold it.
+  - Limits: Architecture, training data, and accuracy benchmarks stay with you when they are not on the asset. The quality management system is Control 1. This is not an Annex IV dossier.
+- **Incident response progress on Control 10.** Control 10 shows open incidents, gateway-linked events, response target, and attestation status, with links to Monitoring and Pause. Operators can mark notify or close from the control page after opening an incident from recent blocks or flags.
+  - Limits: Response SLA automated tests, DORA major-incident fields, and Art. 73 authority mapping are not in this release. Notification is an operator record of the decision, not an automatic regulator filing.
+
+## 14 Dec 2026
+
+- **Art. 15-shaped security evaluation on Control 9.** Control 9 shows cybersecurity, robustness, and accuracy limbs aligned to EU AI Act Art. 15. The native suite covers prompt injection, system-prompt leak, tool gate, and an abnormal-input robustness smoke; accuracy points to Control 8 monitoring. Clients can run the suite, file a dated attestation, and keep red-team uploads for deeper labs.
+  - Limits: Demo and simulated runs are learning-only and never mark Control 9 implemented. Live cybersecurity passes still need guardrails on plus a demonstrated probe or recent live hit. Robustness smoke is gateway handling of abnormal inputs, not a full adversarial programme. Accuracy metrics and IFU declarations stay on Control 8 / Obligation records. Not a conformity assessment or certification.
+- **Control 8 monitoring tasks soft-filled from gateway posture.** Model monitoring can mark operational metrics and Automated monitoring from Connection and traffic, suggest a quarterly review cadence, and file a monitoring attestation that quotes the gateway test. Spend reconciliation remains available for coverage gaps versus the provider bill.
+  - Limits: Demo stays inconclusive for the automated test. RegAnchor operational metrics are request volume, hard-error rate, and guardrail blocks; they are not classical ML data drift or false-positive accuracy benchmarks.
+- **Vendor governance packs for every registration provider.** When an AI asset is registered under Anthropic, OpenAI, AWS Bedrock, Google, Microsoft Foundry, In-house or Other, Control 3 can fill vendor identity, published trust and monitoring links, and monitoring owner from that provider. In-house marks external contracts and vendor risk review as not applicable.
+  - Limits: RegAnchor does not contact vendors; packs use published trust and commercial pages. Signed MSA/DPA confirmation stays manual for external providers. Database packs are applied.
+
+## 13 Dec 2026
+
+- **Add required controls from assessment results.** After an assessment, RegAnchor lists the controls required by confirmed scoping facts and lets you add them in one step from the results screen. Overview Add required controls remains for later fact changes.
+  - Limits: the list comes from applicability (what the asset is), not from low maturity scores. Customer-facing assets also get transparency (C6) in the baseline set. The C6 baseline migration is applied.
+- **Clearer asset assessments and system reports.** Assessment results separate maturity score from EU risk tier, show initial risk at submit, and point to required controls or the Controls tab. The system report uses distinct obligation wording, residual risk from control coverage, and next steps linked to RegAnchor controls.
+  - Limits: questionnaire remains the seven-domain maturity instrument plus scoping. Full risk-register entities are not in this release. Assessment tab copy and the legacy assessment and report pages ship with the app.
+- **Adopt controls from the catalogue.** On Controls, organisations can adopt listed RegAnchor controls into their library the same way they adopt policy templates, without switching accounts. Assessment and scoping still recommend the regulation-mapped set for each asset; Overview Add required controls remains the path for that spine.
+  - Limits: adopt creates organisation-level assignments. Asset-specific required sets still come from confirmed scoping facts.
+- **Initial and residual risk on the asset Assessment tab.** Completing an assessment captures initial risk from the maturity score. Residual risk updates from control coverage and assessment-recommended gaps, so treatment progress is visible next to the questionnaire history.
+  - Limits: residual is derived from coverage, not a second questionnaire. A floor from EU risk tier (and at most one band below initial) stops high-risk systems reading as low residual just because controls are evidenced.
+- **File platform evidence on spine controls.** From a control, clients can file a dated attestation generated from Monitoring, Registry, Policies, dossiers, pause logs or incidents, instead of only uploading PDFs. Asset obligation records hold provider instructions, disclosure, DPIA and FRIA dates. Control 10 incidents can be opened from recent gateway blocks or flags.
+  - Limits: attestations are submitted for RegAnchor review like other uploads. Bias studies, board approvals and vendor contracts still need a client document. The database migration is applied.
+
 ## 12 Dec 2026
 
+- **Model monitoring control test from live gateway traffic.** Control 8 (Model Monitoring & Performance Management) now runs an automated test against gateway request data: recent traffic, guardrail blocks, hard-error rate and optional prompt-capture counts. A fresh pass can mark the control implemented without a manual upload.
+  - Limits: only non-simulated traffic counts as evidence. Demo organisations stay inconclusive and show observed simulated counts for walkthroughs. Hard-error rate above 10% fails the test. Design controls still need a reviewed document.
 - **Turn off prompt capture from Monitoring, and email updates on requests.** Owners and admins can turn prompt capture off immediately from the Monitoring page without waiting for RegAnchor approval, with an entry recorded in the audit trail. Requesters also receive an email when RegAnchor approves or declines a prompt capture request.
   - Limits: turning prompt capture off stops new prompts and responses from being stored; content already captured remains private until its retention period ends and is deleted by the hourly purge. Turning capture back on requires a new request.
 
@@ -31,7 +66,7 @@ Rules for entries:
   - Limits: deterministic checks catch validated formats and known secret prefixes, not unstructured free-text names or obfuscated text. Non-streamed responses can be redacted or blocked inline; streamed responses are scanned on completion and flagged without delaying tokens. Findings record the rule, the entity type and a count, never the matched value. Prompt capture is opt-in: when it is on, captured requests are stored as sent, so only Redact keeps matched values out of them. Streamed responses are scanned after they finish, so response redaction applies to non-streamed replies only.
 - **Reversible Cloudflare AI Gateway routing.** Switching off all Cloudflare-enforced guardrails now returns an organisation's traffic to Direct to provider automatically, and owners or admins can switch back from the Guardrails tab when no Cloudflare checks are active.
 - **Implemented status needs evidence.** A control shows as implemented only when it has an accepted document, a passing automated test, or a recorded exception. Status follows accepted evidence and automated tests, and implemented cannot be set by hand.
-  - Limits: design controls need an accepted document; operation controls (currently Control 2 and Control 9) can also use a passing automated test. Controls marked implemented without evidence now show as not started or in progress until evidence is accepted. An exception needs a reason and a named approver, appears on the dossier, and only organisation owners and admins can record or revoke one.
+  - Limits: design controls need an accepted document; operation controls (currently Controls 2, 5, 7, 8 and 9) can also use a passing automated test. Controls marked implemented without evidence now show as not started or in progress until evidence is accepted. An exception needs a reason and a named approver, appears on the dossier, and only organisation owners and admins can record or revoke one.
 - **Automated control test results in the AI Governance Dossier.** When a control has a recorded automated test result, the dossier includes the latest outcome, date and summary alongside the control's evidence status.
   - Limits: signed PDF rendering requires the updated dossier template on the PDF renderer (`main` branch).
 - **Complete asset audit trail for scoping, controls and evidence.** Each asset's Audit log tab now records scoping fact updates, scoping inferences, controls added from scoping, control status and mode changes, evidence uploads and evidence reviews in one chronological timeline.
@@ -48,13 +83,13 @@ Rules for entries:
 - **Reviewed evidence shows who it was reviewed by and when.** Each file on a control shows its review date and outcome, and the newest file decides whether the control is reviewed.
   - Limits: reviews are made by RegAnchor. Changes to a review are kept in the audit log.
 - **Scoping built into the asset assessment (v2.0.0).** New asset assessments now begin with a Scoping & Applicability step pre-filled from the asset record (jurisdictions, roles, Annex III use, data and use flags, and optional accountable senior manager). Completing the assessment confirms those facts on the asset and scores governance maturity separately.
-  - Limits: existing assessments and reports keep their original questionnaire version. Missing required controls are still added explicitly from the asset Overview.
+  - Limits: existing assessments and reports keep their original questionnaire version. Missing required controls are added from assessment results or Overview; maturity scores do not insert controls.
 
 ## 8 Dec 2026
 
 - **Record scoping facts on each AI asset.** On the asset Overview you can set jurisdictions, roles, Annex III use, personal data flags, customer-facing use, significant automated decisions and the accountable senior manager. RegAnchor uses these facts to show which requirements and controls apply.
 - **Add controls required by scoping, without silent changes.** When facts mean a control is required but missing, Overview explains what is missing and you add it with one action. On Controls, rows show whether they are required by current facts, added from scoping, or assessment-only and kept.
-  - Limits: high-risk AI Act deployer duties dated 2 December 2027 are not assigned until that date. Completing a new assessment updates scoping facts from answers where possible; it no longer adds controls from low maturity scores. Missing required controls are added from Overview.
+  - Limits: high-risk AI Act deployer duties dated 2 December 2027 are not assigned until that date. Completing a new assessment updates scoping facts from answers where possible; it no longer adds controls from low maturity scores. Missing required controls are added from assessment results or Overview.
 
 ## 7 Dec 2026
 

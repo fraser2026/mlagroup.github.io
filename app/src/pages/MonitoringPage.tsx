@@ -77,7 +77,7 @@ export function MonitoringPage() {
   const [mcp, setMcp] = useState<SessionRow[]>([])
   const [loading, setLoading] = useState(true)
 
-  usePageChrome({ title: 'Monitoring', breadcrumbs: [{ label: 'Monitoring' }] })
+  usePageChrome({ title: 'Audit trail', breadcrumbs: [{ label: 'Audit trail' }] })
 
   useEffect(() => {
     let cancelled = false
@@ -192,10 +192,10 @@ export function MonitoringPage() {
     return (
       <PageFrame>
         <PageHeader
-          title="Monitoring"
-          description="Agent sessions, gateway usage, alerts, and the audit log."
+          title="Audit trail"
+          description="Organisation events, alerts, and changes across your workspace."
         />
-        <BrandLoader fill label="Loading monitoring" />
+        <BrandLoader fill label="Loading audit trail" />
       </PageFrame>
     )
   }
@@ -208,8 +208,8 @@ export function MonitoringPage() {
       ]}
     >
       <PageHeader
-        title="Monitoring"
-        description="Agent sessions, gateway usage, alerts, and the audit log."
+        title="Audit trail"
+        description="Organisation events, alerts, and changes across your workspace."
         actions={
           <Link to="/integrations">
             <Button variant="ghost">Manage connectors</Button>
@@ -217,7 +217,7 @@ export function MonitoringPage() {
         }
       />
 
-      <Section id="ops" title="Operations board" description="What is live right now across agents and governed traffic.">
+      <Section id="ops" title="Operations board" description="Open alerts and recent governed activity at a glance.">
         <MetricStrip
           items={[
             { id: 'mcp', label: 'Agent sessions', value: mcp.length, hint: 'MCP connected' },
